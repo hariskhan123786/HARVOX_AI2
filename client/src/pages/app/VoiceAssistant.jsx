@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { aiAPI, settingsAPI, automationAPI } from '../../services/api';
+import { aiAPI, settingsAPI, automationAPI, devicesAPI } from '../../services/api';
 import VoiceOrb from '../../components/voice/VoiceOrb';
 import ChatMessage from '../../components/chat/ChatMessage';
 import { useAuthStore } from '../../store/authStore';
@@ -624,8 +624,8 @@ export default function VoiceAssistant() {
   const [conversationHistory, setConversationHistory] = useState([]);
   const [showHistory,         setShowHistory]         = useState(false);
   const [retryCount,          setRetryCount]          = useState(0);
-  const [voiceConfidence,     setVoiceConfidence]     = useState(98);
-  const [ambientNoise,        setAmbientNoise]        = useState(32);
+  const [voiceConfidence,     setVoiceConfidence]     = useState(0);
+  const [ambientNoise,        setAmbientNoise]        = useState(0);
   const [voices,              setVoices]              = useState([]);
   const [selectedVoice,       setSelectedVoice]       = useState(DEFAULT_VOICE_ID);
   const [voiceSpeed,          setVoiceSpeed]          = useState(1.0);
@@ -641,7 +641,7 @@ export default function VoiceAssistant() {
     try { return JSON.parse(localStorage.getItem('harvox_voice_conversation_mode') || 'false') === true; }
     catch { return false; }
   });
-  const [autoApprove, setAutoApprove] = useState(true);
+  const [autoApprove, setAutoApprove] = useState(false);
 
   // ── Mutable refs (avoid stale closures) ───────────────────────────────────
   const srClassRef              = useRef(null);  // SpeechRecognition constructor class
@@ -674,7 +674,7 @@ export default function VoiceAssistant() {
         voiceProviderManagerRef.current = new VoiceProviderManager(config);
         
         // Expose to window for testing (development only)
-        if (process.env.NODE_ENV === 'development') {
+        if (import.meta.env.DEV) {
           window.__HARVOX_VOICE_MANAGER__ = voiceProviderManagerRef.current;
           window.__HARVOX_VOICE_CONFIG__ = voiceConfigStoreRef.current;
           console.log('[VoiceAssistant] Voice Provider Manager initialized');
@@ -693,7 +693,7 @@ export default function VoiceAssistant() {
           voiceProviderManagerRef.current.cleanup();
           voiceProviderManagerRef.current = null;
         }
-        if (process.env.NODE_ENV === 'development') {
+        if (import.meta.env.DEV) {
           delete window.__HARVOX_VOICE_MANAGER__;
           delete window.__HARVOX_VOICE_CONFIG__;
         }
@@ -773,7 +773,7 @@ export default function VoiceAssistant() {
         // Synthesize with automatic fallback
         const result = await voiceProviderManagerRef.current.synthesize(clean);
 
-        if (process.env.NODE_ENV === 'development') {
+        if (import.meta.env.DEV) {
           console.log('[VoiceAssistant] TTS Success:', {
             provider: result.provider,
             cached: result.cached
@@ -788,9 +788,10 @@ export default function VoiceAssistant() {
           result.audio.onerror = afterSpeak;
           await result.audio.play();
         } else {
-          // Edge/Browser providers handle playback internally
-          // Speech is already playing, just wait for completion
-          // The afterSpeak will be called when utterance ends
+          // Edge/Browser providers handle playback internally; estimate
+          // duration so conversation mode restarts listening instead of hanging.
+          const estMs = Math.max(1200, (clean.length / 14) * 1000 / (voiceSpeedRef.current || 1));
+          setTimeout(afterSpeak, estMs);
         }
 
       } catch (error) {
@@ -971,6 +972,7 @@ export default function VoiceAssistant() {
       setListening(false);
 
       const captured = finalTranscriptRef.current.trim();
+      if (manualStopRef.current) { manualStopRef.current=false; isRestartingRef.current=false; return; }
       if (captured && !isProcessingRef.current) {
         console.log('[SR] Processing captured speech:', captured);
         isProcessingRef.current = true;
@@ -1119,6 +1121,8 @@ export default function VoiceAssistant() {
     setErrorMsg('');
     setThinking(false);
 
+    isRestartingRef.current = false;
+    manualStopRef.current = false;
     // Use SpeechRecognition if available, else fall back to MediaRecorder
     if (srClassRef.current) {
       // Set listening AFTER successful start
@@ -1148,8 +1152,10 @@ export default function VoiceAssistant() {
       // Manual stop — cancel all pending restarts
       clearTimeout(restartTimerRef.current);
       clearTimeout(silenceTimerRef.current);
+      manualStopRef.current = true;
       isRestartingRef.current = false;
       isProcessingRef.current = false;
+      finalTranscriptRef.current = '';
       setListening(false);
       if (recognitionRef.current) {
         try { 
@@ -1231,6 +1237,31 @@ export default function VoiceAssistant() {
       setTimeout(() => setSwitchToast(null), 2500);
       isProcessingRef.current = false;
       setTranscript('');
+      return;
+    }
+
+    // Device command: "laptop par ...", "phone par ...", "open ... on my laptop"
+    const deviceMatch = text.match(/\b(laptop|computer|pc|phone|mobile)\b/i);
+    const actionMatch = text.match(/\b(open|close|click|type|search|play|pause|scroll|download|install|delete|send|kholo|band karo|chalao|likho|bhejo)\b/i);
+    if (deviceMatch && actionMatch) {
+      try {
+        setThinking(true);
+        const { data: devData } = await devicesAPI.list();
+        const devices = devData?.devices || devData || [];
+        const wantMobile = /phone|mobile/i.test(deviceMatch[1]);
+        const target = devices.find(d => d.online && (wantMobile ? d.type === 'mobile' : d.type !== 'mobile')) || devices.find(d => d.online);
+        if (!target) {
+          const msg = 'No paired device is online. Open Devices, pair your laptop or phone, then try again.';
+          setResponse(msg); speak(msg);
+        } else {
+          await devicesAPI.createTask({ deviceId: target.id, title: text.slice(0, 120), prompt: text, source: 'voice' });
+          const msg = `Sent to your ${target.name || target.type || 'device'}. I will report when it finishes.`;
+          setResponse(msg); speak(msg);
+        }
+      } catch (e) {
+        const msg = 'I could not send that to your device. Check the Devices page and try again.';
+        setResponse(msg); setHasError(true); setErrorMsg(msg); speak(msg);
+      } finally { setThinking(false); isProcessingRef.current = false; }
       return;
     }
 
@@ -1447,7 +1478,7 @@ export default function VoiceAssistant() {
           const rms = Math.sqrt(sum / bufLen);
           setAmbientNoise(Math.max(30, Math.min(90, 30 + Math.round(rms * 100))));
           setAudioLevel(Math.min(100, rms * 600));
-          if (rms > 0.01) setVoiceConfidence(Math.round(88 + Math.random() * 11));
+          if (rms > 0.01) setVoiceConfidence(Math.min(99, Math.round(rms * 900)));
 
           ctx.lineWidth = 2; ctx.strokeStyle = '#22D3EE';
           ctx.shadowBlur = 10; ctx.shadowColor = '#22D3EE';
