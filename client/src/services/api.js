@@ -41,21 +41,42 @@ export const authAPI = {
 
 const streamRequest = async (url, data, onChunk, signal) => {
   const token = localStorage.getItem('harvox_token');
-  
-  // AbortController with 60s timeout
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 60000);
 
+  // User abort (Stop button) and the idle timeout are different outcomes:
+  // a user abort must surface as AbortError so callers keep the partial
+  // reply quietly, while a timeout is a real error worth showing.
+  const controller = new AbortController();
+  let timedOut = false;
+  let timeoutId = null;
+  const armTimeout = () => {
+    clearTimeout(timeoutId);
+    // Idle timeout: reset on every chunk so long streams are not killed
+    // mid-answer; only a silent connection for 60s counts as timed out.
+    timeoutId = setTimeout(() => { timedOut = true; controller.abort(); }, 60000);
+  };
+  const onUserAbort = () => controller.abort();
   if (signal) {
-    signal.addEventListener('abort', () => {
-      controller.abort();
-    });
-    if (signal.aborted) {
-      controller.abort();
-    }
+    if (signal.aborted) controller.abort();
+    else signal.addEventListener('abort', onUserAbort, { once: true });
   }
+  const cleanup = () => {
+    clearTimeout(timeoutId);
+    if (signal) signal.removeEventListener('abort', onUserAbort);
+  };
+  const abortError = () => {
+    if (timedOut) {
+      const err = new Error('Request timed out. Please try again.');
+      err.name = 'TimeoutError';
+      err.code = 'STREAM_TIMEOUT';
+      return err;
+    }
+    const err = new Error('Request stopped.');
+    err.name = 'AbortError';
+    return err;
+  };
 
   let response;
+  armTimeout();
   try {
     response = await fetch(`${API_URL}${url}`, {
       method: 'POST',
@@ -67,28 +88,26 @@ const streamRequest = async (url, data, onChunk, signal) => {
       signal: controller.signal,
     });
   } catch (fetchErr) {
-    clearTimeout(timeoutId);
-    if (fetchErr.name === 'AbortError') {
-      throw new Error('Request timed out. Please try again.');
-    }
+    cleanup();
+    if (fetchErr.name === 'AbortError') throw abortError();
     throw new Error(fetchErr.message || 'Network error. Please check your connection.');
   }
 
   if (!response.ok) {
-    clearTimeout(timeoutId);
+    cleanup();
     let errMsg = 'Unable to generate response. Please try again.';
     try {
       const errBody = await response.json();
-      errMsg = errBody.message || errMsg;
+      errMsg = errBody.message || errBody.error?.message || errBody.error || errMsg;
     } catch {
       // Non-JSON error response — use status text
       errMsg = response.statusText || errMsg;
     }
-    throw new Error(errMsg);
+    throw new Error(typeof errMsg === 'string' ? errMsg : 'Unable to generate response. Please try again.');
   }
 
   if (!response.body) {
-    clearTimeout(timeoutId);
+    cleanup();
     throw new Error('Empty response from server.');
   }
 
@@ -96,41 +115,57 @@ const streamRequest = async (url, data, onChunk, signal) => {
   const decoder = new TextDecoder();
   let buffer = '';
 
+  // Returns an Error when the server sent an error event, so the caller
+  // can surface it instead of silently ending with a half/empty reply.
+  const processLine = (rawLine) => {
+    const line = rawLine.replace(/\r$/, '');
+    if (!line.startsWith('data:')) return null;
+    const dataStr = line.substring(5).trim();
+    if (!dataStr || dataStr === '[DONE]') return null;
+    let parsed;
+    try {
+      parsed = JSON.parse(dataStr);
+    } catch {
+      console.warn('[Stream] Malformed chunk skipped:', dataStr);
+      return null;
+    }
+    onChunk(parsed);
+    if (parsed.error && !parsed.content) {
+      const msg = typeof parsed.error === 'string'
+        ? parsed.error
+        : parsed.error.message || 'The model stopped with an error. Please try again.';
+      return new Error(msg);
+    }
+    return null;
+  };
+
   try {
     while (true) {
       const { value, done } = await reader.read();
       if (done) break;
-      
+      armTimeout();
       buffer += decoder.decode(value, { stream: true });
       const lines = buffer.split('\n');
       buffer = lines.pop() || '';
-
       for (const line of lines) {
-        if (line.startsWith('data: ')) {
-          const dataStr = line.substring(6).trim();
-          if (dataStr) {
-            try {
-              const parsed = JSON.parse(dataStr);
-              // Surface server-side stream errors to the caller
-              if (parsed.error && !parsed.content) {
-                console.warn('[Stream] Server error:', parsed.error);
-              }
-              onChunk(parsed);
-            } catch (parseErr) {
-              // Skip malformed JSON chunks
-              console.warn('[Stream] Malformed chunk skipped:', dataStr);
-            }
-          }
-        }
+        const streamErr = processLine(line);
+        if (streamErr) throw streamErr;
       }
     }
-  } catch (readErr) {
-    if (readErr.name === 'AbortError') {
-      throw new Error('Request timed out. Please try again.');
+    // Flush the decoder and any final line that arrived without a
+    // trailing newline, otherwise the last chunk is silently dropped.
+    buffer += decoder.decode();
+    if (buffer.trim()) {
+      const streamErr = processLine(buffer);
+      buffer = '';
+      if (streamErr) throw streamErr;
     }
+  } catch (readErr) {
+    if (readErr.name === 'AbortError') throw abortError();
     throw readErr;
   } finally {
-    clearTimeout(timeoutId);
+    cleanup();
+    try { reader.releaseLock(); } catch { /* already released */ }
   }
 };
 
@@ -146,7 +181,7 @@ export const aiAPI = {
     api.post('/ai/analyze-file', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     }),
-  documentChat: (data) => api.post('/ai/document-chat', data, { timeout: 70000 }),
+  documentChat: (data, signal) => api.post('/ai/document-chat', data, { timeout: 70000, signal }),
   getMetrics: () => api.get('/ai/metrics'),
   getModelSpeed: () => api.get('/ai/model-speed'),
   getVoices: () => api.get('/ai/voice/voices'),
@@ -279,11 +314,11 @@ export const devicesAPI = {
   // One poll returns devices + recent tasks (see server rate-limit note).
   list: () => api.get('/devices', { timeout: 15000 }),
   createPairingCode: () => api.post('/devices/pairing-code'),
-  unpair: (id) => api.delete(`/devices/${id}`),
+  unpair: (id) => api.delete(`/devices/${encodeURIComponent(id)}`),
   createTask: (data) => api.post('/devices/tasks', data),
   listTasks: (params) => api.get('/devices/tasks', { params, timeout: 15000 }),
-  stopTask: (id) => api.post(`/devices/tasks/${id}/stop`),
-  getScreenshot: (deviceId) => api.get(`/devices/${deviceId}/screenshot`, { timeout: 20000 }),
+  stopTask: (id) => api.post(`/devices/tasks/${encodeURIComponent(id)}/stop`),
+  getScreenshot: (deviceId) => api.get(`/devices/${encodeURIComponent(deviceId)}/screenshot`, { timeout: 20000 }),
 };
 
 export default api;

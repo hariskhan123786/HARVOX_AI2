@@ -159,8 +159,25 @@ const limiter = rateLimit({
   message: { message: 'Too many requests, please try again later.' },
   standardHeaders: true,
   legacyHeaders: false,
+  // Paired companions poll/heartbeat constantly (tasks/next + heartbeat);
+  // the 200/15min user cap starved them (429 -> device looked offline and
+  // tasks never arrived). Devices get their own limiter below instead.
+  skip: (req) => (req.originalUrl || '').split('?')[0].startsWith('/api/devices'),
 });
 app.use('/api', limiter);
+
+// Device companion traffic: heartbeat ~every 20s + task polling every few
+// seconds, possibly several devices behind one NAT IP. Generous cap; the
+// sensitive sub-endpoints keep their own strict limiters (pairing 10/15min,
+// vision 60/15min) and everything else needs a device/user token.
+const deviceLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 6000,
+  message: { message: 'Too many device requests, please try again later.', error: 'Too many device requests' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+app.use('/api/devices', deviceLimiter);
 
 // ── Health Check ───────────────────────────────────────────────────────────────
 const bootAt = Date.now();
@@ -252,7 +269,8 @@ app.use('/api/voice', voiceRoutes);
 //                                     immediately on serverless)
 //   POST /api/devices/tasks/:id/stop (user)   -> { task }
 //   POST /api/devices/tasks/:id/result (device) { status: running|completed|
-//                                     done|failed|stopped|blocked, result|
+//                                     done|failed|stopped|blocked|paused|
+//                                     paused_sensitive, result|
 //                                     detail|log, error, screenshot|
 //                                     screenshot_base64, screen } -> { task }
 //   POST /api/devices/screenshot     (device) { screenshot } -> { ok }
@@ -264,6 +282,9 @@ const DEVICE_ONLINE_WINDOW_MS = 60 * 1000; // companion heartbeat expected ~ever
 const PAIRING_CODE_TTL_MS = 10 * 60 * 1000;
 const MAX_TASKS_PER_USER = 200;
 const MAX_SCREENSHOT_CHARS = 2_500_000; // ~1.8MB image as a data URL
+const TASK_LEASE_MS = 3 * 60 * 1000; // running task with no result/progress
+// report for 3 min is treated as crashed/abandoned and requeued on next poll
+const TERMINAL_TASK_STATUSES = ['completed', 'failed', 'stopped', 'paused'];
 const pairingCodes = new Map(); // fallback: codeHash -> { userId, expiresAt, usedAt, createdAt }
 const pairedDevices = new Map(); // fallback: deviceId -> device record (tokenHash only)
 const deviceTasks = new Map(); // fallback: taskId -> task record
@@ -338,6 +359,7 @@ function mobileTask(task) {
   const statusMap = {
     queued: 'QUEUED', running: 'RUNNING', stop_requested: 'RUNNING',
     completed: 'DONE', failed: 'FAILED', stopped: 'STOPPED',
+    paused: 'PAUSED_SENSITIVE',
   };
   return {
     id: task.id,
@@ -350,6 +372,92 @@ function mobileTask(task) {
     detail: task.result || '',
     createdAt: toMs(task.createdAt) || Date.now(),
   };
+}
+
+// Laptop companion step shape: { action, app|target|text|url|key|... }
+// (harvox_core.KNOWN_ACTIONS). Website/mobile create steps as
+// { type, text, label, x, y, direction, ms, requiresConfirm }, which the
+// laptop safety gate blocks as unknown actions. Translate on the way out
+// in tasks/next only; stored steps and the mobile shape stay untouched.
+function laptopStep(step) {
+  if (!step || typeof step !== 'object') return step;
+  const out = { ...step };
+  if (out.requiresConfirm !== undefined && out.requires_confirmation === undefined) {
+    out.requires_confirmation = Boolean(out.requiresConfirm);
+  }
+  const kind = String(out.action || out.type || '').trim();
+  const text = out.text ?? out.target ?? out.app ?? out.url ?? out.query ?? '';
+  switch (kind) {
+    case 'open_app':
+      out.action = 'open_app';
+      out.app = String(out.app || text || '');
+      out.target = out.target || out.app;
+      break;
+    case 'tap_text':
+    case 'tap':
+    case 'click':
+      out.action = 'click';
+      out.target = String(out.target || text || '');
+      break;
+    case 'tap_xy':
+      out.action = 'click';
+      if (out.x !== undefined) out.x = Number(out.x);
+      if (out.y !== undefined) out.y = Number(out.y);
+      break;
+    case 'double_click':
+    case 'right_click':
+      out.action = kind;
+      out.target = String(out.target || text || '');
+      break;
+    case 'type':
+    case 'type_text':
+      out.action = 'type_text';
+      out.text = String(out.text ?? '');
+      break;
+    case 'read_screen':
+    case 'screenshot':
+      out.action = 'screenshot';
+      out.label = out.label || 'Read the screen';
+      break;
+    case 'scroll':
+      out.action = 'scroll';
+      if (out.amount === undefined) {
+        out.amount = String(out.direction || 'down').toLowerCase() === 'up' ? 5 : -5;
+      }
+      break;
+    case 'wait':
+      out.action = 'wait';
+      if (out.seconds === undefined) out.seconds = Math.min(30, (Number(out.ms) || 1000) / 1000);
+      break;
+    case 'open_url':
+      out.action = 'open_url';
+      out.url = String(out.url || text || '');
+      break;
+    case 'search_web':
+    case 'search_google':
+      out.action = 'search_web';
+      out.query = String(out.query || text || '');
+      break;
+    case 'press_key':
+      out.action = 'press_key';
+      out.key = String(out.key || text || 'enter');
+      break;
+    case 'back':
+      out.action = 'hotkey';
+      out.keys = ['alt', 'left'];
+      break;
+    case 'home':
+      out.action = 'hotkey';
+      out.keys = ['win', 'd'];
+      break;
+    default:
+      // Already a laptop action (hotkey, media_*, local tools, ...) or an
+      // unknown kind: pass through with action set so the laptop safety
+      // gate decides (unknown actions are blocked there, never run).
+      if (kind) out.action = kind;
+      break;
+  }
+  return out;
 }
 
 function publicDevice(device, tasks = [], now = Date.now()) {
@@ -509,19 +617,71 @@ const store = {
   },
   async updateTask(task) {
     if (await devicesDb()) {
-      const { error } = await supabase.from('device_tasks').update({
+      const row = {
         status: task.status, result: task.result || '', error: task.error || '',
         screenshot: task.screenshot || null,
         started_at: toIso(task.startedAt), finished_at: toIso(task.finishedAt),
-      }).eq('id', task.id);
+      };
+      const { error } = await supabase.from('device_tasks').update(row).eq('id', task.id);
       if (!error) return task;
+      // 'paused' needs the updated CHECK constraint (supabase_schema.sql).
+      // Until that SQL is applied, persist it as terminal 'stopped' instead
+      // of flipping the whole store to the in-memory fallback.
+      if (task.status === 'paused' && (error.code === '23514' || /check constraint/i.test(error.message || ''))) {
+        console.warn('[Devices] paused status not in DB constraint yet, storing as stopped. Apply supabase_schema.sql.');
+        const { error: retryErr } = await supabase.from('device_tasks')
+          .update({ ...row, status: 'stopped' }).eq('id', task.id);
+        if (!retryErr) { deviceTasks.set(task.id, task); return task; }
+      }
       devicesDbReady = false;
     }
     deviceTasks.set(task.id, task);
     return task;
   },
+  // Lease expiry: a task claimed (running) with no progress/result report
+  // for TASK_LEASE_MS means the companion crashed, slept or lost network
+  // mid-task. Requeue it so the next poll runs it again instead of it
+  // staying 'running' forever. A stale stop_requested becomes 'stopped'
+  // (the user already asked to stop; never rerun it). Paused/terminal
+  // tasks are never touched.
+  async requeueStaleTasks(deviceId, now = Date.now()) {
+    const cutoff = now - TASK_LEASE_MS;
+    if (await devicesDb()) {
+      const { data, error } = await supabase.from('device_tasks').select('*')
+        .eq('device_id', deviceId).in('status', ['running', 'stop_requested'])
+        .lt('started_at', new Date(cutoff).toISOString()).limit(20);
+      if (!error) {
+        for (const row of data || []) {
+          if (row.status === 'stop_requested') {
+            await supabase.from('device_tasks')
+              .update({ status: 'stopped', finished_at: new Date(now).toISOString() })
+              .eq('id', row.id).eq('status', 'stop_requested');
+          } else {
+            await supabase.from('device_tasks')
+              .update({ status: 'queued', started_at: null })
+              .eq('id', row.id).eq('status', 'running');
+          }
+        }
+        return;
+      }
+      devicesDbReady = false;
+    }
+    for (const task of deviceTasks.values()) {
+      if (task.deviceId !== deviceId) continue;
+      if (!['running', 'stop_requested'].includes(task.status)) continue;
+      if (!task.startedAt || task.startedAt >= cutoff) continue;
+      if (task.status === 'stop_requested') {
+        task.status = 'stopped';
+        task.finishedAt = now;
+      } else {
+        task.status = 'queued';
+        task.startedAt = null;
+      }
+    }
+  },
   // Atomically claim the oldest queued task for a device (queued -> running).
   async claimNextTask(deviceId) {
+    await store.requeueStaleTasks(deviceId);
     if (await devicesDb()) {
       const { data } = await supabase.from('device_tasks').select('*')
         .eq('device_id', deviceId).eq('status', 'queued')
@@ -713,7 +873,8 @@ app.post('/api/devices/tasks/:id/stop', protect, async (req, res) => {
   } else if (task.status === 'running') {
     task.status = 'stop_requested';
   } else if (task.status !== 'stop_requested') {
-    return res.status(409).json({ message: `Task is already ${task.status}.` });
+    // Terminal (completed/failed/stopped/paused): nothing left to stop.
+    return res.status(409).json({ message: `Task is already ${task.status}.`, task: publicTask(task) });
   }
   await store.updateTask(task);
   res.json({ task: publicTask(task) });
@@ -727,8 +888,10 @@ app.get('/api/devices/tasks/next', deviceAuth, async (req, res) => {
     store.claimNextTask(req.device.id),
     store.listTasks({ deviceId: req.device.id, status: 'stop_requested', limit: 50 }),
   ]);
+  const next = task ? { ...publicTask(task, req.device.name), status: 'running' } : null;
+  if (next) { const synth = mobileTask(task).steps; next.steps = (Array.isArray(next.steps) && next.steps.length ? next.steps : synth).map(laptopStep); }
   res.json({
-    task: task ? { ...publicTask(task, req.device.name), status: 'running' } : null,
+    task: next,
     stopRequestedTaskIds: stopRequested.map((t) => t.id),
   });
 });
@@ -744,12 +907,28 @@ app.post('/api/devices/tasks/:id/result', deviceAuth, async (req, res) => {
   const statusMap = {
     running: 'running', completed: 'completed', done: 'completed',
     failed: 'failed', blocked: 'failed', stopped: 'stopped',
-    waiting_confirm: 'running', paused_sensitive: 'running', rejected: 'failed',
+    // Paused (sensitive screen / password field) is TERMINAL: the companion
+    // has already stopped and will not resume this task. Mapping it to
+    // 'running' left it running forever and the stale-lease requeue would
+    // have rerun a sensitive task.
+    paused: 'paused', paused_sensitive: 'paused',
+    waiting_confirm: 'running', rejected: 'failed',
   };
   const status = statusMap[rawStatus];
   if (!status) {
-    return res.status(400).json({ message: 'Status must be running, completed, failed, or stopped.', error: 'Status must be running, completed, failed, or stopped.' });
+    return res.status(400).json({ message: 'Status must be running, completed, failed, stopped, or paused.', error: 'Status must be running, completed, failed, stopped, or paused.' });
   }
+  // Guards: a terminal task is never resurrected by a late/duplicate report
+  // (same status again is an idempotent retry), and a progress report must
+  // not cancel a user's stop request by flipping stop_requested -> running.
+  if (TERMINAL_TASK_STATUSES.includes(task.status)) {
+    if (status === task.status) return res.json({ ok: true, task: publicTask(task, req.device.name) });
+    return res.status(409).json({
+      message: `Task is already ${task.status}.`, error: `Task is already ${task.status}.`,
+      task: publicTask(task, req.device.name),
+    });
+  }
+  const keepStopRequested = task.status === 'stop_requested' && status === 'running';
   let screenshot = typeof req.body?.screenshot === 'string' ? req.body.screenshot : '';
   if (!screenshot && typeof req.body?.screenshot_base64 === 'string' && req.body.screenshot_base64) {
     const mime = cleanText(req.body?.screenshot_mime, 40) || 'image/jpeg';
@@ -761,7 +940,7 @@ app.post('/api/devices/tasks/:id/result', deviceAuth, async (req, res) => {
     }
     task.screenshot = screenshot;
   }
-  task.status = status;
+  task.status = keepStopRequested ? 'stop_requested' : status;
   const resultText = req.body?.result ?? req.body?.detail
     ?? (Array.isArray(req.body?.log) ? req.body.log.join('\n') : undefined)
     ?? (typeof req.body?.screen === 'string' ? req.body.screen : undefined);
@@ -770,12 +949,17 @@ app.post('/api/devices/tasks/:id/result', deviceAuth, async (req, res) => {
   if (status === 'failed' && !task.error && req.body?.failed_step !== undefined) {
     task.error = `Failed at step ${cleanText(req.body.failed_step, 20)}`;
   }
-  if (status === 'running' && !task.startedAt) task.startedAt = Date.now();
+  // A running/progress report renews the 3-minute lease (startedAt is the
+  // lease clock); terminal statuses stamp finishedAt.
+  if (status === 'running') task.startedAt = Date.now();
   if (status !== 'running') task.finishedAt = Date.now();
   await store.updateTask(task);
   await store.touchDevice(req.device, screenshot
     ? { lastScreenshot: { dataUrl: screenshot, at: Date.now(), taskId: task.id } } : {});
-  res.json({ ok: true, task: publicTask(task, req.device.name) });
+  res.json({
+    ok: true, task: publicTask(task, req.device.name),
+    ...(keepStopRequested ? { stopRequested: true } : {}),
+  });
 });
 
 // Companion sends a standalone screenshot (latest screen of the device).

@@ -1257,16 +1257,18 @@ export default function VoiceAssistant() {
     if (pendingPlanApprovalRef.current && taskPlanRef.current) {
       const lower = text.toLowerCase().trim();
       const approve = ['yes','approve','execute','run','confirm','okay','ok','haji','haan','han','chalao','kar do','kar lo','theek','thek'];
-      const reject  = ['no','cancel','stop','reject','nah','nhi','nahi','roko','ruk','rehne do','rehn do'];
-      if (approve.some(p => lower.includes(p))) {
+      const reject  = ['no','cancel','stop','reject','nah','nhi','nahi','roko','ruk','rehne do','rehn do','mat',"don't",'do not','never'];
+      const saidWord = (words) => words.some((p) =>
+        new RegExp(`\\b${p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(lower));
+      if (saidWord(reject)) {
+        setPendingPlanApproval(false);
+        setTaskPlan(null);
+        speak('Operation aborted. Automation plan has been rejected.');
+      } else if (saidWord(approve)) {
         const plan = taskPlanRef.current;
         setPendingPlanApproval(false);
         setExecutingPlan(plan);
         setTaskPlan(null);
-      } else if (reject.some(p => lower.includes(p))) {
-        setPendingPlanApproval(false);
-        setTaskPlan(null);
-        speak('Operation aborted. Automation plan has been rejected.');
       } else {
         speak('Please say yes to execute the plan, or no to reject.');
       }
@@ -1336,15 +1338,25 @@ export default function VoiceAssistant() {
       try {
         setThinking(true);
         const { data: devData } = await devicesAPI.list();
-        const devices = devData?.devices || devData || [];
+        const rawDevices = devData?.devices || devData || [];
+        const devices = Array.isArray(rawDevices) ? rawDevices : [];
         const wantMobile = deviceMatch ? /phone|mobile/i.test(deviceMatch[1]) : true;
-        const target = devices.find(d => d.online && (wantMobile ? d.type === 'mobile' : d.type !== 'mobile')) || devices.find(d => d.online);
+        const typeMatch = (d) => (wantMobile ? d.type === 'mobile' : d.type !== 'mobile');
+        // Prefer an online device of the asked type; if it is offline,
+        // still queue the task on it — it runs when the device returns.
+        const target = devices.find(d => d.online && typeMatch(d))
+          || devices.find(d => d.online)
+          || devices.find(typeMatch)
+          || devices[0];
         if (!target) {
-          const msg = 'No paired device is online. Open Devices, pair your laptop or phone, then try again.';
+          const msg = 'No device is paired yet. Open Devices, pair your laptop or phone, then try again.';
           setResponse(msg); speak(msg);
         } else {
           await devicesAPI.createTask({ deviceId: target.id, title: text.slice(0, 120), instruction: text, steps: appMatch ? [{ type: 'open_app', text: (appMatch[1]||appMatch[2]).toLowerCase() }] : [], source: 'voice' });
-          const msg = `Sent to your ${target.name || target.type || 'device'}. I will report when it finishes.`;
+          const label = target.name || target.type || 'device';
+          const msg = target.online
+            ? `Sent to your ${label}. I will report when it finishes.`
+            : `Your ${label} is offline, so I queued this task. It will run as soon as the device comes online.`;
           setResponse(msg); speak(msg);
         }
       } catch (e) {

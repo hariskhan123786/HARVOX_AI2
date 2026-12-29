@@ -635,7 +635,7 @@ CREATE TABLE IF NOT EXISTS public.device_tasks (
   instruction text DEFAULT '',
   steps jsonb DEFAULT '[]'::jsonb,
   status text NOT NULL DEFAULT 'queued'
-    CHECK (status IN ('queued', 'running', 'stop_requested', 'completed', 'failed', 'stopped')),
+    CHECK (status IN ('queued', 'running', 'stop_requested', 'completed', 'failed', 'stopped', 'paused')),
   result text DEFAULT '',
   error text DEFAULT '',
   screenshot text,
@@ -643,6 +643,12 @@ CREATE TABLE IF NOT EXISTS public.device_tasks (
   started_at timestamptz,
   finished_at timestamptz
 );
+
+-- Existing databases: allow the terminal 'paused' task status
+-- (paused_sensitive reports). Idempotent; safe to re-run.
+ALTER TABLE public.device_tasks DROP CONSTRAINT IF EXISTS device_tasks_status_check;
+ALTER TABLE public.device_tasks ADD CONSTRAINT device_tasks_status_check
+  CHECK (status IN ('queued', 'running', 'stop_requested', 'completed', 'failed', 'stopped', 'paused'));
 
 CREATE INDEX IF NOT EXISTS idx_paired_devices_user ON public.paired_devices(user_id);
 CREATE INDEX IF NOT EXISTS idx_paired_devices_token_hash ON public.paired_devices(token_hash);

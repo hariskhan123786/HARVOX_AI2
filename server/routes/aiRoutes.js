@@ -16,7 +16,7 @@ import { supabase } from '../config/supabase.js';
 import { incrementUsage } from '../services/usageService.js';
 import { protect } from '../middleware/auth.js';
 import { checkUsageLimit } from '../middleware/usageLimit.js';
-import { upload, uploadAudio } from '../middleware/upload.js';
+import { upload, uploadAudio, handleUploadError, handleAudioUploadError } from '../middleware/upload.js';
 import { requirePro, checkSubscriptionQuota } from '../middleware/subscription.js';
 import rateLimit from 'express-rate-limit';
 import { chat as providerChat } from '../services/aiProviderManager.js';
@@ -110,7 +110,7 @@ router.post('/generate-code', checkSubscriptionQuota('codeGen'), generateCode);
 router.post('/debug', checkSubscriptionQuota('chats'), debugCode);
 router.post('/explain', checkSubscriptionQuota('chats'), explainCode);
 router.post('/project', requirePro, generateProject);
-router.post('/analyze-file', upload.single('file'), checkSubscriptionQuota('uploads'), analyzeFile);
+router.post('/analyze-file', upload.single('file'), handleUploadError, checkSubscriptionQuota('uploads'), analyzeFile);
 
 // ── Document chat: follow-up Q&A on the document already analyzed above ──
 // Reuses the extracted text returned by /analyze-file (no re-upload, no new
@@ -246,27 +246,96 @@ router.post('/web-search', checkSubscriptionQuota('chats'), async (req, res) => 
   } catch (e) { res.status(500).json({ message: 'Web search failed.' }); }
 });
 
-// ── Image generation via existing Gemini key (no new key) ──
-router.post('/image', checkSubscriptionQuota('chats'), async (req, res) => {
+// ── Image generation: Gemini 2.5 Flash Image, Pollinations free fallback ──
+// Quota middleware above is unchanged. The Gemini key goes in the
+// x-goog-api-key header (never in the URL, where it leaks into logs), each
+// provider call has a hard timeout, and upstream errors are surfaced in the
+// message instead of a generic failure. If Gemini is unconfigured/fails,
+// Pollinations (free, no key) is tried before giving up.
+const IMAGE_TIMEOUT_MS = 55000;
+const fetchWithTimeout = async (url, options = {}, ms = IMAGE_TIMEOUT_MS) => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
   try {
-    const prompt = String(req.body?.prompt || '').trim().slice(0, 500);
-    if (!prompt) return res.status(400).json({ message: 'Prompt is required.' });
-    const key = process.env.GEMINI_API_KEY;
-    if (!key) return res.status(503).json({ message: 'Image generation is not configured on the server yet.' });
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-preview-image-generation:generateContent?key=${key}`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseModalities: ['TEXT', 'IMAGE'] } }),
-    });
-    const d = await r.json();
-    const part = d.candidates?.[0]?.content?.parts?.find(x => x.inlineData?.data);
-    if (!part) return res.status(502).json({ message: 'The image could not be generated. Text chat is still available.' });
-    res.json({ image: `data:${part.inlineData.mimeType || 'image/png'};base64,${part.inlineData.data}` });
-  } catch (e) { res.status(502).json({ message: 'Image generation failed.' }); }
+    return await fetch(url, { ...options, signal: controller.signal });
+  } catch (e) {
+    if (e?.name === 'AbortError') {
+      const err = new Error(`timed out after ${Math.round(ms / 1000)}s`);
+      err.code = 'IMAGE_TIMEOUT';
+      throw err;
+    }
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+async function generateImageGemini(prompt) {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) throw new Error('Gemini image generation is not configured on the server (GEMINI_API_KEY missing)');
+  const model = process.env.GEMINI_IMAGE_MODEL || 'gemini-2.5-flash-image';
+  const r = await fetchWithTimeout(
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { responseModalities: ['TEXT', 'IMAGE'] },
+      }),
+    },
+  );
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const detail = String(d?.error?.message || '').slice(0, 300);
+    throw new Error(`Gemini image HTTP ${r.status}${detail ? `: ${detail}` : ''}`);
+  }
+  const part = d.candidates?.[0]?.content?.parts?.find((x) => x.inlineData?.data);
+  if (!part) {
+    const reason = d.promptFeedback?.blockReason || d.candidates?.[0]?.finishReason || 'no image in response';
+    throw new Error(`Gemini returned no image (${reason})`);
+  }
+  return {
+    image: `data:${part.inlineData.mimeType || 'image/png'};base64,${part.inlineData.data}`,
+    provider: 'gemini', model,
+  };
+}
+
+async function generateImagePollinations(prompt) {
+  const seed = Math.floor(Math.random() * 1_000_000);
+  const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}`
+    + `?width=1024&height=1024&nologo=true&seed=${seed}`;
+  const r = await fetchWithTimeout(url, { headers: { Accept: 'image/*' } });
+  if (!r.ok) throw new Error(`Pollinations image HTTP ${r.status}`);
+  const mime = String(r.headers.get('content-type') || '').split(';')[0].trim();
+  if (!mime.startsWith('image/')) throw new Error('Pollinations did not return an image');
+  const buf = Buffer.from(await r.arrayBuffer());
+  if (!buf.length) throw new Error('Pollinations returned an empty image');
+  return { image: `data:${mime};base64,${buf.toString('base64')}`, provider: 'pollinations', model: 'pollinations-free' };
+}
+
+router.post('/image', checkSubscriptionQuota('chats'), async (req, res) => {
+  const prompt = String(req.body?.prompt || '').trim().slice(0, 500);
+  if (!prompt) return res.status(400).json({ message: 'Prompt is required.' });
+  const errors = [];
+  for (const generate of [generateImageGemini, generateImagePollinations]) {
+    try {
+      const result = await generate(prompt);
+      return res.json({ ...result, ...(errors.length ? { fallbackFrom: errors[0] } : {}) });
+    } catch (e) {
+      errors.push(e?.message || 'unknown error');
+    }
+  }
+  const timedOut = errors.some((m) => m.includes('timed out'));
+  return res.status(timedOut ? 504 : 502).json({
+    message: `Image generation failed. ${errors.join(' | ')}`,
+    errors,
+  });
 });
 
 // ─── Phase 13.6 & 15: Voice Pipeline ──────────────────────────────────────────
 router.get('/voice/voices', getVoicesList);
-router.post('/voice/stt', uploadAudio.single('file'), checkSubscriptionQuota('uploads'), transcribeSpeech);
+router.post('/voice/stt', uploadAudio.single('file'), handleAudioUploadError, checkSubscriptionQuota('uploads'), transcribeSpeech);
 router.post('/voice/tts', speakText);
 
 export default router;

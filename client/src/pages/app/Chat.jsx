@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
-  Home, MessageSquare, Mic, Cpu, FolderKanban, Brain, Terminal, Settings,
+  Home, MessageSquare, Mic, Cpu, FolderKanban, Brain, Terminal, Image as ImageIcon,
   Sparkles, Paperclip, ArrowUp, ChevronDown, Clock, X, Bell,
   Download, Cpu as CpuIcon, HardDrive, Wifi, Plus, Crown, ArrowRight,
   FileText, Lightbulb, Briefcase, Bot, User, Menu, ChevronLeft, ChevronRight,
@@ -297,6 +297,17 @@ const ChatHistoryItem = ({ chat, isActive, onClick, onDelete, folderName, tags =
   );
 };
 
+// Download a generated image (data URL or remote URL) as a file.
+const downloadGeneratedImage = async (src) => {
+  const ext = (src.match(/^data:image\/(\w+)/) || [])[1] || 'png';
+  try {
+    const blob = await (await fetch(src)).blob();
+    saveAs(blob, `harvox-image-${Date.now()}.${ext === 'jpeg' ? 'jpg' : ext}`);
+  } catch {
+    window.open(src, '_blank', 'noopener');
+  }
+};
+
 // ============================================================
 // 🔧 MESSAGE BUBBLE
 // ============================================================
@@ -324,6 +335,11 @@ const MessageBubble = ({ message, onRetry }) => {
             <p className="text-xs sm:text-sm text-white leading-relaxed whitespace-pre-wrap break-words font-poppins">
               {message.content}
             </p>
+            {message.attachmentName && (
+              <p className="mt-2 inline-flex items-center gap-1.5 text-[10px] font-semibold text-cyan-200 bg-cyan-400/10 border border-cyan-400/25 rounded-full px-2.5 py-1">
+                <Paperclip size={10} /> {message.attachmentName}
+              </p>
+            )}
           </div>
         ) : (
           <div className={`relative border rounded-3xl rounded-tl-md px-5 py-4 w-full backdrop-blur-xl ${
@@ -361,13 +377,26 @@ const MessageBubble = ({ message, onRetry }) => {
                   </button>
                 )}
               </div>
-            ) : message.content ? (
+            ) : message.content || message.image ? (
               <div className="text-xs sm:text-sm prose-invert max-w-none break-words">
-                <ChatMessage
-                  role={message.role}
-                  content={message.content}
-                  compact
-                />
+                {message.content && (
+                  <ChatMessage
+                    role={message.role}
+                    content={message.content}
+                    compact
+                  />
+                )}
+                {message.image && (
+                  <div className="mt-3">
+                    <img src={message.image} alt={message.imagePrompt || 'Generated image'} className="rounded-2xl max-w-full sm:max-w-md border border-white/10" />
+                    <button
+                      onClick={() => downloadGeneratedImage(message.image)}
+                      className="mt-2 flex items-center gap-1.5 px-3 py-1.5 text-[10px] font-bold text-cyan-200 bg-cyan-400/10 hover:bg-cyan-400/20 border border-cyan-400/30 rounded-lg transition-all"
+                    >
+                      <Download size={12} /> Download image
+                    </button>
+                  </div>
+                )}
               </div>
             ) : (
               /* Typing dots */
@@ -519,7 +548,6 @@ export default function Chat() {
   const [loading,      setLoading]      = useState(false);
   const [provider,     setProvider]     = useState('cerebras');
   const [model,        setModel]        = useState('gpt-oss-120b');
-  const [showSettings, setShowSettings] = useState(false);
   const [showSidebar,  setShowSidebar]  = useState(false);
   const [showSystem,   setShowSystem]   = useState(false);
   const [showHistory,  setShowHistory]  = useState(false);
@@ -538,6 +566,12 @@ export default function Chat() {
   const [chosenAnswer, setChosenAnswer] = useState(null);
   const [webResult, setWebResult] = useState(null);
   const [genImage, setGenImage] = useState('');
+  const [imageMode, setImageMode] = useState(false);
+  // Real attachment: uploaded + analyzed on pick; follow-up questions go
+  // to documentChat with the extracted text until the chip is removed.
+  const [attachedFile, setAttachedFile] = useState(null); // { name, size, extractedText, analysis }
+  const [attaching, setAttaching] = useState(false);
+  const [attachError, setAttachError] = useState('');
   const [toolError, setToolError] = useState('');
   const [shareMsg, setShareMsg] = useState('');
   const [showPrompts, setShowPrompts] = useState(false);
@@ -694,6 +728,7 @@ export default function Chat() {
       const { data } = await chatAPI.get(id);
       setActiveChat(data.chat);
       setMessages(data.chat.messages || []);
+      setAttachedFile(null); setAttachError('');
       setToolPanel(null); setCompareAnswers([]); setChosenAnswer(null); setToolError('');
       setShowSidebar(false);
     } catch (err) {
@@ -708,6 +743,7 @@ export default function Chat() {
     }
     setActiveChat(null);
     setMessages([]);
+    setAttachedFile(null); setAttachError('');
     setToolPanel(null); setCompareAnswers([]); setChosenAnswer(null); setToolError(''); setShareMsg('');
     setInput('');
     setLoading(false);
@@ -736,8 +772,9 @@ export default function Chat() {
   };
 
   const handleSend = async (text) => {
-    const msg = (text || input).trim();
-    if (!msg || loading) return;
+    const raw = (text ?? input).trim();
+    const msg = raw || (attachedFile ? 'Summarize this attached file.' : '');
+    if (!msg || loading || attaching) return;
     setToolPanel(null); setCompareAnswers([]); setChosenAnswer(null); setToolError('');
     setInput('');
 
@@ -760,11 +797,42 @@ export default function Chat() {
     setLoading(true);
     setMessages((prev) => [
       ...prev,
-      { role: 'user',      content: msg },
+      { role: 'user',      content: msg, ...(attachedFile && !imageMode ? { attachmentName: attachedFile.name } : {}) },
       { role: 'assistant', content: '' },
     ]);
 
+    const finishAssistant = (patch) => setMessages((prev) => {
+      if (!prev.length) return prev;
+      const updated = [...prev];
+      updated[updated.length - 1] = { ...updated[updated.length - 1], ...patch };
+      return updated;
+    });
+
     try {
+      if (imageMode) {
+        // Composer Image mode: result lands in the chat with a download.
+        const { data } = await imageAPI.generate(msg);
+        if (controller.signal.aborted) return; // user pressed Stop meanwhile
+        if (!data.image) throw new Error('Image generation returned no image. Please try again.');
+        finishAssistant({ content: `Image generated for: ${msg}`, image: data.image, imagePrompt: msg });
+        return;
+      }
+
+      const documentText = attachedFile?.extractedText || attachedFile?.analysis || '';
+      if (documentText) {
+        // Attached file: answer from the document, not a normal chat.
+        const history = messages
+          .filter((m) => m.content)
+          .slice(-6)
+          .map((m) => ({ role: m.role, content: m.content }));
+        const { data } = await aiAPI.documentChat(
+          { question: msg, documentText, history },
+          controller.signal
+        );
+        finishAssistant({ content: (data.reply || '').trim() || 'I could not find that in the attached file.' });
+        return;
+      }
+
       await aiAPI.streamChat(
         { message: msg, chatId: activeChat?._id, provider, model, personalityMode },
         (parsed) => {
@@ -804,15 +872,28 @@ export default function Chat() {
         controller.signal
       );
     } catch (err) {
-      if (err.name === 'AbortError') return;
-
+      // User pressed Stop: keep whatever already streamed, no error bubble.
+      if (err.name === 'AbortError' || err.code === 'ERR_CANCELED') {
+        setMessages((prev) => {
+          if (!prev.length) return prev;
+          const updated = [...prev];
+          const last = updated[updated.length - 1];
+          if (last.role === 'assistant' && !last.content && !last.image) {
+            updated[updated.length - 1] = { ...last, content: 'Generation stopped.' };
+          }
+          return updated;
+        });
+        return;
+      }
+      const errText = err.response?.data?.message || err.message || 'Something went wrong.';
       setMessages((prev) => {
+        if (!prev.length) return prev;
         const updated = [...prev];
-        updated[updated.length - 1] = {
-          role: 'assistant',
-          content: err.message || 'Something went wrong.',
-          isError: true,
-        };
+        const last = updated[updated.length - 1];
+        // Mid-stream error: keep the partial answer, append the error.
+        updated[updated.length - 1] = last.content
+          ? { ...last, content: `${last.content}\n\n⚠ ${errText}` }
+          : { role: 'assistant', content: errText, isError: true };
         return updated;
       });
     } finally {
@@ -824,10 +905,10 @@ export default function Chat() {
   };
 
   const handleStop = () => {
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
-      abortControllerRef.current = null;
-    }
+    // Abort only: handleSend's catch keeps the partial reply and its
+    // finally clears loading. Nulling the ref here would make that
+    // finally skip setLoading(false) for a newer request's controller.
+    abortControllerRef.current?.abort();
     setLoading(false);
   };
 
@@ -858,9 +939,94 @@ export default function Chat() {
     fileInputRef.current?.click();
   };
 
+  // Must match the server upload filter (10MB; pdf/docx/text/code/json/
+  // xml + png/jpeg/webp/gif). Extension check too: some OSes report
+  // .md/.js as octet-stream.
+  const ATTACH_ACCEPT = '.pdf,.docx,.txt,.js,.css,.html,.md,.markdown,.json,.xml,image/png,image/jpeg,image/webp,image/gif';
+  const ATTACH_MAX_BYTES = 10 * 1024 * 1024;
+  const ATTACH_EXTS = ['pdf','docx','txt','js','css','html','md','markdown','json','xml','png','jpg','jpeg','webp','gif'];
+
+  const handleAttachFile = async (file) => {
+    if (!file) return;
+    setAttachError('');
+    const ext = (file.name.split('.').pop() || '').toLowerCase();
+    if (!ATTACH_EXTS.includes(ext)) {
+      setAttachError(`"${file.name}" is not supported. Attach a PDF, Word, text, code or image file.`);
+      return;
+    }
+    if (file.size > ATTACH_MAX_BYTES) {
+      setAttachError(`"${file.name}" is ${(file.size / 1024 / 1024).toFixed(1)} MB — the limit is 10 MB.`);
+      return;
+    }
+    setAttaching(true);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const { data } = await aiAPI.analyzeFile(fd);
+      setAttachedFile({
+        name: data.file?.fileName || file.name,
+        size: file.size,
+        extractedText: data.file?.extractedText || '',
+        analysis: data.analysis || '',
+      });
+      inputRef.current?.focus();
+    } catch (err) {
+      setAttachError(err.response?.data?.message || 'That file could not be uploaded. Please try again.');
+    } finally {
+      setAttaching(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  const removeAttachment = () => { setAttachedFile(null); setAttachError(''); };
+
+  const formatFileSize = (bytes) => bytes >= 1024 * 1024
+    ? `${(bytes / 1024 / 1024).toFixed(1)} MB`
+    : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+
+  // Chip + error shown above both composers (landing and footer).
+  const attachmentBar = (attachedFile || attaching || attachError) ? (
+    <div className="mb-2 flex flex-wrap items-center gap-2">
+      {(attachedFile || attaching) && (
+        <span className="inline-flex items-center gap-2 max-w-full text-[11px] font-semibold text-cyan-100 bg-cyan-400/10 border border-cyan-400/30 rounded-full pl-3 pr-1.5 py-1">
+          <Paperclip size={11} className="shrink-0" />
+          <span className="truncate">{attaching ? 'Uploading & analyzing…' : attachedFile.name}</span>
+          {attachedFile && !attaching && (
+            <span className="text-cyan-300/70 shrink-0">{formatFileSize(attachedFile.size)} · ready</span>
+          )}
+          <button
+            onClick={removeAttachment}
+            aria-label="Remove attachment"
+            title="Remove attachment"
+            className="shrink-0 p-1 rounded-full text-cyan-200 hover:bg-cyan-400/20 hover:text-white transition-colors"
+          >
+            <X size={11} />
+          </button>
+        </span>
+      )}
+      {attachError && <span className="text-[11px] font-semibold text-amber-300">{attachError}</span>}
+    </div>
+  ) : null;
+
+  const imageModeButton = (compact) => (
+    <button
+      onClick={() => setImageMode((v) => !v)}
+      aria-pressed={imageMode}
+      title={imageMode ? 'Image mode on — your message becomes an image prompt. Click to turn off.' : 'Generate an image from your message'}
+      className={`flex items-center gap-1.5 ${compact ? 'px-2.5 py-1 text-[10px] rounded-md' : 'px-3.5 py-2 text-[11px] rounded-full'} font-semibold border transition-all ${
+        imageMode
+          ? 'bg-fuchsia-500/20 text-fuchsia-200 border-fuchsia-400/50 shadow-[0_0_12px_rgba(217,70,239,0.25)]'
+          : 'bg-white/5 hover:bg-white/10 text-gray-300 border-white/5'
+      }`}
+    >
+      <ImageIcon size={compact ? 10 : 12} className={imageMode ? 'text-fuchsia-300' : 'text-neon-purple'} />
+      Image{imageMode ? ' on' : ''}
+    </button>
+  );
+
   const exportChat = () => {
     const text = messages
-      .map((m) => `**${m.role.toUpperCase()}**\n${m.content}`)
+      .map((m) => `**${m.role.toUpperCase()}**\n${m.content}${m.image ? '\n[Generated image]' : ''}`)
       .join('\n\n---\n\n');
     saveAs(
       new Blob([text], { type: 'text/markdown' }),
@@ -880,7 +1046,18 @@ export default function Chat() {
         (data.answers || []).forEach((a) => { if (a.ok !== false) recordMeasuredSpeed(a.provider, a.model, a.ms); });
       }
       if (kind === 'web') { const { data } = await webSearchAPI.ask(q); setWebResult(data); }
-      if (kind === 'image') { const { data } = await imageAPI.generate(q); setGenImage(data.image || ''); }
+      if (kind === 'image') {
+        const { data } = await imageAPI.generate(q);
+        if (!data.image) throw new Error('no image');
+        setGenImage(data.image);
+        setToolPanel(null);
+        setMessages((prev) => [
+          ...prev,
+          { role: 'user', content: q },
+          { role: 'assistant', content: `Image generated for: ${q}`, image: data.image, imagePrompt: q },
+        ]);
+        setInput('');
+      }
     } catch (e) { setToolError(e.response?.data?.message || 'This tool could not run right now. Please try again.'); }
     setToolBusy(false);
   };
@@ -929,12 +1106,8 @@ export default function Chat() {
       <input
         type="file"
         ref={fileInputRef}
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          if (file) {
-            setInput((prev) => `${prev}[Attached file: ${file.name}] `);
-          }
-        }}
+        accept={ATTACH_ACCEPT}
+        onChange={(e) => handleAttachFile(e.target.files?.[0])}
         className="hidden"
       />
 
@@ -1147,7 +1320,7 @@ export default function Chat() {
           <PurpleGlassOrb isCompact={messages.length > 0} />
 
           {/* Header */}
-          <header className="flex items-center justify-between px-6 py-4 flex-shrink-0 z-20 border-b border-white/5 bg-black/20 gap-3">
+          <header className="flex flex-wrap items-center justify-between px-4 sm:px-6 py-3 sm:py-4 flex-shrink-0 z-20 border-b border-white/5 bg-black/20 gap-x-3 gap-y-2">
             <div className="flex items-center gap-3">
               {/* Mobile Sidebar Hamburger Toggle */}
               <button
@@ -1159,7 +1332,7 @@ export default function Chat() {
               </button>
             </div>
           
-          <div className="flex items-center gap-3 ml-auto">
+          <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-3 ml-auto min-w-0">
             {/* Export conversation */}
             {messages.length > 0 && (
               <button
@@ -1172,9 +1345,10 @@ export default function Chat() {
               </button>
             )}
 
-            {[['compare','Compare models'],['web','Web search'],['image','Image']].map(([k,label]) => (
-              <button key={k} onClick={() => runTool(k)} className="flex items-center gap-1.5 px-3 py-1.5 text-[10px] font-semibold text-gray-400 hover:text-white bg-white/5 hover:bg-white/10 border border-white/5 rounded-lg transition-all" title={label === 'Compare' ? 'Compare two models side by side' : label}>
-                <span>{label}</span>
+            {[['compare','Compare','Compare models'],['web','Web','Web search'],['image','Image','Image']].map(([k,shortLabel,label]) => (
+              <button key={k} onClick={() => runTool(k)} className="flex shrink-0 items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-[10px] font-semibold whitespace-nowrap text-gray-400 hover:text-white bg-white/5 hover:bg-white/10 border border-white/5 rounded-lg transition-all" title={label === 'Compare models' ? 'Compare two models side by side' : label}>
+                <span className="sm:hidden">{shortLabel}</span>
+                <span className="hidden sm:inline">{label}</span>
               </button>
             ))}
             {messages.length > 0 && (<>
@@ -1218,7 +1392,7 @@ export default function Chat() {
               <div className="w-5 h-5 rounded-full bg-purple-600 flex items-center justify-center text-[9px] font-black text-white">
                 {userName.charAt(0).toUpperCase()}
               </div>
-              <span className="text-[10px] text-gray-300 font-semibold">{userName}</span>
+              <span className="hidden sm:inline max-w-[120px] truncate text-[10px] text-gray-300 font-semibold">{userName}</span>
               <ChevronDown size={12} className="text-gray-500" />
             </div>
 
@@ -1359,45 +1533,6 @@ export default function Chat() {
 
             {/* Input Box */}
             <div className="w-full max-w-3xl">
-              {showSettings && (
-                <div className="grid grid-cols-2 gap-3 mb-3 p-3 bg-[rgba(11,15,26,0.55)] backdrop-blur-md border border-neon-purple/30 rounded-2xl shadow-lg animate-fade-in">
-                  <div>
-                    <label className="text-[9px] font-bold tracking-widest text-gray-500 uppercase mb-1.5 block">
-                      Provider
-                    </label>
-                    <select
-                      value={provider}
-                      onChange={(e) => {
-                        setProvider(e.target.value);
-                        setModel(
-                          e.target.value === AI_PROVIDERS.GEMINI
-                            ? GEMINI_MODELS[0].id
-                            : GROQ_MODELS[0].id
-                        );
-                      }}
-                      className="w-full px-2.5 py-1.5 bg-black/60 border border-white/10 rounded-lg text-[10px] text-white outline-none focus:border-neon-blue/50 cursor-pointer"
-                    >
-                      <option value={AI_PROVIDERS.GROQ}>⚡ Groq</option>
-                      <option value={AI_PROVIDERS.GEMINI}>✨ Gemini</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="text-[9px] font-bold tracking-widest text-gray-500 uppercase mb-1.5 block">
-                      Model
-                    </label>
-                    <select
-                      value={model}
-                      onChange={(e) => setModel(e.target.value)}
-                      className="w-full px-2.5 py-1.5 bg-black/60 border border-white/10 rounded-lg text-[10px] text-white outline-none focus:border-neon-blue/50 cursor-pointer"
-                    >
-                      {getModelsByProvider(provider).map((m) => (
-                        <option key={m.id} value={m.id}>{m.name}</option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-              )}
-              
               {/* Model Selector Button */}
               <div className="relative" ref={modelBtnRef}>
                 <button
@@ -1456,6 +1591,7 @@ export default function Chat() {
                 />
               </div>
               
+              {attachmentBar}
               <div className="hover-border relative bg-[#0B0F1A]/75 backdrop-blur-2xl border border-white/12 rounded-[1.8rem] p-4 shadow-[0_30px_80px_rgba(0,0,0,0.6),0_0_34px_rgba(124,58,237,0.18),inset_0_1px_0_rgba(255,255,255,0.1)] focus-within:border-[#A78BFA]/60 focus-within:shadow-[0_30px_90px_rgba(0,0,0,0.65),0_0_46px_rgba(34,211,238,0.22)] transition-all duration-300">
                 <div className="flex items-center gap-1.5 text-neon-blue mb-2 px-1">
                   <Sparkles size={16} className="animate-pulse" />
@@ -1466,7 +1602,7 @@ export default function Chat() {
                   value={input}
                   onChange={handleTextareaChange}
                   onKeyDown={handleKeyDown}
-                  placeholder="Ask me anything....."
+                  placeholder={imageMode ? 'Describe the image you want…' : attachedFile ? `Ask about ${attachedFile.name}…` : 'Ask me anything.....'}
                   disabled={loading}
                   rows={1}
                   className="w-full bg-transparent px-1 py-1 text-sm sm:text-base text-white outline-none placeholder:text-gray-700 resize-none leading-relaxed font-poppins"
@@ -1482,6 +1618,7 @@ export default function Chat() {
                       <Paperclip size={12} className="text-neon-blue" />
                       Attach file
                     </button>
+                    {imageModeButton(false)}
                   </div>
 
                   {loading ? (
@@ -1495,10 +1632,10 @@ export default function Chat() {
                   ) : (
                     <button
                       onClick={() => handleSend()}
-                      disabled={loading || !input.trim()}
+                      disabled={loading || attaching || (!input.trim() && !attachedFile)}
                       className={`
                         flex items-center justify-center w-9 h-9 rounded-full transition-all duration-300
-                        ${input.trim() && !loading
+                        ${(input.trim() || attachedFile) && !loading && !attaching
                           ? 'bg-neon-purple text-white shadow-[0_0_15px_rgba(138,43,226,0.5)] hover:scale-105 active:scale-95'
                           : 'bg-white/5 text-gray-500 cursor-not-allowed'
                         }
@@ -1637,13 +1774,14 @@ export default function Chat() {
                 </div>
               )}
 
+              {attachmentBar}
               <div className="hover-border relative bg-[#05070D]/80 backdrop-blur-md border border-neon-purple/30 rounded-2xl p-3 shadow-lg focus-within:border-neon-blue transition-all duration-300">
                 <textarea
                   ref={inputRef}
                   value={input}
                   onChange={handleTextareaChange}
                   onKeyDown={handleKeyDown}
-                  placeholder="Ask me anything....."
+                  placeholder={imageMode ? 'Describe the image you want…' : attachedFile ? `Ask about ${attachedFile.name}…` : 'Ask me anything.....'}
                   disabled={loading}
                   rows={1}
                   className="w-full bg-transparent px-1 py-1 text-sm text-white outline-none placeholder:text-gray-700 resize-none leading-relaxed font-poppins"
@@ -1653,23 +1791,13 @@ export default function Chat() {
                 <div className="flex items-center justify-between mt-2 pt-2 border-t border-white/5">
                   <div className="flex items-center gap-1.5">
                     <button
-                      onClick={() => setShowSettings(!showSettings)}
-                      className={`p-1.5 rounded-lg transition-all border ${
-                        showSettings
-                          ? 'bg-neon-purple/20 text-neon-purple border-neon-purple/40'
-                          : 'text-gray-500 hover:text-white border-transparent'
-                      }`}
-                      title="AI Settings"
-                    >
-                      <Settings size={14} />
-                    </button>
-                    <button
                       onClick={triggerFileSelect}
                       className="flex items-center gap-1 px-2.5 py-1 bg-white/5 hover:bg-white/10 text-[10px] text-gray-300 rounded-md transition-all border border-white/5"
                     >
                       <Paperclip size={10} className="text-neon-blue" />
                       Attach file
                     </button>
+                    {imageModeButton(true)}
                     <button
                       onClick={() => setShowPrompts((v) => !v)}
                       className={`flex items-center gap-1 px-2.5 py-1 text-[10px] rounded-md transition-all border ${showPrompts ? 'bg-neon-purple/20 text-white border-neon-purple/40' : 'bg-white/5 hover:bg-white/10 text-gray-300 border-white/5'}`}
@@ -1690,10 +1818,10 @@ export default function Chat() {
                   ) : (
                     <button
                       onClick={() => handleSend()}
-                      disabled={loading || !input.trim()}
+                      disabled={loading || attaching || (!input.trim() && !attachedFile)}
                       className={`
                         flex items-center justify-center w-8 h-8 rounded-full transition-all
-                        ${input.trim() && !loading
+                        ${(input.trim() || attachedFile) && !loading && !attaching
                           ? 'bg-neon-purple text-white shadow-[0_0_12px_rgba(138,43,226,0.4)] hover:scale-105'
                           : 'bg-white/5 text-gray-600 cursor-not-allowed'
                         }
