@@ -1,976 +1,453 @@
-import { useRef, useState, useEffect, lazy, Suspense } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  motion,
-  useMotionValue,
-  useSpring,
-  useTransform,
-  useScroll,
-  useInView,
-} from 'framer-motion';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { useGSAP } from '@gsap/react';
-
-gsap.registerPlugin(ScrollTrigger, useGSAP);
-import {
-  MessageSquare, Code2, Bug, Mic, Upload, FolderKanban,
-  Zap, Sparkles, ChevronDown, Star, ArrowRight,
-  Terminal, LayoutGrid, Cpu, Layers, Globe, Github, Linkedin, Twitter
-} from 'lucide-react';
-import BackgroundEffects from '../../components/background/BackgroundEffects';
-import NeonButton from '../../components/ui/NeonButton';
-import GlassCard from '../../components/ui/GlassCard';
-import Spotlight from '../../components/ui/spotlight';
+import { motion } from 'framer-motion';
+import { ArrowRight, ArrowUp, Brain, Check, ChevronDown, FileText, FolderOpen, GraduationCap, Mic, Paperclip, Plus, RefreshCw, Terminal, Waves, Github, Linkedin, Menu, X } from 'lucide-react';
 import SplineComponent from '../../components/ui/spline';
-import HologramCard from '../../components/ui/hologram-card';
-import { Card } from '../../components/ui/card';
-import FOMOBadge from '../../components/ui/FOMOBadge';
 
-// Lazy load heavy 3D components
-const HologramOrb = lazy(() => import('../../components/ui/HologramOrb'));
+// Header/footer (design v9: inlined into existing page files, no new file)
+const links = [['/#product', 'Product'], ['/#solutions', 'Solutions'], ['/pricing', 'Pricing'], ['/about', 'Docs'], ['/#changelog', 'Changelog'], ['/about', 'Company']];
 
-/* ─── Lenis Smooth Scroll ───────────────────────────────────────────────── */
-function useLenis() {
-  useEffect(() => {
-    let lenis;
-    let rafId;
-
-    async function initLenis() {
-      try {
-        const { default: Lenis } = await import('@studio-freight/lenis');
-        lenis = new Lenis({
-          duration: 1.1,
-          easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-          smoothWheel: true,
-          wheelMultiplier: 0.9,
-          touchMultiplier: 1.5,
-        });
-
-        function raf(time) {
-          lenis.raf(time);
-          rafId = requestAnimationFrame(raf);
-        }
-        rafId = requestAnimationFrame(raf);
-      } catch {
-        // Lenis not installed — graceful fallback
-      }
-    }
-
-    initLenis();
-    return () => {
-      if (rafId) cancelAnimationFrame(rafId);
-      if (lenis) lenis.destroy();
-    };
-  }, []);
+function Logo() {
+  return (
+    <Link to="/" className="flex items-center gap-3">
+      <svg width="38" height="38" viewBox="0 0 48 48" fill="none" aria-hidden>
+        <defs><linearGradient id="hv-logo" x1="4" y1="4" x2="44" y2="44"><stop stopColor="#A78BFA"/><stop offset="1" stopColor="#22D3EE"/></linearGradient></defs>
+        <path d="M24 3 42 13.5v21L24 45 6 34.5v-21L24 3Z" stroke="url(#hv-logo)" strokeWidth="3.5"/>
+        <path d="M24 12 34 18v12L24 36 14 30V18l10-6Z" stroke="url(#hv-logo)" strokeWidth="2.5" opacity=".75"/>
+      </svg>
+      <span className="font-hero text-[26px] font-semibold tracking-[0.08em] text-white">HARVOX</span>
+    </Link>
+  );
 }
 
-/* ─── Data ──────────────────────────────────────────────────────────────── */
-const features = [
-  { icon: MessageSquare, title: 'AI Chat', desc: 'Intelligent conversations with syntax-highlighted code responses.', color: 'text-neon-blue' },
-  { icon: Code2, title: 'Code Generator', desc: 'Generate production-ready code in multiple languages instantly.', color: 'text-neon-purple' },
-  { icon: Bug, title: 'Debug Assistant', desc: 'Paste errors and get explanations plus fixed code.', color: 'text-neon-pink' },
-  { icon: Layers, title: 'Multi-Project Scaffold', desc: 'Auto-scaffold Next.js, Node/Express, React, Vue, Python, Svelte, or Electron.', color: 'text-neon-blue' },
-  { icon: Upload, title: 'File Analyzer', desc: 'Upload PDFs and code files for AI summarization and Q&A.', color: 'text-neon-purple' },
-  { icon: Mic, title: 'Voice Assistant', desc: 'Speak naturally and hear AI responses aloud.', color: 'text-neon-pink' },
-  { icon: Cpu, title: 'Multi-Agent Orchestrator', desc: 'Execute steps using dedicated CEO, Dev, UI, Research, and Deployment agents.', color: 'text-neon-blue' },
-  { icon: Terminal, title: 'Local OS Automation', desc: 'Safely execute system shell commands, directory sorting, and project backups.', color: 'text-neon-purple' },
-  { icon: LayoutGrid, title: 'Command Center', desc: 'Futuristic telemetry dashboard featuring BSCS study hours and log terminal.', color: 'text-neon-pink' },
-];
+function PublicHeader() {
+  const [open, setOpen] = useState(false);
+  return (
+    <header className="sticky top-3 z-50 px-3 sm:px-6">
+      <nav className="mx-auto flex max-w-[1480px] items-center justify-between rounded-full px-6 py-3.5 glass-look shadow-[0_18px_50px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.12)] backdrop-blur-2xl">
+        <Logo />
+        <div className="hidden items-center gap-9 lg:flex">
+          {links.map(([to, label]) => (
+            <Link key={to} to={to} className="text-sm text-slate-400 transition-colors hover:text-slate-50">{label}</Link>
+          ))}
+          
+          <Link to="/login" className="text-sm text-slate-400 transition-colors hover:text-slate-50">Sign in</Link>
+          <Link to="/register" className="rounded-full bg-gradient-to-r from-[#38BDF8] via-[#818CF8] to-[#7C3AED] px-6 py-2.5 text-[15px] font-semibold text-white shadow-[0_0_22px_rgba(124,58,237,0.45)] transition-all hover:shadow-[0_0_34px_rgba(34,211,238,0.55)]">Get started</Link>
+        </div>
+        <button onClick={() => setOpen(!open)} aria-label="Toggle menu" className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 text-slate-100 lg:hidden">
+          {open ? <X size={19} /> : <Menu size={19} />}
+        </button>
+      </nav>
+      {open && (
+        <div className="mx-auto mt-2 max-w-[1480px] rounded-3xl border border-white/12 bg-[#0B0F1A]/90 px-6 py-4 backdrop-blur-2xl lg:hidden">
+          <div className="flex flex-col">
+            {links.map(([to, label]) => (
+              <Link key={to} to={to} onClick={() => setOpen(false)} className="py-2.5 text-sm text-slate-300">{label}</Link>
+            ))}
+            <Link to="/login" onClick={() => setOpen(false)} className="py-2.5 text-sm text-slate-300">Sign in</Link>
+            <Link to="/register" onClick={() => setOpen(false)} className="mt-3 rounded-lg bg-gradient-to-r from-[#7C3AED] to-[#22D3EE] px-4 py-3 text-center text-sm font-semibold text-white">Get started free</Link>
+          </div>
+        </div>
+      )}
+    </header>
+  );
+}
 
-const articles = [
+function PublicFooter() {
+  return (
+    <footer className="relative overflow-hidden border-t border-white/[0.07] bg-[#05070D]"><div aria-hidden className="pointer-events-none absolute -top-32 left-1/2 h-64 w-[42rem] -translate-x-1/2 rounded-full bg-[#7C3AED]/20 blur-[110px]" />
+      <div className="mx-auto grid max-w-7xl gap-12 px-6 py-14 md:grid-cols-[1.6fr_1fr_1fr] lg:px-10">
+        <div>
+          <Logo />
+          <p className="mt-5 max-w-sm text-sm leading-relaxed text-slate-500">
+            Gemini, Groq, Cerebras and OpenRouter in one browser workspace — chat, voice, files and a terminal, built by Haris Khan in Quetta.
+          </p>
+          <div className="mt-6 flex gap-3">
+            <a href="https://github.com/hariskhan123786" target="_blank" rel="noopener noreferrer" aria-label="GitHub" className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 text-slate-400 transition-colors hover:border-white/30 hover:text-slate-50"><Github size={16} /></a>
+            <a href="https://www.linkedin.com/in/muhammad-haris-khan-dev/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 text-slate-400 transition-colors hover:border-white/30 hover:text-slate-50"><Linkedin size={16} /></a>
+          </div>
+        </div>
+        <nav aria-label="Product">
+          <h3 className="font-mono text-[11px] uppercase tracking-[0.2em] text-slate-500">Product</h3>
+          <ul className="mt-5 space-y-3 text-sm text-slate-400">
+            <li><Link to="/" className="hover:text-slate-50">Home</Link></li>
+            <li><Link to="/pricing" className="hover:text-slate-50">Pricing</Link></li>
+            <li><Link to="/register" className="hover:text-slate-50">Create account</Link></li>
+            <li><Link to="/login" className="hover:text-slate-50">Sign in</Link></li>
+          </ul>
+        </nav>
+        <nav aria-label="Company">
+          <h3 className="font-mono text-[11px] uppercase tracking-[0.2em] text-slate-500">Company</h3>
+          <ul className="mt-5 space-y-3 text-sm text-slate-400">
+            <li><Link to="/about" className="hover:text-slate-50">About</Link></li>
+            <li><a href="https://github.com/hariskhan123786/HARVOX_AI2" target="_blank" rel="noopener noreferrer" className="hover:text-slate-50">Source on GitHub</a></li>
+          </ul>
+        </nav>
+      </div>
+      <div className="border-t border-white/[0.07]">
+        <div className="mx-auto flex max-w-7xl flex-col justify-between gap-2 px-6 py-6 text-xs text-slate-600 sm:flex-row lg:px-10">
+          <p>© {new Date().getFullYear()} HARVOX AI</p>
+          <p>Built by Haris Khan · Quetta, Pakistan</p>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+
+const reveal = {
+  initial: { opacity: 0, y: 18 },
+  whileInView: { opacity: 1, y: 0 },
+  viewport: { once: true, amount: 0.25 },
+  transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] },
+};
+
+const models = ['Gemini', 'Groq', 'Cerebras', 'OpenRouter'];
+
+function ChatMockup() {
+  const [model, setModel] = useState('Gemini');
+  const cards = [['Gemini','1.5 Pro','#38BDF8'],['Groq','Llama 3 70B','#F59E0B'],['Cerebras','Llama 3.1 70B','#A7F3D0'],['OpenRouter','Claude 3.5','#A78BFA']];
+  return (
+    <div className="glass-look overflow-hidden rounded-[1.4rem] p-4 shadow-[0_35px_110px_rgba(124,58,237,0.28),0_30px_90px_rgba(0,0,0,0.6)] ring-1 ring-white/10 sm:p-5">
+      <div className="flex flex-wrap items-stretch gap-2.5">
+        <div className="flex min-w-[150px] flex-1 items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.06] px-4 py-3 text-sm text-slate-200">
+          <span className="grid grid-cols-2 gap-[3px]"><i className="h-1.5 w-1.5 bg-[#38BDF8]"/><i className="h-1.5 w-1.5 bg-[#A78BFA]"/><i className="h-1.5 w-1.5 bg-[#22D3EE]"/><i className="h-1.5 w-1.5 bg-[#F472B6]"/></span>
+          AI Chat · Live
+        </div>
+        {cards.map(([m,sub,c]) => (
+          <button key={m} onClick={() => setModel(m)} className={`rounded-xl border px-3.5 py-2 text-center transition-all ${model===m?'border-white/35 bg-white/[0.10] shadow-[0_0_24px_rgba(124,58,237,0.35)]':'border-white/10 bg-white/[0.04] hover:border-white/25'}`}>
+            <span className="block font-hero text-sm font-semibold" style={{color:c}}>{m}</span>
+            <span className="block text-[10px] text-slate-400">{sub}</span>
+          </button>
+        ))}
+      </div>
+      <div className="mt-4 w-fit max-w-full rounded-xl border border-white/10 bg-white/[0.06] px-4 py-2.5 text-sm text-slate-100">
+        Prompt: Write a Python function to cache LRU with TTL
+      </div>
+      <div className="mt-3 rounded-xl border border-white/10 bg-black/45 p-4">
+        <p className="mb-2.5 text-sm text-cyan-200">Response · {model}</p>
+        <pre className="overflow-x-auto font-mono text-[12.5px] leading-[1.75] text-slate-200">{`from time import time
+from collections import OrderedDict
+
+`}<span className="text-[#38BDF8]">class</span>{` TTLCache:
+    `}<span className="text-[#38BDF8]">def</span>{` __init__(self, maxsize=128, ttl=60):
+        self.cache = OrderedDict()
+        self.ttl = ttl
+        self.maxsize = maxsize
+    `}<span className="text-[#38BDF8]">def</span>{` get(self, key):`}</pre>
+      </div>
+      <div className="mt-3.5 flex items-center gap-2 rounded-xl border border-white/10 bg-black/35 px-3.5 py-2.5">
+        <Paperclip size={15} className="shrink-0 text-slate-500" />
+        <span className="truncate text-sm text-slate-500">Ask anything — code, study, files…</span>
+        <Mic size={15} className="ml-auto shrink-0 text-slate-500" />
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-r from-[#38BDF8] to-[#7C3AED] text-white"><ArrowUp size={15} /></span>
+      </div>
+    </div>
+  );
+}
+
+const rows = [
   {
-    image: '/holo-brain.png',
-    badge: 'COGNITIVE ENGINE',
-    title: 'Intelligence That Understands You',
-    description: 'HARVOX AI is powered by a holographic cognitive engine trained on millions of lines of production code. It maps your learning patterns in real-time, understands context, and thinks like a senior engineer — available 24/7 at your command.',
-    accent: 'from-neon-purple/40 to-neon-blue/20',
-    badgeColor: 'text-neon-blue border-neon-blue/30 bg-neon-blue/10',
+    n: '01', title: 'Chat, and switch the model mid-conversation',
+    body: 'Gemini, Groq, Cerebras and OpenRouter sit behind one chat window. If one provider is slow or down, HARVOX fails over to another instead of leaving you staring at a spinner. Switch models per conversation, not per account.',
+    detail: ['4 providers, one interface', 'Automatic failover', 'Per-conversation model switch'],
   },
   {
-    image: '/award-badge.png',
-    badge: 'ACHIEVEMENT SYSTEM',
-    title: 'Earn Badges. Level Up. Dominate.',
-    description: 'Every interaction earns you XP. Complete challenges, unlock hexagonal achievement badges, and climb the leaderboard. HARVOX transforms your development journey into an immersive RPG-style progression experience.',
-    accent: 'from-neon-pink/40 to-neon-purple/20',
-    badgeColor: 'text-neon-purple border-neon-purple/30 bg-neon-purple/10',
+    n: '02', title: 'Talk to it instead of typing',
+    body: 'The voice assistant runs on ElevenLabs. Ask a question out loud, hear the answer, change the subject or the persona mid-conversation — useful when your hands are on the keyboard and the error is on the other screen.',
+    detail: ['ElevenLabs voice', 'Switch models by voice', 'Focus, Study and Meeting modes'],
   },
   {
-    image: '/ai-chat-3d.png',
-    badge: 'AI CHAT INTERFACE',
-    title: 'Conversations That Build Things',
-    description: 'Talk to HARVOX like a senior developer. Our 3D-rendered glassmorphic chat interface supports code generation, debugging, file analysis, and voice — all in one seamless neural conversation flow.',
-    accent: 'from-neon-blue/40 to-neon-pink/20',
-    badgeColor: 'text-neon-pink border-neon-pink/30 bg-neon-pink/10',
+    n: '03', title: 'Files and a terminal, in the browser',
+    body: 'Workspace OS gives you a sandboxed file explorer and a real in-browser terminal. Browse your workspace, edit files and run commands without installing anything on your machine.',
+    detail: ['Sandboxed file explorer', 'xterm.js terminal', 'Nothing to install'],
   },
-];
-
-const plans = [
-  { name: 'Free', price: 'PKR 0', features: ['20 AI requests/day', 'Core AI tools', 'Chat history', 'Notes'], cta: 'Get Started', highlight: false },
-  { name: 'Pro', price: 'PKR 1500', features: ['500 AI requests/day', 'All AI tools', 'Priority responses', 'Export & bookmarks', 'Project generator'], cta: 'Upgrade Now', highlight: true },
-];
-
-const testimonials = [
-  { name: 'Sarah K.', role: 'CS Student', text: 'HARVOX helped me debug my MERN stack FYP in hours instead of days.', icon: '🎓' },
-  { name: 'Ahmed R.', role: 'Junior Developer', text: 'The code generator is incredibly fast. It feels like having a senior dev beside you.', icon: '💻' },
-  { name: 'Priya M.', role: 'Bootcamp Graduate', text: 'Voice assistant + chat combo made learning React so much easier.', icon: '🚀' },
+  {
+    n: '04', title: 'It remembers what you told it',
+    body: 'Long-term memory keeps your context across chats, with tagging and conflict detection so old facts do not quietly overwrite new ones. Study tools turn the same context into flashcards, MCQs, notes and a daily plan.',
+    detail: ['Persistent memory', 'Flashcards and MCQs', 'Daily plans and reminders'],
+  },
 ];
 
 const faqs = [
-  { q: 'What is HARVOX AI?', a: 'HARVOX AI is an intelligent developer and learning assistant platform for students, developers, and creators.' },
-  { q: 'Which AI model powers HARVOX?', a: 'HARVOX uses state-of-the-art LLM models for high-quality code generation, debugging, and tutoring.' },
-  { q: 'Can I use it for my FYP?', a: 'Yes! Project Generator and learning tools are designed specifically for final year projects.' },
-  { q: 'Is my data secure?', a: 'Yes. Passwords are encrypted with bcrypt and all API communication is secured over HTTPS.' },
+  ['Which AI models can I use?', 'Gemini, Groq, Cerebras and OpenRouter models are available in one chat interface, with automatic failover between providers. Voice replies use ElevenLabs.'],
+  ['What do I get on the free plan?', '20 AI chats and 10 code generations per day, plus basic project templates. No card is needed to start.'],
+  ['What does Pro add?', '500 AI chats and 200 code generations per day, the full project architect, document analysis for PDF and DOCX files, the voice assistant and priority support — PKR 500/month.'],
+  ['Where is my data stored?', 'Accounts and workspace data are stored in Supabase (PostgreSQL). Your workspace files live in a sandboxed environment tied to your account.'],
+  ['Do I need to install anything?', 'No. HARVOX runs in the browser — chat, voice, files and the terminal included.'],
 ];
 
-/* ─── Shared viewport config ────────────────────────────────────────────── */
-const VP = { once: true, amount: 0.05 };
-
-/* ─── TiltCard3D ─────────────────────────────────────────────────────────── */
-function TiltCard3D({ image, badge, badgeColor, title, description, accent, reverse, index }) {
-  // Motion values for 3D tilt effect
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
-  const mx = useSpring(x, { stiffness: 120, damping: 22 });
-  const my = useSpring(y, { stiffness: 120, damping: 22 });
-  const rotX = useTransform(my, [-0.5, 0.5], ['12deg', '-12deg']);
-  const rotY = useTransform(mx, [-0.5, 0.5], ['-12deg', '12deg']);
-
-  // Always handle mouse — no shouldReduceMotion block here
-  const handleMouseMove = (e) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    x.set((e.clientX - rect.left) / rect.width - 0.5);
-    y.set((e.clientY - rect.top) / rect.height - 0.5);
-  };
-  const handleMouseLeave = () => {
-    x.set(0);
-    y.set(0);
-  };
-
-  return (
-    <div
-      className={`flex flex-col gap-12 md:items-center ${reverse ? 'md:flex-row-reverse' : 'md:flex-row'} mb-28 md:mb-40 scroll-article-card`}
-    >
-      {/* Image side — z-10 so it receives pointer events above background */}
-      <div
-        className="flex-1 relative z-10"
-        onMouseMove={handleMouseMove}
-        onMouseLeave={handleMouseLeave}
-        style={{ perspective: 1000 }}
-      >
-        <motion.div
-          style={{
-            rotateX: rotX,
-            rotateY: rotY,
-            transformStyle: 'preserve-3d',
-            willChange: 'transform',
-          }}
-          className="relative rounded-3xl group"
-        >
-          {/* Glow */}
-          <div className={`absolute -inset-4 rounded-3xl bg-gradient-to-br ${accent} blur-2xl opacity-50 group-hover:opacity-90 transition-opacity duration-500 pointer-events-none`} />
-
-          {/* Card frame */}
-          <div
-            className="relative rounded-3xl border border-white/10 bg-white/5 backdrop-blur-md overflow-hidden shadow-2xl"
-            style={{ transformStyle: 'preserve-3d' }}
-          >
-            {/* Scan-line */}
-            <div className="absolute inset-0 overflow-hidden pointer-events-none z-10">
-              <div className="absolute left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-[#00F0FF] to-transparent shadow-[0_0_8px_#00F0FF] animate-scanLine" />
-            </div>
-            {/* Shimmer */}
-            <div className="absolute inset-0 overflow-hidden pointer-events-none z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-500">
-              <div className="absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/10 to-transparent animate-sweep" />
-            </div>
-
-            <img
-              src={image}
-              alt={title}
-              loading="lazy"
-              decoding="async"
-              className="w-full h-auto object-cover transition-transform duration-500 group-hover:scale-105"
-              style={{ transform: 'translateZ(20px)', willChange: 'transform' }}
-              onError={(e) => { e.target.style.display = 'none'; }}
-            />
-
-            {/* Badge overlay */}
-            <div className="absolute top-4 left-4 z-20 pointer-events-none">
-              <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-orbitron text-[10px] tracking-widest backdrop-blur-md ${badgeColor}`}>
-                <Sparkles size={10} />{badge}
-              </span>
-            </div>
-          </div>
-
-          {/* Floating orb */}
-          <motion.div
-            animate={{ y: [0, -10, 0] }}
-            transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
-            style={{ willChange: 'transform' }}
-            className="absolute -top-6 -right-6 h-12 w-12 rounded-full bg-gradient-to-br from-neon-purple to-neon-blue opacity-70 blur-sm pointer-events-none"
-          />
-        </motion.div>
-      </div>
-
-      {/* Text side */}
-      <div
-        className="flex-1 space-y-5 px-2"
-      >
-        <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-orbitron text-[10px] tracking-widest ${badgeColor}`}>
-          <Sparkles size={10} />{badge}
-        </span>
-        <h2 className="font-orbitron text-3xl font-bold leading-tight lg:text-4xl">
-          <span className="gradient-text">{title}</span>
-        </h2>
-        <p className="text-muted leading-relaxed text-base">{description}</p>
-        <Link to="/register">
-          <NeonButton className="mt-2 flex items-center gap-2 text-sm">
-            Get Started <ArrowRight size={16} />
-          </NeonButton>
-        </Link>
-      </div>
-    </div>
-  );
-}
-
-/* ─── FeatureCard ───────────────────────────────────────────────────────── */
-function FeatureCard({ feature }) {
-  return (
-    <div className="scroll-feature-card">
-      <GlassCard className="h-full group cursor-none">
-        <div className={`mb-4 inline-flex h-12 w-12 items-center justify-center rounded-xl border border-white/10 bg-white/5 transition-all duration-300 group-hover:scale-110 group-hover:border-neon-purple/40 ${feature.color}`}>
-          <feature.icon size={22} />
-        </div>
-        <h3 className="font-orbitron font-semibold text-sm">{feature.title}</h3>
-        <p className="mt-2 text-xs text-muted leading-relaxed">{feature.desc}</p>
-      </GlassCard>
-    </div>
-  );
-}
-
-/* ─── CountUp ───────────────────────────────────────────────────────────── */
-function CountUp({ target, duration = 1.5, start = 0 }) {
-  const [count, setCount] = useState(start);
-
-  useEffect(() => {
-    const num = parseFloat(target);
-    if (isNaN(num)) return;
-
-    let startTime = null;
-
-    const animate = (timestamp) => {
-      if (!startTime) startTime = timestamp;
-      const progress = Math.min((timestamp - startTime) / (duration * 1000), 1);
-      const current = progress * (num - start) + start;
-      
-      if (target.includes('.')) {
-        setCount(current.toFixed(1));
-      } else {
-        setCount(Math.floor(current));
-      }
-
-      if (progress < 1) {
-        requestAnimationFrame(animate);
-      }
-    };
-
-    requestAnimationFrame(animate);
-  }, [target, duration, start]);
-
-  return <>{count}</>;
-}
-
-/* ─── StatItem ──────────────────────────────────────────────────────────── */
-function StatItem({ value, label, delay }) {
-  const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, amount: 0.1 });
-  const [startCount, setStartCount] = useState(false);
-
-  useEffect(() => {
-    if (isInView) {
-      const timer = setTimeout(() => {
-        setStartCount(true);
-      }, delay * 1000);
-      return () => clearTimeout(timer);
-    }
-  }, [isInView, delay]);
-
-  const match = value.match(/^([\d.]+)(.*)$/);
-  const numStr = match ? match[1] : '';
-  const suffix = match ? match[2] : '';
-
-  return (
-    <div
-      ref={ref}
-      className="text-center scroll-stat-item"
-    >
-      <p className="font-hero text-fluid-title font-bold gradient-text">
-        {startCount && numStr ? <CountUp target={numStr} /> : (numStr || value)}
-        {suffix}
-      </p>
-      <p className="mt-1 font-body text-fluid-caption text-muted tracking-wider uppercase">{label}</p>
-    </div>
-  );
-}
-
-/* ─── Landing Page ──────────────────────────────────────────────────────── */
 export default function Landing() {
-  useLenis();
-
-  const [openFaq, setOpenFaq] = useState(null);
-  const heroRef = useRef(null);
-  const containerRef = useRef(null);
-  const { scrollYProgress } = useScroll({ target: heroRef, offset: ['start start', 'end start'] });
-  const heroY = useTransform(scrollYProgress, [0, 1], ['0%', '20%']);
-
-  useGSAP(() => {
-    const ctx = containerRef.current;
-    if (!ctx) return;
-
-    // Safety: ensure all animated elements start visible by default.
-    // gsap.from() will override these at animation start, but this prevents
-    // permanent invisible state if ScrollTrigger never fires.
-    const allAnimated = ctx.querySelectorAll(
-      '.hero-badge,.hero-title,.hero-desc,.hero-cta,.hero-widgets-item,' +
-      '.scroll-stat-item,.articles-header,.scroll-article-card,' +
-      '.features-header,.scroll-feature-card,.pricing-header,' +
-      '.scroll-pricing-card,.testimonials-header,.scroll-testimonial-card'
-    );
-    allAnimated.forEach(el => { el.style.opacity = '1'; });
-
-    // 1. Hero timeline — scoped to container
-    const heroTl = gsap.timeline({ defaults: { ease: 'power3.out' } });
-    heroTl
-      .fromTo('.hero-badge',
-        { opacity: 0, y: 15 },
-        { opacity: 1, y: 0, duration: 0.7 })
-      .fromTo('.hero-title',
-        { opacity: 0, y: 40 },
-        { opacity: 1, y: 0, duration: 0.8, ease: 'power4.out' }, '-=0.5')
-      .fromTo('.hero-desc',
-        { opacity: 0, y: 20 },
-        { opacity: 1, y: 0, duration: 0.7 }, '-=0.5')
-      .fromTo('.hero-cta',
-        { opacity: 0, y: 15 },
-        { opacity: 1, y: 0, duration: 0.7 }, '-=0.5')
-      .fromTo('.hero-widgets-item',
-        { opacity: 0, scale: 0.85 },
-        { opacity: 1, scale: 1, stagger: 0.08, duration: 0.6, ease: 'back.out(1.5)' }, '-=0.4');
-
-    // Helper to create a safe scrollTrigger animation that uses fromTo
-    // so elements are never permanently hidden
-    const scrollReveal = (selector, vars, triggerEl) => {
-      const els = ctx.querySelectorAll(selector);
-      if (!els.length) return;
-      gsap.fromTo(els,
-        { opacity: 0, y: vars.y ?? 30, scale: vars.scale ?? 1 },
-        {
-          opacity: 1, y: 0, scale: 1,
-          duration: vars.duration ?? 0.7,
-          stagger: vars.stagger ?? 0,
-          ease: vars.ease ?? 'power2.out',
-          immediateRender: false,
-          scrollTrigger: {
-            trigger: triggerEl ?? els[0],
-            start: vars.start ?? 'top 88%',
-            toggleActions: 'play none none none',
-            onEnter: () => {},
-          },
-        }
-      );
-    };
-
-    // 2. Stats Bar
-    scrollReveal('.scroll-stat-item', { y: 25, duration: 0.6, stagger: 0.1 });
-
-    // 3. Articles section
-    scrollReveal('.articles-header', { y: 30, duration: 0.8 }, ctx.querySelector('#articles'));
-    scrollReveal('.scroll-article-card', { y: 80, duration: 1, stagger: 0.2, start: 'top 80%' }, ctx.querySelector('#articles'));
-
-    // 4. Features section
-    scrollReveal('.features-header', { y: 30, duration: 0.8 }, ctx.querySelector('#features'));
-    scrollReveal('.scroll-feature-card', { y: 45, duration: 0.7, stagger: 0.08, scale: 0.92, start: 'top 80%' }, ctx.querySelector('#features'));
-
-    // 5. Pricing section
-    scrollReveal('.pricing-header', { y: 30, duration: 0.8 }, ctx.querySelector('#pricing'));
-    scrollReveal('.scroll-pricing-card', { y: 45, duration: 0.8, stagger: 0.15, start: 'top 80%' }, ctx.querySelector('#pricing'));
-
-    // 6. Testimonials
-    scrollReveal('.testimonials-header', { y: 30, duration: 0.8 });
-    scrollReveal('.scroll-testimonial-card', { y: 40, duration: 0.7, stagger: 0.12, start: 'top 85%' });
-
-    // Fallback: after 2s force-show any elements that are still invisible
-    // (guards against Lenis/timing race conditions)
-    const fallbackTimer = setTimeout(() => {
-      allAnimated.forEach(el => {
-        if (parseFloat(getComputedStyle(el).opacity) < 0.1) {
-          gsap.to(el, { opacity: 1, y: 0, scale: 1, duration: 0.4, ease: 'power2.out' });
-        }
-      });
-    }, 2000);
-
-    return () => clearTimeout(fallbackTimer);
-  }, { scope: containerRef, dependencies: [] });
-
+  const [openFaq, setOpenFaq] = useState(0);
   return (
-    <div ref={containerRef} className="relative min-h-screen">
-      <BackgroundEffects />
-
-      {/* ── Navbar ── */}
-      <nav className="sticky top-0 z-50 flex items-center justify-between px-6 py-4 lg:px-16 border-b border-white/5 bg-[#000000]/60 backdrop-blur-xl transition-all duration-300">
-        <Link to="/" className="font-hero text-fluid-heading font-black tracking-[0.2em] gradient-text-animated">
-          HARVOX AI
-        </Link>
-        <div className="hidden items-center gap-8 md:flex">
-          {['features', 'articles', 'pricing', 'creator'].map((link) => (
-            <a 
-              key={link}
-              href={`#${link}`} 
-              className="text-xs font-orbitron font-bold tracking-widest text-muted hover:text-neon-blue transition-all duration-300 relative group uppercase"
-            >
-              {link}
-              <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-neon-blue transition-all duration-300 group-hover:w-full shadow-[0_0_8px_#00F0FF]" />
-            </a>
-          ))}
-          <div className="h-4 w-px bg-white/10" />
-          <Link to="/login" className="text-xs font-orbitron font-bold tracking-widest text-muted hover:text-white transition-colors uppercase">Login</Link>
-          <Link to="/register">
-            <NeonButton magnetic={true} className="text-[10px] font-bold tracking-wider py-2 px-5 uppercase" variant="pro">
-              Get Started
-            </NeonButton>
-          </Link>
-        </div>
-      </nav>
-
-      {/* ── Hero ── */}
-      <section ref={heroRef} className="relative z-10 overflow-hidden px-6 pt-20 pb-32 lg:pt-28 lg:pb-36 lg:px-16">
-        {/* Interactive Cyber Spotlight Overlay */}
-        <Spotlight interactive={true} size={450} className="opacity-90" />
-
-        <motion.div style={{ y: heroY, willChange: 'transform' }} className="relative z-10 mx-auto max-w-7xl">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center text-left">
-
-            {/* Hero Left Text Column */}
-            <div className="lg:col-span-7 flex flex-col justify-center space-y-6 text-left relative z-10">
-              <div
-                className="inline-flex items-center gap-2 rounded-full border border-neon-purple/30 bg-neon-purple/10 px-4 py-1.5 backdrop-blur-md hero-badge"
-              >
-                <FOMOBadge />
-              </div>
-
-              <h1
-                className="font-hero text-fluid-hero font-bold leading-tight text-white hero-title"
-              >
-                Your Intelligent{' '}
-                <span className="relative inline-block gradient-text">
-                  Development Companion
-                  <span
-                    className="absolute -bottom-1 left-0 h-px w-full bg-gradient-to-r from-neon-purple via-neon-blue to-neon-pink"
-                    style={{ transformOrigin: 'left', willChange: 'transform' }}
-                  />
-                </span>
-              </h1>
-
-              <p
-                className="font-body text-fluid-lead text-muted leading-relaxed max-w-xl hero-desc"
-              >
-                An immersive AI-powered operating system for code generation, debugging, project planning, voice assistance,
-                and interactive learning — crafted for modern developers.
-              </p>
-
-              {/* Glowing CTA Buttons */}
-              <div
-                className="flex flex-wrap gap-4 pt-2 hero-cta"
-              >
-                <Link to="/register">
-                  <NeonButton magnetic={true} className="px-8 py-3 text-sm shadow-neon-purple hover:scale-105 transition-all duration-300">
-                    Get Started Free
-                  </NeonButton>
-                </Link>
-                <Link to="/login">
-                  <NeonButton variant="secondary" magnetic={true} className="px-8 py-3 text-sm hover:scale-105 transition-all duration-300">
-                    Sign In
-                  </NeonButton>
-                </Link>
-              </div>
-
-              {/* Floating UI Widgets under CTA */}
-              <div
-                className="flex flex-wrap gap-4 items-center pt-6 border-t border-white/5 hero-widgets"
-              >
-                <div className="flex items-center gap-2 rounded-xl border border-white/5 bg-white/5 px-4 py-2 backdrop-blur-md hero-widgets-item">
-                  <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                  <span className="font-orbitron text-xs text-neutral-300">Neural Link Online</span>
-                </div>
-                <div className="flex items-center gap-2 rounded-xl border border-white/5 bg-white/5 px-4 py-2 backdrop-blur-md hero-widgets-item">
-                  <span className="font-orbitron text-xs text-neutral-400">Response Speed:</span>
-                  <span className="font-orbitron text-xs text-neon-blue font-bold">14ms</span>
-                </div>
-                <div className="flex items-center gap-2 rounded-xl border border-white/5 bg-white/5 px-4 py-2 backdrop-blur-md hero-widgets-item">
-                  <span className="font-orbitron text-xs text-neutral-400">GPU Rendering:</span>
-                  <span className="font-orbitron text-xs text-neon-pink font-bold">ON</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Right Hologram Spline Column */}
-            <div className="lg:col-span-5 relative w-full h-[400px] lg:h-[500px] flex items-center justify-center">
-              {/* Ambient neon radial glow */}
-              <div className="absolute inset-0 bg-radial-gradient from-neon-purple/20 via-neon-blue/5 to-transparent blur-2xl pointer-events-none" />
-
-              {/* Animated Floating Neon Rings */}
-              <div className="absolute w-[280px] h-[280px] md:w-[350px] md:h-[350px] rounded-full border border-dashed border-neon-purple/20 animate-spinSlow pointer-events-none" />
-              <div className="absolute w-[320px] h-[320px] md:w-[400px] md:h-[400px] rounded-full border border-dotted border-neon-blue/10 animate-reverseSpin pointer-events-none" />
-
-              {/* Premium 3D Spline Scene Viewport */}
-              <div className="w-[300px] h-[300px] md:w-[380px] md:h-[380px] rounded-full overflow-hidden relative z-10 border border-white/10 shadow-[0_0_30px_rgba(138,43,226,0.3)] bg-black/40">
-                <SplineComponent scene="https://prod.spline.design/kZDDjO5HuC9GJUM2/scene.splinecode" />
-              </div>
-
-              {/* Holographic float status overlays */}
-              <motion.div
-                animate={{ y: [0, -10, 0] }}
-                transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
-                className="absolute top-8 right-0 md:right-4 z-20 rounded-xl border border-neon-pink/40 bg-black/85 p-3 backdrop-blur-md shadow-[0_0_15px_rgba(255,0,127,0.3)] pointer-events-none"
-              >
-                <div className="flex items-center gap-2">
-                  <div className="h-2 w-2 rounded-full bg-neon-pink animate-pulse" />
-                  <span className="font-orbitron text-[10px] tracking-widest text-neon-pink">AI ASSISTANT</span>
-                </div>
-              </motion.div>
-
-              <motion.div
-                animate={{ y: [0, 10, 0] }}
-                transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut', delay: 1.5 }}
-                className="absolute bottom-8 left-0 md:left-4 z-20 rounded-xl border border-neon-blue/40 bg-black/85 p-3 backdrop-blur-md shadow-[0_0_15px_rgba(0,240,255,0.3)] pointer-events-none"
-              >
-                <div className="flex items-center gap-2">
-                  <div className="h-2 w-2 rounded-full bg-neon-blue animate-pulse" />
-                  <span className="font-orbitron text-[10px] tracking-widest text-neon-blue">NEURAL STREAM</span>
-                </div>
-              </motion.div>
-            </div>
-
+    <div className="min-h-screen bg-[#05070D] font-body text-[#F2F2EF]">
+      <PublicHeader />
+      <main>
+        {/* Hero — generated look image jaisa: light beam, bokeh sides, brain + code right */}
+        <section className="relative overflow-hidden">
+          <div aria-hidden className="pointer-events-none absolute inset-0">
+            <div className="look-beam absolute left-1/2 top-0 h-[46rem] w-[70rem] -translate-x-1/2" />
+            <div className="look-rays absolute left-1/2 top-0 h-[38rem] w-[80rem] -translate-x-1/2" />
+            <div className="look-dust absolute inset-0" />
+            <div className="look-bokeh blur-orb absolute -left-24 top-[38%] h-56 w-56 bg-[#7C3AED]/55" />
+            <div className="look-bokeh absolute -left-10 top-[62%] h-32 w-32 bg-[#BF5AF2]/40" />
+            <div className="look-bokeh blur-orb-slow absolute -right-20 top-[42%] h-64 w-64 bg-[#22D3EE]/45" />
+            <div className="look-bokeh absolute -right-8 top-[70%] h-40 w-40 bg-[#7C3AED]/45" />
+            <div className="absolute inset-0 bg-[linear-gradient(to_top,#05070D_0%,transparent_26%)]" />
           </div>
-
-          <motion.div
-            animate={{ y: [0, 8, 0] }}
-            transition={{ repeat: Infinity, duration: 2 }}
-            style={{ willChange: 'transform' }}
-            className="mt-16 text-center"
-          >
-            <ChevronDown className="mx-auto text-muted cursor-pointer hover:text-white transition-colors" size={24} />
-          </motion.div>
-        </motion.div>
-      </section>
-
-      {/* ── Logo Ticker / Marquee ── */}
-      <div className="ticker relative z-10" aria-hidden="true">
-        <div className="ticker-track">
-          <span>GYMS ★ CLINICS ★ REAL ESTATE ★ RESTAURANTS ★ TECH AGENCIES ★ SAAS STARTUPS ★ CREATIVE STUDIOS ★</span>
-          <span>GYMS ★ CLINICS ★ REAL ESTATE ★ RESTAURANTS ★ TECH AGENCIES ★ SAAS STARTUPS ★ CREATIVE STUDIOS ★</span>
-        </div>
-      </div>
-
-      {/* ── Stats Bar ── */}
-      <section className="relative z-10 border-y border-white/5 bg-white/[0.02] py-12 px-6 lg:px-16">
-        <div className="mx-auto grid max-w-4xl grid-cols-2 gap-8 md:grid-cols-4">
-          <StatItem value="10K+" label="Active Developers" delay={0} />
-          <StatItem value="500K+" label="Code Generations" delay={0.08} />
-          <StatItem value="99.9%" label="Uptime" delay={0.16} />
-          <StatItem value="4.9★" label="User Rating" delay={0.24} />
-        </div>
-      </section>
-
-      {/* ── 3D Article Sections ── */}
-      <section id="articles" className="relative z-10 px-6 py-24 lg:px-16">
-        <div
-          className="mb-20 text-center articles-header"
-        >
-          <p className="mb-3 font-hero text-xs tracking-widest text-neon-purple">CORE TECHNOLOGY</p>
-          <h2 className="font-hero text-fluid-title font-bold">
-            Built for the <span className="gradient-text">Future of Dev</span>
-          </h2>
-          <p className="mx-auto mt-4 max-w-xl font-body text-fluid-body text-muted">
-            Three pillars that make HARVOX AI the most advanced developer companion ever created.
-          </p>
-        </div>
-
-        <div className="mx-auto max-w-6xl">
-          {articles.map((article, i) => (
-            <TiltCard3D key={i} {...article} reverse={i % 2 === 1} index={i} />
-          ))}
-        </div>
-      </section>
-
-      {/* ── Features Grid ── */}
-      <section id="features" className="relative z-10 px-6 py-20 lg:px-16">
-        <div
-          className="mb-14 text-center features-header"
-        >
-          <p className="mb-3 font-hero text-xs tracking-widest text-neon-blue">CAPABILITIES</p>
-          <h2 className="font-hero text-fluid-title font-bold">
-            Powerful <span className="gradient-text">AI Tools</span>
-          </h2>
-        </div>
-        <div className="mx-auto grid max-w-6xl gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {features.map((f, i) => <FeatureCard key={f.title} feature={f} index={i} />)}
-        </div>
-      </section>
-
-      {/* ── Voice Showcase ── */}
-      <section className="relative z-10 overflow-hidden px-6 py-20 text-center lg:px-16">
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-neon-purple/5 to-transparent pointer-events-none" />
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          whileInView={{ opacity: 1, scale: 1 }}
-          viewport={VP}
-          transition={{ duration: 0.6 }}
-        >
-          <p className="mb-3 font-hero text-xs tracking-widest text-neon-pink">VOICE INTERFACE</p>
-          <h2 className="mb-10 font-hero text-fluid-title font-bold">
-            Talk to <span className="gradient-text">HARVOX</span>
-          </h2>
-          <div className="mx-auto flex max-w-sm flex-col items-center gap-6">
-            <div className="relative w-36 h-36 flex items-center justify-center">
-              {/* Outer pulsing neon rings */}
-              {[1, 2, 3, 4].map(i => (
-                <motion.div
-                  key={i}
-                  animate={{ 
-                    scale: [0.9, 1.2 + i * 0.25, 0.9], 
-                    opacity: [0.7, 0, 0.7],
-                    rotate: i % 2 === 0 ? [0, 360] : [360, 0]
-                  }}
-                  transition={{ 
-                    duration: 3 + i * 0.5, 
-                    repeat: Infinity, 
-                    ease: "easeInOut" 
-                  }}
-                  style={{ 
-                    width: `${80 + i * 40}px`,
-                    height: `${80 + i * 40}px`,
-                    willChange: 'transform, opacity'
-                  }}
-                  className={`absolute rounded-full border border-dashed pointer-events-none ${
-                    i % 3 === 0 ? 'border-neon-pink/30 shadow-[0_0_12px_rgba(255,0,200,0.15)]' :
-                    i % 3 === 1 ? 'border-neon-blue/30 shadow-[0_0_12px_rgba(0,240,255,0.15)]' :
-                    'border-neon-purple/30 shadow-[0_0_12px_rgba(138,43,226,0.15)]'
-                  }`}
-                />
-              ))}
-              <div className="relative h-28 w-28 animate-pulseNeon rounded-full border border-neon-pink bg-gradient-to-br from-neon-purple/30 via-neon-blue/20 to-neon-pink/30 flex items-center justify-center shadow-[0_0_30px_rgba(255,0,200,0.4)]">
-                <Mic size={40} className="text-neon-blue drop-shadow-[0_0_8px_rgba(0,240,255,0.6)] animate-pulse" />
+          <div className="relative mx-auto grid max-w-[1480px] gap-12 px-6 pb-24 pt-10 lg:grid-cols-2 lg:gap-16 lg:px-12 lg:pt-14">
+            <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }} className="min-w-0 lg:pt-20">
+              <h1 className="font-hero text-[2.85rem] font-semibold leading-[1.06] sm:text-[3.6rem] sm:leading-[1.04] tracking-tight lg:text-[5.4rem]">
+                Four AI models.<br />One <span className="bg-gradient-to-r from-[#7C3AED] via-[#A78BFA] to-[#67E8F9] bg-clip-text text-transparent">workspace.</span>
+              </h1>
+              <p className="mt-7 max-w-xl text-lg leading-relaxed text-slate-300">
+                Build, test, and deploy across the top AI providers — no context switching. One unified workspace for prompts, code, and data, with real-time responses and automatic failover.
+              </p>
+              <div className="mt-10 flex flex-wrap items-center gap-4">
+                <Link to="/register" className="inline-flex items-center gap-2.5 rounded-full bg-gradient-to-r from-[#7C3AED] via-[#818CF8] to-[#38BDF8] px-8 py-4 text-base font-semibold text-white shadow-[0_0_36px_rgba(124,58,237,0.55)] transition-all hover:-translate-y-0.5 hover:shadow-[0_0_52px_rgba(56,189,248,0.65)]">
+                  Start building free <ArrowRight size={18} className="-rotate-45" />
+                </Link>
+                <Link to="/about" className="glass-look inline-flex items-center gap-2.5 rounded-full px-8 py-4 text-base font-semibold text-slate-50 transition-all hover:border-white/35">
+                  <FileText size={18} /> View docs
+                </Link>
               </div>
+              <div className="mt-10 flex flex-wrap gap-x-7 gap-y-2 border-t border-white/10 pt-6 text-sm text-slate-300">
+                <span className="flex items-center gap-2"><i className="h-1.5 w-1.5 rounded-full bg-emerald-300" />All models online</span>
+                <span className="flex items-center gap-2"><i className="h-1.5 w-1.5 rounded-full bg-emerald-300" />Automatic failover</span>
+                <span className="flex items-center gap-2"><i className="h-1.5 w-1.5 rounded-full bg-emerald-300" />20 free chats daily</span>
+              </div>
+            </motion.div>
+            <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.12, ease: [0.22, 1, 0.36, 1] }} className="relative min-w-0 space-y-5">
+              <div className="glass-look group relative aspect-[768/388] overflow-hidden rounded-[1.4rem] shadow-[0_35px_110px_rgba(34,211,238,0.22),0_30px_90px_rgba(0,0,0,0.6)] ring-1 ring-cyan-200/20">
+                <img src="/holo-brain.png" alt="HARVOX neural core" className="h-full w-full object-cover object-center transition-transform duration-[1400ms] ease-out group-hover:scale-[1.025]" />
+                <div aria-hidden className="pointer-events-none absolute inset-0 rounded-[1.4rem] shadow-[inset_0_1px_0_rgba(255,255,255,0.22),inset_0_-40px_70px_rgba(5,7,13,0.35)]" />
+                <span className="absolute bottom-4 right-4 flex items-center gap-1.5 rounded-full border border-white/15 bg-black/40 px-2.5 py-1 font-mono text-[10px] text-slate-100 backdrop-blur-md"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#22D3EE]" /> live</span>
+              </div>
+              <ChatMockup />
+            </motion.div>
+          </div>
+        </section>
+
+        {/* Haris ka Spline 3D model — hero ke neeche */}
+        <section className="relative overflow-hidden">
+          <div aria-hidden className="pointer-events-none absolute inset-0">
+            <div className="blur-orb absolute left-1/2 top-0 h-96 w-[42rem] -translate-x-1/2 rounded-full bg-[#7C3AED]/25 blur-[130px]" />
+            <div className="absolute -left-32 bottom-0 h-72 w-72 rounded-full bg-[#22D3EE]/15 blur-[110px]" />
+            <div className="absolute -right-32 bottom-0 h-72 w-72 rounded-full bg-[#BF5AF2]/15 blur-[110px]" />
+          </div>
+          <div className="relative mx-auto max-w-7xl px-6 py-20 lg:px-10 lg:py-24">
+            <motion.div {...reveal} className="mx-auto max-w-2xl text-center">
+              <p className="font-mono text-xs uppercase tracking-[0.25em] text-cyan-300">HARVOX Core</p>
+              <h2 className="mt-4 font-hero text-4xl font-semibold tracking-tight lg:text-5xl">Meet the core behind <span className="bg-gradient-to-r from-[#A78BFA] to-[#22D3EE] bg-clip-text text-transparent">every answer</span></h2>
+              <p className="mt-5 text-lg leading-relaxed text-slate-400">One core routes your prompt to Gemini, Groq, Cerebras or OpenRouter — and fails over automatically if a provider slows down. Drag the model, it is live 3D.</p>
+            </motion.div>
+            <motion.div {...reveal} className="relative mx-auto mt-12 h-[440px] max-w-5xl overflow-hidden rounded-[2rem] border border-white/12 bg-white/[0.03] shadow-[0_50px_140px_rgba(124,58,237,0.4)] backdrop-blur-xl lg:h-[560px]">
+              <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_45%,rgba(124,58,237,0.3),transparent_65%)]" />
+              <SplineComponent scene="https://prod.spline.design/kZDDjO5HuC9GJUM2/scene.splinecode" className="relative h-full w-full" />
+              <span className="absolute left-5 top-5 rounded-full border border-white/15 bg-black/45 px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-cyan-200 backdrop-blur-md">HARVOX Core · 3D</span>
+              <span className="absolute bottom-5 right-5 rounded-full border border-white/15 bg-black/45 px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-slate-300 backdrop-blur-md">Drag to rotate</span>
+            </motion.div>
+          </div>
+        </section>
+
+        {/* Providers */}
+        <section className="border-y border-white/[0.07]">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-10 gap-y-3 px-6 py-6 lg:px-10">
+            <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-slate-500">Powered by</span>
+            {['Google Gemini', 'Groq', 'Cerebras', 'OpenRouter', 'ElevenLabs'].map((p) => (
+              <span key={p} className="font-hero text-base font-medium text-slate-300">{p}</span>
+            ))}
+          </div>
+        </section>
+
+
+        {/* Stats */}
+        <section className="mx-auto max-w-7xl px-6 py-16 lg:px-10">
+          <div className="grid grid-cols-2 gap-px overflow-hidden rounded-3xl border border-white/10 bg-white/[0.06] backdrop-blur-xl lg:grid-cols-4">
+            {[['4','AI providers in one chat'],['20','free chats every day'],['500','Pro chats every day'],['1','tab for chat, voice, files']].map(([n,d])=>(
+              <motion.div key={d} {...reveal} className="bg-[#070B16]/90 p-7 transition-colors hover:bg-[#0B1122]">
+                <p className="bg-gradient-to-r from-[#A78BFA] to-[#22D3EE] bg-clip-text font-hero text-5xl font-semibold text-transparent">{n}</p>
+                <p className="mt-2 text-sm text-slate-400">{d}</p>
+              </motion.div>))}
+          </div>
+        </section>
+
+        {/* Bento features */}
+        <section id="product" className="relative mx-auto max-w-7xl px-6 pb-8 lg:px-10">
+          <div aria-hidden className="pointer-events-none absolute right-0 top-0 h-72 w-72 rounded-full bg-[#22D3EE]/15 blur-[110px]" />
+          <motion.div {...reveal} className="relative max-w-2xl">
+            <p className="font-mono text-xs uppercase tracking-[0.2em] text-cyan-300">Inside HARVOX</p>
+            <h2 className="mt-4 font-hero text-4xl font-semibold tracking-tight">Built like a workspace, feels like one tool</h2>
+          </motion.div>
+          <div className="relative mt-12 grid gap-5 md:grid-cols-3">
+            {[
+              ['Model failover','One provider slows down, HARVOX switches to another mid-chat. You keep working.','md:col-span-2',RefreshCw],
+              ['Voice assistant','ElevenLabs voice, switch models and modes by speaking.','',Waves],
+              ['Persistent memory','Context, tagging and conflict detection across every chat.','',Brain],
+              ['Study tools','Flashcards, MCQs, notes and daily plans from your own material.','',GraduationCap],
+              ['Document analysis','PDF and DOCX summarised, questioned and turned into notes.','',FileText],
+            ].map(([t,d,span,Icon],i)=>(
+              <motion.article key={t} {...reveal} transition={{duration:0.55,delay:i*0.06,ease:[0.22,1,0.36,1]}} className={`group relative overflow-hidden glass-look rounded-3xl p-7 transition-all duration-300 hover:-translate-y-1 hover:border-[#22D3EE]/40 hover:shadow-[0_24px_70px_rgba(124,58,237,0.35)] ${span}`}>
+                <div aria-hidden className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-[#7C3AED]/20 opacity-0 blur-3xl transition-opacity duration-500 group-hover:opacity-100" />
+                <div className="relative flex items-center justify-between">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-white/10 bg-gradient-to-br from-[#7C3AED]/30 to-[#22D3EE]/20 text-cyan-200"><Icon size={20} /></span>
+                  <span className="font-mono text-xs text-slate-500 group-hover:text-cyan-300">0{i+1}</span>
+                </div>
+                <h3 className="relative mt-5 font-hero text-2xl font-medium tracking-tight">{t}</h3>
+                <p className="relative mt-3 leading-relaxed text-slate-400">{d}</p>
+              </motion.article>))}
+          </div>
+        </section>
+
+        {/* What it does — numbered rows, not identical cards */}
+        <section className="mx-auto max-w-7xl px-6 py-20 lg:px-10 lg:py-28">
+          <motion.div {...reveal} className="max-w-2xl">
+            <p className="font-mono text-xs uppercase tracking-[0.25em] text-cyan-300">Capabilities</p>
+            <h2 className="mt-4 font-hero text-4xl font-semibold tracking-tight lg:text-5xl">What HARVOX <span className="bg-gradient-to-r from-[#A78BFA] to-[#22D3EE] bg-clip-text text-transparent">actually does</span></h2>
+            <p className="mt-4 text-lg leading-relaxed text-slate-400">Four things, done properly, in one login.</p>
+          </motion.div>
+          <div className="mt-14">
+            {rows.map((r) => (
+              <motion.article key={r.n} {...reveal} className="group grid gap-6 border-t border-white/[0.07] px-2 py-10 transition-colors duration-300 hover:bg-white/[0.04] hover:shadow-[inset_0_0_60px_rgba(124,58,237,0.08)] md:grid-cols-[80px_1fr_1.2fr] md:gap-10">
+                <span className="font-mono text-sm text-slate-500 transition-colors duration-300 group-hover:text-[#22D3EE]">{r.n}</span>
+                <h3 className="font-hero text-2xl font-medium leading-snug tracking-tight">{r.title}</h3>
+                <div>
+                  <p className="leading-relaxed text-slate-400">{r.body}</p>
+                  <ul className="mt-5 flex flex-wrap gap-x-6 gap-y-2">
+                    {r.detail.map((d) => (
+                      <li key={d} className="flex items-center gap-2 text-sm text-slate-300"><Check size={14} className="text-[#22D3EE]" />{d}</li>
+                    ))}
+                  </ul>
+                </div>
+              </motion.article>
+            ))}
+          </div>
+        </section>
+
+        {/* Workspace strip */}
+        <section id="solutions" className="border-y border-white/[0.07] bg-[#080D1A]">
+          <div className="mx-auto grid max-w-7xl gap-12 px-6 py-20 lg:grid-cols-2 lg:items-center lg:px-10">
+            <motion.div {...reveal}>
+              <p className="font-mono text-xs uppercase tracking-[0.25em] text-cyan-300">Workspace OS</p>
+              <h2 className="mt-4 font-hero text-4xl font-semibold tracking-tight lg:text-5xl">A workspace, not just a chatbot</h2>
+              <p className="mt-5 max-w-lg leading-relaxed text-slate-400">
+                Generate code, debug an error, analyse a PDF, scaffold a project, then open the terminal and run it — the tools share one account and one memory, so you stop re-explaining yourself to five different tabs.
+              </p>
+              <div className="mt-8 grid max-w-lg grid-cols-2 gap-x-8 gap-y-4 text-sm">
+                {[['Code generation', 'Boilerplate to full components'], ['Debug assistant', 'Paste an error, get the fix'], ['Project architect', 'Scaffold a stack from one prompt'], ['Document analysis', 'PDF and DOCX, summarised']].map(([t, d]) => (
+                  <div key={t}><p className="font-medium text-slate-100">{t}</p><p className="mt-1 text-slate-500">{d}</p></div>
+                ))}
+              </div>
+            </motion.div>
+            <motion.div {...reveal} className="overflow-hidden rounded-xl border border-white/10 bg-black/60">
+              <div className="flex items-center gap-2 border-b border-white/[0.07] px-4 py-3 font-mono text-[11px] text-slate-500">
+                <Terminal size={13} /> workspace — terminal
+              </div>
+              <pre className="overflow-x-auto p-5 font-mono text-[13px] leading-[1.9] text-slate-300">{`$ ls
+api/  client/  notes/  README.md
+$ npm run dev
+  VITE ready in 412 ms
+  Local: http://localhost:5173/
+$ harvox "deploy checklist banao"
+  ✓ build passes   ✓ env vars set
+  ✓ routes tested  → ready to ship`}</pre>
+              <div className="flex items-center gap-5 border-t border-white/[0.07] px-5 py-3.5 text-xs text-slate-500">
+                <span className="flex items-center gap-1.5"><FolderOpen size={13} /> Files</span>
+                <span className="flex items-center gap-1.5"><FileText size={13} /> Notes</span>
+                <span className="flex items-center gap-1.5"><Mic size={13} /> Voice</span>
+              </div>
+            </motion.div>
+          </div>
+        </section>
+
+
+        {/* Voice */}
+        <section className="relative overflow-hidden">
+          <div aria-hidden className="pointer-events-none absolute left-0 top-1/2 h-80 w-80 -translate-y-1/2 rounded-full bg-[#7C3AED]/25 blur-[120px]" />
+          <div className="relative mx-auto grid max-w-7xl gap-12 px-6 py-20 lg:grid-cols-2 lg:items-center lg:px-10">
+            <motion.div {...reveal}>
+              <p className="font-mono text-xs uppercase tracking-[0.2em] text-cyan-300">Voice</p>
+              <h2 className="mt-4 font-hero text-4xl font-semibold tracking-tight">Ask out loud. Hear the answer.</h2>
+              <p className="mt-5 max-w-lg leading-relaxed text-slate-400">The ElevenLabs voice assistant answers while your hands stay on the keyboard. Change the model, the persona or the mode — Focus, Study or Meeting — without breaking the conversation.</p>
+              <Link to="/register" className="mt-8 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#7C3AED] to-[#22D3EE] px-6 py-3 text-sm font-semibold text-white shadow-[0_0_30px_rgba(124,58,237,0.45)]">Try voice free <ArrowRight size={16} /></Link>
+            </motion.div>
+            <motion.div {...reveal} className="glass-look rounded-3xl p-7">
+              <div className="flex items-end gap-1.5" aria-hidden>
+                {[18,34,52,28,64,44,78,38,58,26,70,48,32,60,40,22,54,36,66,30].map((h,i)=>(
+                  <span key={i} className="w-2 rounded-full bg-gradient-to-t from-[#7C3AED] to-[#22D3EE]" style={{height:h}} />))}
+              </div>
+              <p className="mt-7 text-slate-200">"HARVOX, switch to Groq and explain this error like I am five."</p>
+              <p className="mt-3 font-mono text-xs uppercase tracking-widest text-slate-500">ElevenLabs · model switch by voice</p>
+            </motion.div>
+          </div>
+        </section>
+
+        {/* Pricing */}
+        <section className="mx-auto max-w-7xl px-6 py-20 lg:px-10 lg:py-28">
+          <motion.div {...reveal} className="flex flex-wrap items-end justify-between gap-6">
+            <div>
+              <p className="font-mono text-xs uppercase tracking-[0.25em] text-cyan-300">Plans</p>
+              <h2 className="mt-4 font-hero text-4xl font-semibold tracking-tight lg:text-5xl">Pricing</h2>
+              <p className="mt-4 max-w-md text-lg text-slate-400">Start free. Upgrade when 20 chats a day stops being enough.</p>
             </div>
-            <p className="font-body text-fluid-body text-muted leading-relaxed">
-              Voice input and AI speech synthesis for hands-free coding help — powered by browser-native speech APIs.
-            </p>
-            <Link to="/register">
-              <NeonButton variant="secondary" magnetic={true} className="flex items-center gap-2 text-sm">
-                Try Voice AI <Mic size={14} />
-              </NeonButton>
+            <Link to="/pricing" className="flex items-center gap-2 text-sm font-medium text-[#22D3EE] hover:underline">Full comparison <ArrowRight size={15} /></Link>
+          </motion.div>
+          <div className="mt-12 grid gap-6 md:grid-cols-2">
+            {[
+              { name: 'Free', price: 'PKR 0', per: 'forever', feats: ['20 AI chats / day', '10 code generations / day', 'Basic project templates', 'Community support'], cta: 'Create free account', to: '/register', hot: false },
+              { name: 'Pro', price: 'PKR 500', per: '/month', feats: ['500 AI chats / day', '200 code generations / day', 'Full project architect', 'Document analysis (PDF/DOCX)', 'Voice assistant', 'Priority support'], cta: 'Upgrade to Pro', to: '/app/billing', hot: true },
+            ].map((p) => (
+              <motion.div key={p.name} {...reveal} className={`rounded-2xl border p-8 transition-all duration-300 hover:-translate-y-1.5 ${p.hot ? 'border-[#22D3EE]/40 bg-[#0D1226]/80 backdrop-blur-xl shadow-[0_24px_70px_rgba(34,211,238,0.07)] hover:shadow-[0_32px_90px_rgba(124,58,237,0.45)]' : 'border-white/12 bg-white/[0.04] backdrop-blur-xl hover:border-white/25'}`}>
+                <div className="flex items-baseline justify-between">
+                  <h3 className="font-hero text-xl font-medium">{p.name}</h3>
+                  {p.hot && <span className="rounded-full bg-[#22D3EE] px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-black">Most used</span>}
+                </div>
+                <p className="mt-6 font-hero text-4xl font-semibold tracking-tight">{p.price}<span className="ml-2 text-base font-normal text-slate-500">{p.per}</span></p>
+                <ul className="mt-7 space-y-3 text-sm text-slate-300">
+                  {p.feats.map((f) => <li key={f} className="flex items-center gap-2.5"><Check size={15} className="shrink-0 text-[#22D3EE]" />{f}</li>)}
+                </ul>
+                <Link to={p.to} className={`mt-9 block rounded-lg px-6 py-3 text-center text-sm font-semibold transition-colors ${p.hot ? 'bg-[#22D3EE] text-black hover:bg-[#67E8F9]' : 'border border-white/15 text-slate-100 hover:border-white/35'}`}>{p.cta}</Link>
+              </motion.div>
+            ))}
+          </div>
+        </section>
+
+        {/* FAQ */}
+        <section className="mx-auto max-w-7xl px-6 pb-24 lg:px-10">
+          <div className="grid gap-10 lg:grid-cols-[1fr_1.6fr]">
+            <motion.div {...reveal}>
+              <p className="font-mono text-xs uppercase tracking-[0.25em] text-cyan-300">FAQ</p>
+              <h2 className="mt-4 font-hero text-4xl font-semibold tracking-tight lg:text-5xl">Questions</h2>
+              <p className="mt-4 text-slate-400">Anything else, ask inside the app — it is quite good at answering.</p>
+            </motion.div>
+            <motion.div {...reveal}>
+              {faqs.map(([q, a], i) => (
+                <div key={q} className="border-t border-white/[0.07]">
+                  <button onClick={() => setOpenFaq(openFaq === i ? -1 : i)} className="flex w-full items-center justify-between gap-6 py-5 text-left">
+                    <span className="font-hero text-lg font-medium">{q}</span>
+                    <ChevronDown size={18} className={`shrink-0 text-slate-500 transition-transform duration-300 ${openFaq === i ? 'rotate-180' : ''}`} />
+                  </button>
+                  <motion.div initial={false} animate={{ height: openFaq === i ? 'auto' : 0, opacity: openFaq === i ? 1 : 0 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }} className="overflow-hidden">
+                    <p className="max-w-2xl pb-6 leading-relaxed text-slate-400">{a}</p>
+                  </motion.div>
+                </div>
+              ))}
+            </motion.div>
+          </div>
+        </section>
+
+        {/* CTA */}
+        <section className="relative overflow-hidden border-t border-[#22D3EE]/20 bg-[linear-gradient(120deg,#0A0F24,#120A2E_55%,#06202B)]">
+          <div aria-hidden className="pointer-events-none absolute -left-24 top-1/2 h-72 w-72 -translate-y-1/2 rounded-full bg-[#22D3EE]/[0.07] blur-3xl" />
+          <div className="relative mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-8 px-6 py-16 lg:px-10">
+            <div><p className="font-mono text-xs uppercase tracking-[0.25em] text-cyan-300">Start today</p><h2 className="mt-3 max-w-xl font-hero text-3xl font-semibold tracking-tight lg:text-5xl">Your first 20 chats today are <span className="bg-gradient-to-r from-[#A78BFA] to-[#22D3EE] bg-clip-text text-transparent">free.</span></h2></div>
+            <Link to="/register" className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-[#7C3AED] to-[#22D3EE] px-7 py-3.5 text-sm font-semibold text-white shadow-[0_0_30px_rgba(124,58,237,0.45)] transition-all hover:shadow-[0_0_45px_rgba(34,211,238,0.55)]">
+              Create account <ArrowRight size={16} />
             </Link>
           </div>
-        </motion.div>
-      </section>
-
-      {/* ── Pricing ── */}
-      <section id="pricing" className="relative z-10 px-6 py-20 lg:px-16">
-        <div
-          className="mb-14 text-center pricing-header"
-        >
-          <p className="mb-3 font-hero text-xs tracking-widest text-neon-blue">PRICING</p>
-          <h2 className="font-hero text-fluid-title font-bold">
-            Simple <span className="gradient-text">Pricing</span>
-          </h2>
-        </div>
-        <div className="mx-auto grid max-w-3xl gap-8 md:grid-cols-2">
-          {plans.map((p, i) => (
-            <div
-              key={p.name}
-              className="relative group/card scroll-pricing-card"
-            >
-              {p.highlight && (
-                <>
-                  {/* Outer spinning gradient ring 1 */}
-                  <div className="absolute -inset-1 rounded-[2.5rem] bg-gradient-to-r from-neon-purple via-neon-blue to-neon-pink opacity-75 blur-md animate-spinSlow group-hover/card:opacity-100 transition-opacity duration-500 pointer-events-none" />
-                  {/* Inner spinning gradient ring 2 (reverse) */}
-                  <div className="absolute -inset-0.5 rounded-[2.5rem] bg-gradient-to-r from-neon-pink via-neon-blue to-neon-purple opacity-90 blur-sm animate-reverseSpin pointer-events-none" />
-                </>
-              )}
-              <HologramCard
-                glowColor={p.highlight ? "from-neon-purple/40 via-neon-blue/20 to-neon-pink/40" : "from-white/5 to-white/5"}
-                borderColor={p.highlight ? "border-neon-purple/50" : "border-white/10"}
-                className="h-full"
-              >
-                {p.highlight && (
-                  <div className="absolute top-4 right-4 z-10">
-                    <span className="rounded-full bg-neon-purple/20 border border-neon-purple/40 px-2 py-0.5 font-hero text-[9px] tracking-widest text-neon-purple">
-                      POPULAR
-                    </span>
-                  </div>
-                )}
-                <h3 className="font-hero text-fluid-heading font-semibold">{p.name}</h3>
-                <p className="mt-3 font-hero text-4xl font-bold">
-                  {p.price}<span className="text-sm text-muted font-normal">/mo</span>
-                </p>
-                <ul className="mt-6 space-y-3 font-body text-fluid-body">
-                  {p.features.map((f) => (
-                    <li key={f} className="flex items-center gap-2 text-sm text-muted">
-                      <Zap size={14} className="text-neon-blue shrink-0" /> {f}
-                    </li>
-                  ))}
-                </ul>
-                <Link to="/register" className="mt-8 block relative z-10">
-                  <NeonButton variant={p.highlight ? 'pro' : 'secondary'} magnetic={true} className="w-full">
-                    {p.cta}
-                  </NeonButton>
-                </Link>
-              </HologramCard>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* ── Creator Profile Section ── */}
-      <section id="creator" className="relative z-10 px-6 py-20 lg:px-16 overflow-hidden">
-        {/* Glow backdrop */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-gradient-to-br from-neon-purple/20 to-neon-blue/10 blur-3xl opacity-60 pointer-events-none" />
-
-        <div className="mx-auto max-w-5xl">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={VP}
-            transition={{ duration: 0.7 }}
-            className="rounded-3xl border border-white/10 bg-white/5 backdrop-blur-xl p-8 md:p-12 shadow-[0_0_50px_rgba(0,240,255,0.1)] relative"
-          >
-            {/* Design accents */}
-            <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-bl from-neon-blue/10 to-transparent rounded-tr-3xl" />
-            <div className="absolute bottom-0 left-0 w-24 h-24 bg-gradient-to-tr from-neon-purple/10 to-transparent rounded-bl-3xl" />
-
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12 items-center">
-              
-              {/* Image Column */}
-              <div className="md:col-span-5 flex justify-center">
-                <div className="relative group w-full max-w-[320px]">
-                  {/* Neon border glow */}
-                  <div className="absolute -inset-1.5 rounded-2xl bg-gradient-to-r from-neon-purple via-neon-blue to-neon-pink opacity-75 blur group-hover:opacity-100 transition duration-1000 group-hover:duration-200" />
-                  
-                  {/* Frame */}
-                  <div className="relative rounded-2xl overflow-hidden border border-white/10 bg-neutral-950 aspect-[4/3] md:aspect-square flex items-center justify-center">
-                    <img 
-                      src="/creator.jpg" 
-                      alt="Haris Khan - Creator of HARVOX AI" 
-                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                    />
-                    {/* Scanlines / Overlay */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
-                    <div className="absolute bottom-4 left-4 font-orbitron text-[10px] tracking-widest text-neon-blue bg-black/60 px-3 py-1 rounded border border-neon-blue/30 backdrop-blur-sm">
-                      CHIEF ARCHITECT
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Text Column */}
-              <div className="md:col-span-7 flex flex-col space-y-6">
-                <div>
-                  <span className="font-orbitron text-xs tracking-widest text-neon-purple uppercase">THE BRAIN BEHIND HARVOX</span>
-                  <h2 className="mt-2 font-hero text-fluid-title font-bold text-white">
-                    Meet the <span className="gradient-text">Creator</span>
-                  </h2>
-                </div>
-
-                <div className="border-l-2 border-neon-purple pl-4 italic text-xs text-neutral-300 font-body leading-relaxed">
-                  "The best way to predict the future is to build it. HARVOX is my vision of an intelligence-driven development cockpit, turning full-stack engineering and learning tracking into a beautiful, immersive, host-native ecosystem." — Haris Khan
-                </div>
-
-                <div className="space-y-4 font-body text-fluid-body text-muted leading-relaxed">
-                  <p>
-                    Hi, I'm Haris Khan, the creator of <strong>HARVOX AI</strong>. Driven by a passion to democratize advanced developer tools, 
-                    I designed HARVOX AI to bridge the gap between complex full-stack engineering and intuitive AI assistance.
-                  </p>
-                </div>
-
-                {/* Core Pillars Sub-grid */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
-                  <div className="p-3.5 rounded-xl border border-white/5 bg-white/[0.02] backdrop-blur-md hover:border-neon-purple/20 transition-colors">
-                    <span className="text-neon-purple font-orbitron text-[10px] tracking-wide font-bold block mb-1">Visual Perfection</span>
-                    <span className="text-[9px] text-gray-400 leading-relaxed block">High-density typography, glowing neon interfaces, and premium glassmorphic cards.</span>
-                  </div>
-                  <div className="p-3.5 rounded-xl border border-white/5 bg-white/[0.02] backdrop-blur-md hover:border-neon-blue/20 transition-colors">
-                    <span className="text-neon-blue font-orbitron text-[10px] tracking-wide font-bold block mb-1">Host-Native Power</span>
-                    <span className="text-[9px] text-gray-400 leading-relaxed block">Runs Node/Express, Vite dev servers, system tasks, and directories directly on your OS.</span>
-                  </div>
-                  <div className="p-3.5 rounded-xl border border-white/5 bg-white/[0.02] backdrop-blur-md hover:border-neon-pink/20 transition-colors">
-                    <span className="text-neon-pink font-orbitron text-[10px] tracking-wide font-bold block mb-1">Safety First</span>
-                    <span className="text-[9px] text-gray-400 leading-relaxed block">Built-in execution guards that intercept and protect against malicious terminal commands.</span>
-                  </div>
-                </div>
-
-                {/* Social links & Credits */}
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between pt-4 border-t border-white/5">
-                  <div className="flex flex-wrap gap-2.5">
-                    <a href="https://github.com/hariskhan123786" target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 hover:bg-white/10 hover:border-neon-purple/40 text-[10px] font-orbitron font-bold transition-all">
-                      <Github size={12} className="text-neon-purple" /> GitHub
-                    </a>
-                    <a href="https://linkedin.com/in/hariskhan" target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 hover:bg-white/10 hover:border-neon-blue/40 text-[10px] font-orbitron font-bold transition-all">
-                      <Linkedin size={12} className="text-neon-blue" /> LinkedIn
-                    </a>
-                    <a href="https://twitter.com/hariskhan" target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 hover:bg-white/10 hover:border-neon-pink/40 text-[10px] font-orbitron font-bold transition-all">
-                      <Twitter size={12} className="text-neon-pink" /> Twitter
-                    </a>
-                  </div>
-                  
-                  <div className="flex items-center gap-3">
-                    <div className="flex items-center gap-1.5 rounded-lg border border-white/5 bg-white/5 px-3 py-1.5">
-                      <span className="text-xs">🏆</span>
-                      <p className="font-orbitron text-[9px] text-neon-purple tracking-widest uppercase">HARVOX AI © 2026</p>
-                    </div>
-                  </div>
-                </div>
-
-              </div>
-
-            </div>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* ── Testimonials ── */}
-      <section className="relative z-10 px-6 py-16 lg:px-16">
-        <div
-          className="mb-12 text-center testimonials-header"
-        >
-          <h2 className="font-hero text-fluid-title font-bold">
-            Loved by <span className="gradient-text">Developers</span>
-          </h2>
-        </div>
-        <div className="mx-auto grid max-w-5xl gap-6 md:grid-cols-3">
-          {testimonials.map((t, i) => (
-            <div
-              key={t.name}
-              className="scroll-testimonial-card"
-            >
-              <GlassCard hover={false} className="h-full">
-                <div className="mb-3 text-2xl">{t.icon}</div>
-                <p className="font-body text-fluid-body text-muted leading-relaxed">"{t.text}"</p>
-                <div className="mt-4 flex items-center gap-3">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-neon-purple to-neon-blue font-hero text-xs font-bold text-black">
-                    {t.name[0]}
-                  </div>
-                  <div>
-                    <p className="font-hero text-xs font-semibold">{t.name}</p>
-                    <p className="font-body text-[10px] text-neon-purple">{t.role}</p>
-                  </div>
-                  <div className="ml-auto flex gap-0.5">
-                    {[...Array(5)].map((_, si) => <Star key={si} size={10} className="fill-neon-blue text-neon-blue" />)}
-                  </div>
-                </div>
-              </GlassCard>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* ── FAQ ── */}
-      <section className="relative z-10 mx-auto max-w-3xl px-6 py-16 lg:px-12">
-        <motion.h2
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={VP}
-          className="mb-10 text-center font-hero text-fluid-title font-bold"
-        >
-          FAQ
-        </motion.h2>
-        <div className="space-y-3">
-          {faqs.map((f, i) => (
-            <motion.div
-              key={f.q}
-              initial={{ opacity: 0, x: -16 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={VP}
-              transition={{ duration: 0.45, delay: i * 0.06 }}
-              style={{ willChange: 'transform, opacity' }}
-            >
-              <button
-                className="w-full rounded-xl border border-white/10 bg-white/5 px-5 py-4 text-left transition-colors hover:border-neon-purple/30 hover:bg-white/[0.08]"
-                onClick={() => setOpenFaq(openFaq === i ? null : i)}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-hero text-sm font-semibold">{f.q}</span>
-                  <motion.span
-                    animate={{ rotate: openFaq === i ? 180 : 0 }}
-                    transition={{ duration: 0.25 }}
-                  >
-                    <ChevronDown size={16} className="text-muted" />
-                  </motion.span>
-                </div>
-                <motion.div
-                  initial={false}
-                  animate={{ height: openFaq === i ? 'auto' : 0, opacity: openFaq === i ? 1 : 0 }}
-                  transition={{ duration: 0.25 }}
-                  className="overflow-hidden"
-                >
-                  <p className="mt-3 font-body text-fluid-body text-muted leading-relaxed">{f.a}</p>
-                </motion.div>
-              </button>
-            </motion.div>
-          ))}
-        </div>
-      </section>
-
-      {/* ── FAQ End ── */}
-
-      {/* ── CTA Banner ── */}
-      <section className="relative z-10 px-6 py-16 lg:px-16">
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={VP}
-          transition={{ duration: 0.7 }}
-          className="mx-auto max-w-4xl overflow-hidden rounded-3xl border border-neon-purple/30 bg-gradient-to-br from-neon-purple/20 via-neon-blue/10 to-neon-pink/10 p-12 text-center relative"
-        >
-          <div className="absolute inset-0 overflow-hidden pointer-events-none">
-            <div className="absolute inset-y-0 w-1/4 bg-gradient-to-r from-transparent via-white/5 to-transparent animate-sweep" />
-          </div>
-          <div className="relative flex justify-center gap-6 mb-6">
-            <img src="/holo-brain.png" alt="" loading="lazy" className="w-16 h-16 object-contain animate-float" onError={(e) => e.target.style.display = 'none'} />
-            <img src="/award-badge.png" alt="" loading="lazy" className="w-16 h-16 object-contain animate-floatSlow" onError={(e) => e.target.style.display = 'none'} />
-            <img src="/ai-chat-3d.png" alt="" loading="lazy" className="w-16 h-16 object-contain animate-float" onError={(e) => e.target.style.display = 'none'} style={{ animationDelay: '1s' }} />
-          </div>
-          <h2 className="font-hero text-fluid-title font-bold mb-4">
-            Ready to <span className="gradient-text">Level Up?</span>
-          </h2>
-          <p className="mx-auto max-w-md font-body text-fluid-body text-muted mb-8">
-            Join thousands of developers building smarter with HARVOX AI.
-          </p>
-          <Link to="/register">
-            <NeonButton magnetic={true} className="px-10 py-3 text-sm flex items-center gap-2 mx-auto">
-              Start For Free <ArrowRight size={16} />
-            </NeonButton>
-          </Link>
-        </motion.div>
-      </section>
-
-      {/* ── Footer ── */}
-      <footer className="relative z-10 border-t border-white/10 px-6 py-12 text-center lg:px-16">
-        <div className="flex justify-center gap-6 mb-6">
-          <img src="/holo-brain.png" alt="" loading="lazy" className="w-8 h-8 object-contain opacity-60 hover:opacity-100 transition-opacity" onError={(e) => e.target.style.display = 'none'} />
-          <img src="/award-badge.png" alt="" loading="lazy" className="w-8 h-8 object-contain opacity-60 hover:opacity-100 transition-opacity" onError={(e) => e.target.style.display = 'none'} />
-          <img src="/ai-chat-3d.png" alt="" loading="lazy" className="w-8 h-8 object-contain opacity-60 hover:opacity-100 transition-opacity" onError={(e) => e.target.style.display = 'none'} />
-        </div>
-        <p className="font-orbitron text-lg gradient-text">HARVOX AI</p>
-        <p className="mt-2 text-sm text-muted">Code Smarter. Learn Faster. Build Better.</p>
-        <div className="mt-4 flex justify-center gap-6 text-sm text-muted">
-          <Link to="/about" className="hover:text-white transition-colors">About</Link>
-          <a href="#pricing" className="hover:text-white transition-colors">Pricing</a>
-          <Link to="/login" className="hover:text-white transition-colors">Login</Link>
-        </div>
-        <p className="mt-6 text-xs text-muted/60">© {new Date().getFullYear()} HARVOX AI. All rights reserved.</p>
-      </footer>
+        </section>
+      </main>
+      <PublicFooter />
     </div>
   );
 }

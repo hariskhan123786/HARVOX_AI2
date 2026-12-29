@@ -1,33 +1,142 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import NeonButton from '../../components/ui/NeonButton';
+import { motion } from 'framer-motion';
+import { ArrowRight, Github, Linkedin, Menu, X } from 'lucide-react';
+
+// Header/footer (design v9: inlined into existing page files, no new file)
+const links = [['/#product', 'Product'], ['/#solutions', 'Solutions'], ['/pricing', 'Pricing'], ['/about', 'Docs'], ['/#changelog', 'Changelog'], ['/about', 'Company']];
+
+function Logo() {
+  return (
+    <Link to="/" className="flex items-center gap-3">
+      <svg width="38" height="38" viewBox="0 0 48 48" fill="none" aria-hidden>
+        <defs><linearGradient id="hv-logo" x1="4" y1="4" x2="44" y2="44"><stop stopColor="#A78BFA"/><stop offset="1" stopColor="#22D3EE"/></linearGradient></defs>
+        <path d="M24 3 42 13.5v21L24 45 6 34.5v-21L24 3Z" stroke="url(#hv-logo)" strokeWidth="3.5"/>
+        <path d="M24 12 34 18v12L24 36 14 30V18l10-6Z" stroke="url(#hv-logo)" strokeWidth="2.5" opacity=".75"/>
+      </svg>
+      <span className="font-hero text-[26px] font-semibold tracking-[0.08em] text-white">HARVOX</span>
+    </Link>
+  );
+}
+
+function PublicHeader() {
+  const [open, setOpen] = useState(false);
+  return (
+    <header className="sticky top-3 z-50 px-3 sm:px-6">
+      <nav className="mx-auto flex max-w-[1480px] items-center justify-between rounded-full px-6 py-3.5 glass-look shadow-[0_18px_50px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.12)] backdrop-blur-2xl">
+        <Logo />
+        <div className="hidden items-center gap-9 lg:flex">
+          {links.map(([to, label]) => (
+            <Link key={to} to={to} className="text-sm text-slate-400 transition-colors hover:text-slate-50">{label}</Link>
+          ))}
+          
+          <Link to="/login" className="text-sm text-slate-400 transition-colors hover:text-slate-50">Sign in</Link>
+          <Link to="/register" className="rounded-full bg-gradient-to-r from-[#38BDF8] via-[#818CF8] to-[#7C3AED] px-6 py-2.5 text-[15px] font-semibold text-white shadow-[0_0_22px_rgba(124,58,237,0.45)] transition-all hover:shadow-[0_0_34px_rgba(34,211,238,0.55)]">Get started</Link>
+        </div>
+        <button onClick={() => setOpen(!open)} aria-label="Toggle menu" className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 text-slate-100 lg:hidden">
+          {open ? <X size={19} /> : <Menu size={19} />}
+        </button>
+      </nav>
+      {open && (
+        <div className="mx-auto mt-2 max-w-[1480px] rounded-3xl border border-white/12 bg-[#0B0F1A]/90 px-6 py-4 backdrop-blur-2xl lg:hidden">
+          <div className="flex flex-col">
+            {links.map(([to, label]) => (
+              <Link key={to} to={to} onClick={() => setOpen(false)} className="py-2.5 text-sm text-slate-300">{label}</Link>
+            ))}
+            <Link to="/login" onClick={() => setOpen(false)} className="py-2.5 text-sm text-slate-300">Sign in</Link>
+            <Link to="/register" onClick={() => setOpen(false)} className="mt-3 rounded-lg bg-gradient-to-r from-[#7C3AED] to-[#22D3EE] px-4 py-3 text-center text-sm font-semibold text-white">Get started free</Link>
+          </div>
+        </div>
+      )}
+    </header>
+  );
+}
+
+function PublicFooter() {
+  return (
+    <footer className="relative overflow-hidden border-t border-white/[0.07] bg-[#05070D]"><div aria-hidden className="pointer-events-none absolute -top-32 left-1/2 h-64 w-[42rem] -translate-x-1/2 rounded-full bg-[#7C3AED]/20 blur-[110px]" />
+      <div className="mx-auto grid max-w-7xl gap-12 px-6 py-14 md:grid-cols-[1.6fr_1fr_1fr] lg:px-10">
+        <div>
+          <Logo />
+          <p className="mt-5 max-w-sm text-sm leading-relaxed text-slate-500">
+            Gemini, Groq, Cerebras and OpenRouter in one browser workspace — chat, voice, files and a terminal, built by Haris Khan in Quetta.
+          </p>
+          <div className="mt-6 flex gap-3">
+            <a href="https://github.com/hariskhan123786" target="_blank" rel="noopener noreferrer" aria-label="GitHub" className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 text-slate-400 transition-colors hover:border-white/30 hover:text-slate-50"><Github size={16} /></a>
+            <a href="https://www.linkedin.com/in/muhammad-haris-khan-dev/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 text-slate-400 transition-colors hover:border-white/30 hover:text-slate-50"><Linkedin size={16} /></a>
+          </div>
+        </div>
+        <nav aria-label="Product">
+          <h3 className="font-mono text-[11px] uppercase tracking-[0.2em] text-slate-500">Product</h3>
+          <ul className="mt-5 space-y-3 text-sm text-slate-400">
+            <li><Link to="/" className="hover:text-slate-50">Home</Link></li>
+            <li><Link to="/pricing" className="hover:text-slate-50">Pricing</Link></li>
+            <li><Link to="/register" className="hover:text-slate-50">Create account</Link></li>
+            <li><Link to="/login" className="hover:text-slate-50">Sign in</Link></li>
+          </ul>
+        </nav>
+        <nav aria-label="Company">
+          <h3 className="font-mono text-[11px] uppercase tracking-[0.2em] text-slate-500">Company</h3>
+          <ul className="mt-5 space-y-3 text-sm text-slate-400">
+            <li><Link to="/about" className="hover:text-slate-50">About</Link></li>
+            <li><a href="https://github.com/hariskhan123786/HARVOX_AI2" target="_blank" rel="noopener noreferrer" className="hover:text-slate-50">Source on GitHub</a></li>
+          </ul>
+        </nav>
+      </div>
+      <div className="border-t border-white/[0.07]">
+        <div className="mx-auto flex max-w-7xl flex-col justify-between gap-2 px-6 py-6 text-xs text-slate-600 sm:flex-row lg:px-10">
+          <p>© {new Date().getFullYear()} HARVOX AI</p>
+          <p>Built by Haris Khan · Quetta, Pakistan</p>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+
+const facts = [
+  ['Models', 'Gemini, Groq, Cerebras, OpenRouter — with automatic failover'],
+  ['Voice', 'ElevenLabs voice assistant, switchable mid-conversation'],
+  ['Workspace', 'Sandboxed files and an in-browser terminal (xterm.js)'],
+  ['Memory', 'Long-term memory with tagging and conflict detection'],
+  ['Study tools', 'Flashcards, MCQs, notes, daily plans, Focus/Study/Meeting modes'],
+  ['Stack', 'React, Node/Express, Supabase PostgreSQL, deployed on Vercel'],
+];
 
 export default function About() {
   return (
-    <div className="min-h-screen pt-24 px-4 pb-12 max-w-4xl mx-auto">
-      <h1 className="font-hero text-fluid-title font-bold gradient-text mb-8 text-center">About HARVOX AI</h1>
-      <div className="prose prose-invert prose-lg max-w-none space-y-6 text-muted font-body">
-        <p className="text-fluid-lead">
-          HARVOX AI is a next-generation developer platform designed to supercharge your workflow with advanced artificial intelligence.
-        </p>
-        <p>
-          Our mission is to provide developers with an all-in-one workspace where coding, debugging, planning, and learning happen seamlessly in one unified interface.
-        </p>
-        
-        <h2 className="font-hero text-fluid-heading font-semibold text-white mt-8 mb-4">Core Features</h2>
-        <ul className="list-disc pl-6 space-y-2 text-fluid-body">
-          <li><strong>Intelligent Workspace:</strong> Integrated code editor, terminal, and AI chat.</li>
-          <li><strong>Code Generation:</strong> Instantly generate boilerplate, complex functions, and UI components.</li>
-          <li><strong>Advanced Debugging:</strong> Paste an error, get a detailed analysis and the fix.</li>
-          <li><strong>Project Architect:</strong> Scaffold entire MERN stack projects from a single idea prompt.</li>
-          <li><strong>Document Analysis:</strong> Upload PDFs or DOCs to extract code, summarize, or generate notes.</li>
-        </ul>
+    <div className="relative min-h-screen overflow-hidden bg-[#05070D] font-body text-[#F2F2EF]"><div aria-hidden className="pointer-events-none absolute inset-0"><div className="blur-orb absolute -left-40 -top-40 h-[28rem] w-[28rem] rounded-full bg-[#7C3AED]/30 blur-[120px]" /><div className="blur-orb-slow absolute -right-32 top-24 h-[24rem] w-[24rem] rounded-full bg-[#22D3EE]/20 blur-[120px]" /></div>
+      <PublicHeader />
+      <main className="mx-auto max-w-7xl px-6 pb-24 pt-16 lg:px-10 lg:pt-24">
+        <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55 }} className="max-w-3xl">
+          <p className="font-mono text-xs uppercase tracking-[0.2em] text-slate-500">About HARVOX</p>
+          <h1 className="mt-5 font-hero text-5xl font-semibold leading-[1.08] tracking-tight">One tab instead of twelve.</h1>
+          <p className="mt-6 text-lg leading-relaxed text-slate-400">
+            HARVOX started as a simple frustration: the chat was in one tab, the code in another, the files somewhere else, and every tool forgot what the last one knew. So it became one workspace — four AI providers behind a single chat, a voice assistant, your files and a terminal, sharing one memory.
+          </p>
+          <p className="mt-4 leading-relaxed text-slate-400">
+            It is built and maintained by Haris Khan, a full-stack developer in Quetta, Pakistan. The free plan is genuinely usable — 20 chats a day, no card — because that is how most people will first meet it.
+          </p>
+        </motion.div>
 
-        <div className="mt-12 text-center">
-          <Link to="/register">
-            <NeonButton variant="primary" magnetic={true} size="lg">Get Started Free</NeonButton>
+        <motion.div initial={{ opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.2 }} transition={{ duration: 0.55 }} className="mt-16 max-w-4xl">
+          {facts.map(([k, v]) => (
+            <div key={k} className="grid gap-1 border-t border-white/[0.07] py-5 sm:grid-cols-[180px_1fr] sm:gap-8">
+              <span className="font-mono text-xs uppercase tracking-[0.18em] text-slate-500">{k}</span>
+              <span className="text-slate-200">{v}</span>
+            </div>
+          ))}
+        </motion.div>
+
+        <motion.div initial={{ opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.3 }} transition={{ duration: 0.55 }}
+          className="mt-16 flex flex-wrap items-center justify-between gap-8 border-t border-white/[0.07] pt-12">
+          <h2 className="max-w-md font-hero text-3xl font-semibold tracking-tight">Try it with a real question, not a demo.</h2>
+          <Link to="/register" className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-[#7C3AED] to-[#22D3EE] px-7 py-3.5 text-sm font-semibold text-white shadow-[0_0_30px_rgba(124,58,237,0.45)]">
+            Start free <ArrowRight size={16} />
           </Link>
-        </div>
-      </div>
+        </motion.div>
+      </main>
+      <PublicFooter />
     </div>
   );
 }
