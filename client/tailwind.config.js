@@ -7,14 +7,14 @@ export default {
         xs: '480px',
       },
       colors: {
-        primary: '#070B14',
-        secondary: '#0D1117',
+        primary: '#05070D',
+        secondary: '#0B0F1A',
         neon: {
-          purple: 'var(--color-accent-primary, #8A2BE2)',
-          blue: 'var(--color-accent-primary, #00F0FF)',
-          pink: 'var(--color-accent-primary, #FF00C8)',
+          purple: '#7C3AED',
+          blue: '#22D3EE',
+          pink: '#A78BFA',
         },
-        muted: '#B8C0CC',
+        muted: '#9AA7B8',
         void: '#000000',
         carbon: '#050505',
         graphite: '#0D0D0D',
@@ -28,12 +28,13 @@ export default {
         ember: '#FF6B35',
       },
       fontFamily: {
-        orbitron: ['Orbitron', 'sans-serif'],
-        poppins: ['Poppins', 'sans-serif'],
-        hero: ['Space Grotesk', 'Syncopate', 'Cabinet Grotesk', 'Orbitron', 'sans-serif'],
-        body: ['DM Sans', 'Satoshi', 'Outfit', 'Poppins', 'sans-serif'],
-        serif: ['Cormorant Garamond', 'Playfair Display', 'EB Garamond', 'serif'],
-        mono: ['Geist Mono', 'JetBrains Mono', 'Fira Code', 'monospace'],
+        orbitron: ['Space Grotesk', 'sans-serif'],
+        poppins: ['DM Sans', 'sans-serif'],
+        hero: ['Space Grotesk', 'sans-serif'],
+        logo: ['Orbitron', 'sans-serif'],
+        body: ['DM Sans', 'sans-serif'],
+        serif: ['DM Sans', 'sans-serif'],
+        mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
       },
       fontSize: {
         'fluid-hero': 'var(--fs-hero)',
@@ -59,8 +60,8 @@ export default {
         glass: '0 8px 32px rgba(0, 0, 0, 0.37)',
       },
       backgroundImage: {
-        'gradient-neon': 'linear-gradient(135deg, #8A2BE2 0%, #00F0FF 100%)',
-        'gradient-pro': 'linear-gradient(135deg, #8A2BE2 0%, #FF00C8 100%)',
+        'gradient-neon': 'linear-gradient(135deg, #7C3AED 0%, #22D3EE 100%)',
+        'gradient-pro': 'linear-gradient(135deg, #7C3AED 0%, #22D3EE 100%)',
       },
       keyframes: {
         pulseNeon: {
