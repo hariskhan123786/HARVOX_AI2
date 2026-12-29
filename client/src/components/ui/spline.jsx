@@ -64,7 +64,7 @@ export default function SplineComponent({
   if (isMobile || (hasError && fallbackToOrb)) {
     return (
       <div className={`flex items-center justify-center w-full h-full ${className}`}>
-        <HologramOrb className="w-48 h-48 md:w-64 md:h-64" />
+        <HologramOrb className="h-64 w-64 opacity-80 md:h-96 md:w-96" />
       </div>
     );
   }
@@ -73,7 +73,7 @@ export default function SplineComponent({
     <div className={`relative w-full h-full min-h-[300px] overflow-hidden ${className}`}>
       {/* Loading Overlay */}
       {isLoading && (
-        <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/40 backdrop-blur-md rounded-full">
+        <div className="absolute inset-0 z-20 flex items-center justify-center bg-transparent">
           <LoadingOrb text="Initializing Neural Scene..." />
         </div>
       )}
@@ -81,7 +81,7 @@ export default function SplineComponent({
       {/* Cyber Hologram Ambient Overlays */}
       <div className="absolute inset-0 pointer-events-none z-10">
         {/* Holographic grid scanline */}
-        <div className="absolute inset-0 bg-[linear-gradient(transparent_50%,rgba(138,43,226,0.05)_50%)] bg-[length:100%_4px]" />
+        <div className="absolute inset-0 bg-[linear-gradient(transparent_50%,rgba(124,58,237,0.05)_50%)] bg-[length:100%_4px]" />
         
         {/* Glowing holographic pulse */}
         <div className="absolute inset-0 bg-radial-gradient from-transparent via-neon-purple/5 to-black/30 mix-blend-overlay" />
@@ -91,7 +91,7 @@ export default function SplineComponent({
       <SplineErrorBoundary
         fallback={
           <div className="flex items-center justify-center w-full h-full">
-            <HologramOrb className="w-48 h-48 md:w-64 md:h-64" />
+            <HologramOrb className="h-64 w-64 opacity-80 md:h-96 md:w-96" />
           </div>
         }
         onError={handleError}

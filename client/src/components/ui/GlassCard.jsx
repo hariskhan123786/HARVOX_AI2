@@ -24,6 +24,8 @@ export default function GlassCard({ children, className, hover = true, ...props 
     
     x.set(mouseX / width - 0.5);
     y.set(mouseY / height - 0.5);
+    ref.current.style.setProperty('--mx', `${(mouseX / width) * 100}%`);
+    ref.current.style.setProperty('--my', `${(mouseY / height) * 100}%`);
   };
 
   const handleMouseLeave = () => {
@@ -49,7 +51,7 @@ export default function GlassCard({ children, className, hover = true, ...props 
         }}
         whileHover={hover ? { scale: 1.02, y: -2 } : undefined}
         transition={{ duration: 0.2 }}
-        className={cn('glass rounded-2xl p-5 relative overflow-hidden', hover && 'glass-hover cursor-pointer group')}
+        className={cn('glass spotlight-card rounded-2xl p-6 relative overflow-hidden', hover && 'glass-hover group')}
         {...props}
       >
         {hover && (
