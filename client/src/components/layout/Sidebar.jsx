@@ -7,7 +7,7 @@ import {
   ChevronDown,
 } from 'lucide-react';
 import { cn } from '../../utils/cn';
-import { useAuthStore } from '../../store/authStore';
+import { useAuthStore, isProUser } from '../../store/authStore';
 import { useSidebarStore } from '../../store/sidebarStore';
 import { useState } from 'react';
 import Magnetic from '../ui/Magnetic';
@@ -177,7 +177,7 @@ export default function Sidebar({ mobileOpen, onClose }) {
 
   const userName    = user?.name || 'Developer';
   const userInitial = userName.charAt(0).toUpperCase();
-  const isPro       = user?.subscription === 'pro' || user?.role === 'admin';
+  const isPro       = isProUser(user);
   const collapsed   = isCollapsed && !mobileOpen;
   const handleLogout = () => {
     logout();

@@ -62,6 +62,7 @@ export default function AutomationCenter() {
   const [preferences, setPreferences] = useState(null);
   const [workflows, setWorkflows] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [modulesError, setModulesError] = useState(null);
   const [activeTab, setActiveTab] = useState('skills'); // skills | history | workflows | preferences
   
   // Execution State
@@ -84,21 +85,40 @@ export default function AutomationCenter() {
   const loadData = async () => {
     try {
       setLoading(true);
-      const [modulesRes, historyRes, prefsRes, workflowsRes] = await Promise.all([
+      setModulesError(null);
+      // allSettled: one failing endpoint (history/preferences/workflows)
+      // must not blank the skills list, and vice versa.
+      const [modulesRes, historyRes, prefsRes, workflowsRes] = await Promise.allSettled([
         automationAPI.getModules(),
         automationAPI.getHistory({ limit: 15 }),
         automationAPI.getPreferences(),
         automationAPI.getWorkflows()
       ]);
 
-      setModules(modulesRes.data?.modules || []);
-      setHistory(historyRes.data?.activities || []);
-      setPreferences(prefsRes.data?.preferences || null);
-      setWorkflows(workflowsRes.data?.workflows || []);
+      if (modulesRes.status === 'fulfilled') {
+        const loaded = modulesRes.value.data?.modules || [];
+        setModules(loaded);
+        // Show skills right away instead of an unselected module grid.
+        setSelectedModule((prev) => prev || loaded[0] || null);
+        if (loaded.length === 0) {
+          setModulesError('The server returned no automation modules. The engine registry may not be loaded on the backend yet.');
+        }
+      } else {
+        const err = modulesRes.reason;
+        console.error('Failed to load automation modules:', err);
+        setModulesError(
+          err?.code === 'ECONNABORTED'
+            ? 'Loading engine skills timed out. Check your connection and try again.'
+            : (err?.response?.data?.message || 'Could not load engine skills from the server. Please try again.')
+        );
+      }
+      if (historyRes.status === 'fulfilled') setHistory(historyRes.value.data?.activities || []);
+      if (prefsRes.status === 'fulfilled') setPreferences(prefsRes.value.data?.preferences || null);
+      if (workflowsRes.status === 'fulfilled') setWorkflows(workflowsRes.value.data?.workflows || []);
 
       // Prepopulate form preferences
-      if (prefsRes.data?.preferences) {
-        const p = prefsRes.data.preferences;
+      if (prefsRes.status === 'fulfilled' && prefsRes.value.data?.preferences) {
+        const p = prefsRes.value.data.preferences;
         setMusicPref(p.preferredMusicService || 'auto');
         setPomoMin(p.pomodoroMinutes || 25);
         setBreakMin(p.breakMinutes || 5);
@@ -479,6 +499,28 @@ export default function AutomationCenter() {
                 exit={{ opacity: 0, y: -10 }}
                 className="space-y-6"
               >
+                {/* Loading / error / empty state — never a blank skills tab */}
+                {loading && modules.length === 0 ? (
+                  <div className="flex items-center justify-center gap-2 py-12 text-[11px] font-mono text-gray-500">
+                    <Loader2 size={14} className="animate-spin" /> Loading engine skills…
+                  </div>
+                ) : modules.length === 0 ? (
+                  <GlassCard hover={false} className="border-white/10">
+                    <div className="flex flex-col items-center gap-3 py-8 px-6 text-center">
+                      <ShieldAlert size={22} className="text-amber-400" />
+                      <p className="text-xs font-mono text-gray-400 max-w-md">
+                        {modulesError || 'No automation skills are registered yet.'}
+                      </p>
+                      <button
+                        onClick={loadData}
+                        className="text-[11px] font-mono text-[#A78BFA] border border-[#A78BFA]/30 hover:border-[#A78BFA]/60 rounded-lg px-3 py-1.5 transition"
+                      >
+                        Retry
+                      </button>
+                    </div>
+                  </GlassCard>
+                ) : null}
+
                 {/* Module Bento Grid */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {modules.map(mod => {
@@ -515,7 +557,7 @@ export default function AutomationCenter() {
                                 {mod.description}
                               </p>
                               <span className="text-[11px] font-mono text-gray-600 block uppercase pt-1">
-                                {mod.skills.length} skills registered
+                                {(mod.skills || []).length} skills registered
                               </span>
                             </div>
                           </div>
@@ -542,7 +584,7 @@ export default function AutomationCenter() {
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      {selectedModule.skills.map(skill => (
+                      {(selectedModule.skills || []).map(skill => (
                         <div 
                           key={skill.action}
                           className="flex items-center justify-between p-3 rounded-xl bg-black/40 border border-white/5 hover:border-[#A78BFA]/20 transition-all group"

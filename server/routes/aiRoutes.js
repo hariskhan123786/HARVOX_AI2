@@ -10,7 +10,10 @@ import {
   transcribeSpeech,
   speakText,
   getVoicesList,
+  getAIOptions,
 } from '../controllers/aiController.js';
+import { supabase } from '../config/supabase.js';
+import { incrementUsage } from '../services/usageService.js';
 import { protect } from '../middleware/auth.js';
 import { checkUsageLimit } from '../middleware/usageLimit.js';
 import { upload, uploadAudio } from '../middleware/upload.js';
@@ -21,27 +24,81 @@ import { chat as providerChat } from '../services/aiProviderManager.js';
 const router = express.Router();
 
 
+// Hard timeout for a provider call. The provider manager has no abort signal,
+// so race it: the HTTP response is never held longer than `ms`.
+const withTimeout = (promise, ms) => {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      const err = new Error('Provider call timed out');
+      err.code = 'PROVIDER_TIMEOUT';
+      reject(err);
+    }, ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+};
+
 // ── Public demo chat (no login): chat only, cheap model, strict limits ──
 // 3 questions per IP per day in-memory + rate limiter. No tools/files/terminal.
+// A question is only counted when an answer actually comes back: the slot is
+// reserved up front (so parallel calls cannot overshoot) and released on
+// timeout/failure. Whole request has a ~12s deadline, split across a cheap
+// primary model and one cheap fallback when its key is configured.
 const demoDaily = new Map();
+const DEMO_DEADLINE_MS = 12000;
 const demoLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: 6, standardHeaders: true, legacyHeaders: false,
   message: { message: 'Demo limit reached. Please sign up free to continue.' } });
 router.post('/demo', demoLimiter, async (req, res) => {
-  try {
-    const message = String(req.body?.message || '').trim().slice(0, 500);
-    if (!message) return res.status(400).json({ message: 'Message is required.' });
-    const day = new Date().toISOString().slice(0, 10);
-    const key = `${req.ip}:${day}`;
-    const used = demoDaily.get(key) || 0;
-    if (used >= 3) return res.status(429).json({ message: 'You have used your 3 free demo questions. Create a free account to continue.', remaining: 0 });
-    demoDaily.set(key, used + 1);
-    const result = await providerChat({
-      messages: [{ role: 'user', content: message }],
-      systemPrompt: 'You are HARVOX demo assistant. Answer briefly and helpfully in the user language. No tools, no file or terminal access.',
-      provider: 'groq', model: 'llama-3.1-8b-instant', max_tokens: 400, temperature: 0.6,
-    });
-    res.json({ reply: result.text || result.content || '', remaining: 2 - used, model: 'llama-3.1-8b-instant' });
-  } catch (e) { res.status(502).json({ message: 'The demo is not available right now. Create a free account to keep chatting.' }); }
+  const message = String(req.body?.message || '').trim().slice(0, 500);
+  if (!message) return res.status(400).json({ message: 'Message is required.' });
+  const day = new Date().toISOString().slice(0, 10);
+  const key = `${req.ip}:${day}`;
+  const used = demoDaily.get(key) || 0;
+  if (used >= 3) return res.status(429).json({ message: 'You have used your 3 free demo questions. Create a free account to continue.', remaining: 0 });
+  demoDaily.set(key, used + 1); // reserve; released below if no answer arrives
+
+  const attempts = [
+    process.env.GROQ_API_KEY && { provider: 'groq', model: 'llama-3.1-8b-instant' },
+    process.env.GEMINI_API_KEY && { provider: 'gemini', model: 'gemini-1.5-flash' },
+    process.env.CEREBRAS_API_KEY && { provider: 'cerebras', model: 'gpt-oss-120b' },
+  ].filter(Boolean);
+  if (!attempts.length) attempts.push({ provider: 'groq', model: 'llama-3.1-8b-instant' });
+
+  const startedAt = Date.now();
+  let lastError = null;
+  for (let i = 0; i < attempts.length; i++) {
+    const remainingMs = DEMO_DEADLINE_MS - (Date.now() - startedAt);
+    if (remainingMs <= 500) break;
+    // Leave room for the fallback instead of letting the primary eat it all.
+    const budgetMs = i < attempts.length - 1 ? Math.min(8000, remainingMs) : remainingMs;
+    try {
+      const result = await withTimeout(providerChat({
+        messages: [{ role: 'user', content: message }],
+        systemPrompt: 'You are HARVOX demo assistant. Answer briefly and helpfully in the user language. No tools, no file or terminal access.',
+        provider: attempts[i].provider, model: attempts[i].model, max_tokens: 400, temperature: 0.6,
+      }), budgetMs);
+      const reply = String(result.text || result.content || '').trim();
+      if (!reply) throw new Error('Empty demo reply');
+      return res.json({
+        reply,
+        remaining: 3 - (used + 1),
+        model: result.model || attempts[i].model,
+        provider: result.provider || attempts[i].provider,
+        ms: Date.now() - startedAt,
+      });
+    } catch (e) { lastError = e; }
+  }
+
+  demoDaily.set(key, used); // no answer -> the free question is not used up
+  const timedOut = lastError?.code === 'PROVIDER_TIMEOUT';
+  return res.status(timedOut ? 504 : 502).json({
+    message: timedOut
+      ? 'The demo took too long to respond. Your free question was not used, please try again.'
+      : 'The demo is not available right now. Your free question was not used, please try again shortly.',
+    code: timedOut ? 'DEMO_TIMEOUT' : 'DEMO_UNAVAILABLE',
+    remaining: 3 - used,
+    ms: Date.now() - startedAt,
+  });
 });
 
 router.use(protect);
@@ -54,6 +111,85 @@ router.post('/debug', checkSubscriptionQuota('chats'), debugCode);
 router.post('/explain', checkSubscriptionQuota('chats'), explainCode);
 router.post('/project', requirePro, generateProject);
 router.post('/analyze-file', upload.single('file'), checkSubscriptionQuota('uploads'), analyzeFile);
+
+// ── Document chat: follow-up Q&A on the document already analyzed above ──
+// Reuses the extracted text returned by /analyze-file (no re-upload, no new
+// storage). Same quota treatment as a normal chat message.
+router.post('/document-chat', checkSubscriptionQuota('chats'), async (req, res) => {
+  try {
+    const question = String(req.body?.question || '').trim().slice(0, 1000);
+    const documentText = String(req.body?.documentText || '').trim();
+    if (!question) return res.status(400).json({ message: 'Question is required.' });
+    if (!documentText) return res.status(400).json({ message: 'Analyze a document first, then ask questions about it.' });
+    const history = (Array.isArray(req.body?.history) ? req.body.history : [])
+      .filter(m => (m?.role === 'user' || m?.role === 'assistant') && String(m?.content || '').trim())
+      .slice(-6)
+      .map(m => ({ role: m.role, content: String(m.content).slice(0, 2000) }));
+
+    // Honor only the quota middleware's own free-model reroute, not client picks.
+    const rerouted = req.body?.model === 'openrouter/free' ? req.body : {};
+    const aiOptions = await getAIOptions(req.user._id, rerouted.provider || null, rerouted.model || null);
+
+    const startedAt = Date.now();
+    const result = await withTimeout(providerChat({
+      userId: req.user._id,
+      messages: [
+        ...history,
+        { role: 'user', content: `Document content:\n\n${documentText.slice(0, 12000)}\n\nQuestion: ${question}` },
+      ],
+      systemPrompt: 'You answer questions about the document the user uploaded. Use only the document content provided; if the answer is not in the document, say so plainly instead of guessing. Use markdown formatting for clarity.',
+      provider: aiOptions.provider,
+      model: aiOptions.model,
+      temperature: aiOptions.temperature,
+      max_tokens: aiOptions.max_tokens,
+      apiKeys: aiOptions.apiKeys,
+    }), 60000);
+    const reply = String(result.text || result.content || '').trim();
+    if (!reply) return res.status(502).json({ message: 'The model did not return an answer. Please try again.' });
+    try { await incrementUsage(req.user._id, 'chats'); } catch { /* answer still delivered */ }
+    res.json({ reply, model: result.model || aiOptions.model, provider: result.provider || aiOptions.provider, ms: Date.now() - startedAt });
+  } catch (e) {
+    if (e?.code === 'PROVIDER_TIMEOUT') {
+      return res.status(504).json({ message: 'The document answer took too long. Please try again.', code: 'DOCUMENT_CHAT_TIMEOUT' });
+    }
+    res.status(502).json({ message: 'Document chat is not available right now. Please try again shortly.' });
+  }
+});
+
+// ── Model speed badge data: real measured latency from ai_call_logs only ──
+// Same log table /metrics aggregates. No samples -> empty list, never a
+// made-up speed number.
+router.get('/model-speed', async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from('ai_call_logs')
+      .select('provider, model, latency_ms, created_at')
+      .eq('user_id', req.user._id)
+      .eq('status', 'success')
+      .order('created_at', { ascending: false })
+      .limit(200);
+    if (error) throw error;
+    const byModel = new Map();
+    for (const log of data || []) {
+      const ms = Number(log.latency_ms);
+      if (!log.model || !Number.isFinite(ms) || ms <= 0) continue;
+      const id = `${log.provider || ''}:${log.model}`;
+      const entry = byModel.get(id) || {
+        provider: log.provider || '', model: log.model,
+        samples: 0, totalMs: 0, lastMs: ms, lastAt: log.created_at,
+      };
+      entry.samples += 1;
+      entry.totalMs += ms;
+      byModel.set(id, entry);
+    }
+    const models = [...byModel.values()]
+      .map(({ totalMs, ...m }) => ({ ...m, avgMs: Math.round(totalMs / m.samples) }))
+      .sort((a, b) => a.avgMs - b.avgMs);
+    res.json({ models, source: 'ai_call_logs' });
+  } catch (e) {
+    res.json({ models: [], source: 'ai_call_logs', note: 'No measured speed data available yet.' });
+  }
+});
 
 
 // ── Two-model comparison: same question, two answers side by side ──

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Menu, Bell, User, Zap, Search, X, ChevronRight } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { useAuthStore } from '../../store/authStore';
+import { useAuthStore, isProUser, getPlanLabel } from '../../store/authStore';
 import { motion, AnimatePresence } from 'framer-motion';
 
 // ─── Route label map ──────────────────────────────────────────────────────────
@@ -37,7 +37,7 @@ export default function TopBar({ onMenuClick }) {
   }, []);
 
   const routeMeta   = ROUTE_META[location.pathname] || { label: 'HARVOX AI', sub: 'AI workspace' };
-  const isPro       = user?.subscription === 'pro' || user?.role === 'admin';
+  const isPro       = isProUser(user);
   const userInitial = user?.name?.charAt(0).toUpperCase() || '?';
 
   // Quick search nav items
@@ -50,8 +50,8 @@ export default function TopBar({ onMenuClick }) {
     : SEARCH_ITEMS.slice(0, 5);
 
   return (
-    <div className="sticky top-0 z-40 h-[60px] flex items-center justify-between px-4 lg:px-6 border-b border-white/6 shrink-0"
-      style={{ background: 'rgba(4,3,16,0.85)', backdropFilter: 'blur(24px)' }}>
+    <div className="hv-topbar sticky top-0 z-40 h-[60px] flex items-center justify-between px-4 lg:px-6 border-b border-white/6 shrink-0"
+      style={{ background: 'var(--hv-topbar, rgba(4,3,16,0.85))', backdropFilter: 'blur(24px)' }}>
 
       {/* Top shimmer */}
       <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-neon-purple/20 to-transparent" />
@@ -154,7 +154,7 @@ export default function TopBar({ onMenuClick }) {
         <div className="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/3 border border-white/6">
           <div className="w-1 h-1 rounded-full bg-emerald-400 animate-pulse" />
           <span className="text-[9px] font-mono text-gray-500 tabular-nums">
-            {time.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false })}
+            {time.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Karachi' })} PKT
           </span>
         </div>
 
@@ -191,7 +191,7 @@ export default function TopBar({ onMenuClick }) {
         >
           <div className="hidden sm:block text-right">
             <p className="text-[11px] font-bold text-white">{user?.name?.split(' ')[0]}</p>
-            <p className="text-[11px] font-mono text-gray-600 capitalize">{user?.subscription || 'Free'} Plan</p>
+            <p className="text-[11px] font-mono text-gray-600 capitalize">{getPlanLabel(user)} Plan</p>
           </div>
           <div className="relative">
             <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-neon-purple/50 to-neon-blue/40 border border-neon-purple/30 flex items-center justify-center font-orbitron font-black text-sm text-white shadow-[0_0_12px_rgba(138,43,226,0.2)] group-hover:shadow-[0_0_20px_rgba(138,43,226,0.4)] transition-shadow">

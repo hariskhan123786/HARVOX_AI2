@@ -6,7 +6,8 @@ import {
   Sparkles, Paperclip, ArrowUp, ChevronDown, Clock, X, Bell,
   Download, Cpu as CpuIcon, HardDrive, Wifi, Plus, Crown, ArrowRight,
   FileText, Lightbulb, Briefcase, Bot, User, Menu, ChevronLeft, ChevronRight,
-  Search, Trash2, LogOut, RotateCcw, History, Zap, AlertTriangle
+  Search, Trash2, LogOut, RotateCcw, History, Zap, AlertTriangle,
+  BookOpen, Code2, PenLine, Folder, Tag, Pencil, Check
 } from 'lucide-react';
 import { aiAPI, chatAPI, compareAPI, webSearchAPI, imageAPI } from '../../services/api';
 import Sidebar from '../../components/layout/Sidebar';
@@ -124,17 +125,9 @@ const PurpleGlassOrb = ({ isCompact }) => {
 // ============================================================
 // 🔧 SYSTEM STATUS PANEL
 // ============================================================
-const SystemStatusPanel = ({ provider, model, messageCount }) => {
-  const [latency, setLatency] = useState(42);
-
-  useEffect(() => {
-    const t = setInterval(() => {
-      setLatency(Math.round(Math.min(200, Math.max(15,
-        latency + (Math.random() - 0.5) * 12
-      ))));
-    }, 3000);
-    return () => clearInterval(t);
-  }, [latency]);
+const SystemStatusPanel = ({ provider, model, messageCount, measuredMs }) => {
+  // Only a real measured response time is shown; never a simulated value.
+  const latency = Number.isFinite(measuredMs) && measuredMs > 0 ? Math.round(measuredMs) : null;
 
   const storagePercent = 45;
   const dailyMax       = 500;
@@ -172,8 +165,8 @@ const SystemStatusPanel = ({ provider, model, messageCount }) => {
             </span>
           </div>
           <div className="flex justify-between">
-            <span className="text-gray-500">LATENCY</span>
-            <span className="text-neon-blue font-bold">{latency}ms</span>
+            <span className="text-gray-500">LAST MEASURED</span>
+            <span className="text-neon-blue font-bold">{latency ? `${latency}ms` : '—'}</span>
           </div>
         </div>
       </div>
@@ -241,7 +234,7 @@ const SystemStatusPanel = ({ provider, model, messageCount }) => {
 // ============================================================
 // 🔧 CHAT HISTORY ITEM
 // ============================================================
-const ChatHistoryItem = ({ chat, isActive, onClick, onDelete }) => {
+const ChatHistoryItem = ({ chat, isActive, onClick, onDelete, folderName, tags = [], displayTitle, onOrganize }) => {
   const modelTag = chat.model?.toLowerCase()?.includes('gemini') ? 'GEMINI' : 'GROQ';
 
   return (
@@ -262,8 +255,22 @@ const ChatHistoryItem = ({ chat, isActive, onClick, onDelete }) => {
       />
       <div className="flex flex-col min-w-0 flex-1">
         <span className="text-[11px] font-medium truncate">
-          {chat.title}
+          {displayTitle || chat.title}
         </span>
+        {(folderName || tags.length > 0) && (
+          <span className="flex flex-wrap gap-1 mt-1">
+            {folderName && (
+              <span className="inline-flex items-center gap-0.5 text-[8px] font-semibold px-1.5 py-0.5 rounded-full bg-neon-purple/15 text-neon-purple border border-neon-purple/25">
+                <Folder size={8} />{folderName}
+              </span>
+            )}
+            {tags.map((t) => (
+              <span key={t} className="inline-flex items-center gap-0.5 text-[8px] font-semibold px-1.5 py-0.5 rounded-full bg-neon-blue/10 text-neon-blue border border-neon-blue/20">
+                <Tag size={8} />{t}
+              </span>
+            ))}
+          </span>
+        )}
         <span className={`text-[7.5px] font-orbitron font-bold tracking-wider mt-0.5 ${isActive ? 'text-neon-blue' : 'text-gray-600'}`}>
           [{modelTag}]
         </span>
@@ -272,8 +279,17 @@ const ChatHistoryItem = ({ chat, isActive, onClick, onDelete }) => {
         <div className="w-1.5 h-1.5 rounded-full bg-neon-purple flex-shrink-0 shadow-[0_0_6px_#7C3AED]" />
       )}
       <button
+        onClick={(e) => { e.stopPropagation(); onOrganize?.(chat); }}
+        className="opacity-100 md:opacity-0 md:group-hover:opacity-100 p-1 rounded hover:bg-neon-purple/20 hover:text-neon-purple flex-shrink-0 transition-all"
+        title="Organize: folder, tags and display name"
+        aria-label="Organize chat"
+      >
+        <Tag size={12} />
+      </button>
+      <button
         onClick={(e) => { e.stopPropagation(); onDelete?.(chat._id); }}
-        className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-rose-500/20 hover:text-rose-400 flex-shrink-0 transition-all"
+        className="opacity-100 md:opacity-0 md:group-hover:opacity-100 p-0.5 rounded hover:bg-rose-500/20 hover:text-rose-400 flex-shrink-0 transition-all"
+        aria-label="Delete chat"
       >
         <X size={12} />
       </button>
@@ -382,6 +398,104 @@ const MessageBubble = ({ message, onRetry }) => {
   );
 };
 
+
+// ============================================================
+// 📚 PROMPT LIBRARY (one click fills the chat input)
+// ============================================================
+const PROMPT_LIBRARY = [
+  { id: 'study', label: 'Study', icon: BookOpen, prompts: [
+    { title: 'Explain simply', prompt: 'Explain this topic in simple words with one real-life example: ' },
+    { title: 'Exam revision plan', prompt: 'Make a 7-day revision plan for this subject, with daily topics and practice questions: ' },
+    { title: 'Quiz me', prompt: 'Ask me 10 multiple-choice questions on this topic, one at a time, and check my answers: ' },
+    { title: 'Summarize notes', prompt: 'Summarize these notes into clear bullet points with key terms highlighted: ' },
+  ]},
+  { id: 'code', label: 'Code', icon: Code2, prompts: [
+    { title: 'Debug this error', prompt: 'Help me debug this error. Explain the cause first, then give the fixed code: ' },
+    { title: 'Review my code', prompt: 'Review this code for bugs, performance and readability, then suggest improvements: ' },
+    { title: 'Build a feature', prompt: 'Write clean, production-ready code for this feature and explain how it works: ' },
+    { title: 'Explain this code', prompt: 'Explain this code line by line in simple language: ' },
+  ]},
+  { id: 'business', label: 'Business', icon: Briefcase, prompts: [
+    { title: 'Business idea check', prompt: 'Evaluate this business idea: target customers, costs, risks and first steps: ' },
+    { title: 'Marketing plan', prompt: 'Create a practical 30-day marketing plan for this product on a small budget: ' },
+    { title: 'Professional email', prompt: 'Write a polite, professional email for this situation: ' },
+    { title: 'Pricing advice', prompt: 'Suggest a fair pricing strategy for this service and explain the reasoning: ' },
+  ]},
+  { id: 'writing', label: 'Writing', icon: PenLine, prompts: [
+    { title: 'Improve my writing', prompt: 'Rewrite this text to sound clear, professional and natural: ' },
+    { title: 'Write a post', prompt: 'Write an engaging social media post about this topic, with a strong opening line: ' },
+    { title: 'Cover letter', prompt: 'Write a professional cover letter for this role using my experience: ' },
+    { title: 'Brainstorm titles', prompt: 'Give me 10 strong title ideas for this topic: ' },
+  ]},
+];
+
+const PromptLibrary = ({ onPick, compact = false }) => {
+  const [category, setCategory] = useState('study');
+  const active = PROMPT_LIBRARY.find((c) => c.id === category) || PROMPT_LIBRARY[0];
+  return (
+    <div className="w-full text-left">
+      <div className="flex items-center gap-2 overflow-x-auto pb-1" style={{ scrollbarWidth: 'none' }}>
+        {PROMPT_LIBRARY.map(({ id, label, icon: Icon }) => (
+          <button
+            key={id}
+            onClick={() => setCategory(id)}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap border transition-all shrink-0 ${
+              category === id
+                ? 'bg-neon-purple/20 text-white border-neon-purple/50'
+                : 'bg-white/5 text-gray-400 border-white/10 hover:text-white hover:border-white/25'
+            }`}
+          >
+            <Icon size={12} />{label}
+          </button>
+        ))}
+      </div>
+      <div className={`grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2 ${compact ? 'max-h-44 overflow-y-auto pr-1' : ''}`} style={{ scrollbarWidth: 'thin' }}>
+        {active.prompts.map((item) => (
+          <button
+            key={item.title}
+            onClick={() => onPick(item.prompt)}
+            className="text-left rounded-xl border border-white/10 bg-white/[0.03] hover:border-neon-purple/40 hover:bg-neon-purple/5 px-3.5 py-2.5 transition-all"
+          >
+            <span className="block text-xs font-semibold text-gray-100">{item.title}</span>
+            <span className="block text-[11px] text-gray-500 mt-0.5 leading-snug">{item.prompt.trim()}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+// ============================================================
+// 🗂️ LOCAL CHAT ORGANIZATION + MEASURED MODEL SPEEDS
+// Folders/tags/display names live only in this browser
+// (localStorage, keyed by chat id). Backend chat data is
+// never changed by organizing.
+// ============================================================
+const ORGANIZE_KEY = 'harvox_chat_organize_v1';
+const SPEED_KEY = 'harvox_model_speeds_v1';
+
+const loadOrganize = () => {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(ORGANIZE_KEY) || '{}');
+    return {
+      folders: Array.isArray(parsed.folders) ? parsed.folders.filter((f) => f && f.id && f.name) : [],
+      byChat: parsed.byChat && typeof parsed.byChat === 'object' ? parsed.byChat : {},
+    };
+  } catch { return { folders: [], byChat: {} }; }
+};
+
+const loadSpeeds = () => {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(SPEED_KEY) || '{}');
+    const clean = {};
+    Object.entries(parsed || {}).forEach(([key, value]) => {
+      const ms = typeof value === 'number' ? value : value?.ms;
+      if (Number.isFinite(ms) && ms > 0) clean[key] = Math.round(ms);
+    });
+    return clean;
+  } catch { return {}; }
+};
+
 // ============================================================
 // 🚀 MAIN CHAT COMPONENT
 // ============================================================
@@ -426,6 +540,18 @@ export default function Chat() {
   const [genImage, setGenImage] = useState('');
   const [toolError, setToolError] = useState('');
   const [shareMsg, setShareMsg] = useState('');
+  const [showPrompts, setShowPrompts] = useState(false);
+  // Local-only organization (folders/tags/display names) + measured speeds.
+  const [organize, setOrganize] = useState(loadOrganize);
+  const [folderFilter, setFolderFilter] = useState('all'); // all | unfiled | folderId
+  const [tagFilter, setTagFilter] = useState('');
+  const [newFolderName, setNewFolderName] = useState('');
+  const [renameFolderName, setRenameFolderName] = useState('');
+  const [organizeChatId, setOrganizeChatId] = useState(null);
+  const [draftTitle, setDraftTitle] = useState('');
+  const [draftFolderId, setDraftFolderId] = useState('');
+  const [draftTags, setDraftTags] = useState('');
+  const [measuredSpeeds, setMeasuredSpeeds] = useState(loadSpeeds);
   const modelBtnRef = useRef(null);
   const modeBtnRef  = useRef(null);
 
@@ -473,6 +599,96 @@ export default function Chat() {
     setMsgCount(messages.filter((m) => m.role === 'user').length);
   }, [messages]);
 
+  // Persist folders/tags locally only; backend chat records stay untouched.
+  useEffect(() => {
+    try { localStorage.setItem(ORGANIZE_KEY, JSON.stringify(organize)); } catch {}
+  }, [organize]);
+
+  const assignmentFor = (chatId) => organize.byChat[chatId] || {};
+  const folderNameFor = (chatId) =>
+    organize.folders.find((f) => f.id === assignmentFor(chatId).folderId)?.name || '';
+  const allTags = [...new Set(Object.values(organize.byChat).flatMap((a) => a?.tags || []))].sort();
+  const selectedFolder = organize.folders.find((f) => f.id === folderFilter) || null;
+
+  const createFolder = () => {
+    const name = newFolderName.trim().slice(0, 40);
+    if (!name) return;
+    const folder = { id: `folder-${Date.now()}`, name };
+    setOrganize((prev) => ({ ...prev, folders: [...prev.folders, folder] }));
+    setNewFolderName('');
+    setFolderFilter(folder.id);
+    setRenameFolderName(name);
+  };
+
+  const renameFolder = () => {
+    const name = renameFolderName.trim().slice(0, 40);
+    if (!selectedFolder || !name) return;
+    setOrganize((prev) => ({
+      ...prev,
+      folders: prev.folders.map((f) => (f.id === selectedFolder.id ? { ...f, name } : f)),
+    }));
+  };
+
+  const openOrganize = (chat) => {
+    const current = assignmentFor(chat._id);
+    setOrganizeChatId(chat._id);
+    setDraftTitle(current.title || '');
+    setDraftFolderId(current.folderId || '');
+    setDraftTags((current.tags || []).join(', '));
+  };
+
+  const saveOrganize = () => {
+    if (!organizeChatId) return;
+    const tags = [...new Set(draftTags.split(',').map((t) => t.trim().slice(0, 24)).filter(Boolean))].slice(0, 6);
+    setOrganize((prev) => ({
+      ...prev,
+      byChat: {
+        ...prev.byChat,
+        [organizeChatId]: {
+          title: draftTitle.trim().slice(0, 80),
+          folderId: draftFolderId || '',
+          tags,
+        },
+      },
+    }));
+    setOrganizeChatId(null);
+  };
+
+  const clearOrganize = () => {
+    if (!organizeChatId) return;
+    setOrganize((prev) => {
+      const byChat = { ...prev.byChat };
+      delete byChat[organizeChatId];
+      return { ...prev, byChat };
+    });
+    setOrganizeChatId(null);
+  };
+
+  // Record only real measured response times (chat stream or compare).
+  const recordMeasuredSpeed = (speedProvider, speedModel, ms) => {
+    if (!speedProvider || !speedModel || speedProvider === 'auto') return;
+    if (!Number.isFinite(ms) || ms <= 0) return;
+    const key = `${speedProvider}:${speedModel}`;
+    setMeasuredSpeeds((prev) => {
+      const next = { ...prev, [key]: Math.round(ms) };
+      try { localStorage.setItem(SPEED_KEY, JSON.stringify(next)); } catch {}
+      return next;
+    });
+  };
+
+  const applyPrompt = (prompt) => {
+    setInput(prompt);
+    setShowPrompts(false);
+    requestAnimationFrame(() => {
+      const el = inputRef.current;
+      if (!el) return;
+      el.focus();
+      el.style.height = 'auto';
+      el.style.height = Math.min(el.scrollHeight, 140) + 'px';
+      el.setSelectionRange(el.value.length, el.value.length);
+    });
+  };
+
   const loadChat = async (id) => {
     try {
       const { data } = await chatAPI.get(id);
@@ -504,6 +720,13 @@ export default function Chat() {
     try {
       await chatAPI.delete(id);
       setChats((prev) => prev.filter((x) => x._id !== id));
+      setOrganize((prev) => {
+        if (!prev.byChat[id]) return prev;
+        const byChat = { ...prev.byChat };
+        delete byChat[id];
+        return { ...prev, byChat };
+      });
+      if (organizeChatId === id) setOrganizeChatId(null);
       if (activeChat?._id === id) {
         handleNewChat();
       }
@@ -530,6 +753,9 @@ export default function Chat() {
 
     const controller = new AbortController();
     abortControllerRef.current = controller;
+    const sendStartedAt = performance.now();
+    let effectiveProvider = provider;
+    let effectiveModel = model;
 
     setLoading(true);
     setMessages((prev) => [
@@ -547,8 +773,8 @@ export default function Chat() {
             const toLabel = `${parsed.currentProvider} / ${parsed.currentModel}`;
             setFailoverNotice({ from: fromLabel, to: toLabel });
             // Automatically update the active provider+model in the UI so the selector shows the real model
-            if (parsed.currentProvider) setProvider(parsed.currentProvider);
-            if (parsed.currentModel) setModel(parsed.currentModel);
+            if (parsed.currentProvider) { setProvider(parsed.currentProvider); effectiveProvider = parsed.currentProvider; }
+            if (parsed.currentModel) { setModel(parsed.currentModel); effectiveModel = parsed.currentModel; }
             setTimeout(() => setFailoverNotice(null), 8000);
             return;
           }
@@ -563,6 +789,7 @@ export default function Chat() {
             });
           }
           if (parsed.done) {
+            recordMeasuredSpeed(effectiveProvider, effectiveModel, performance.now() - sendStartedAt);
             if (parsed.chat) {
               setActiveChat(parsed.chat);
               if (parsed.chat.messages) {
@@ -647,7 +874,11 @@ export default function Chat() {
     if (!q || toolBusy) { setToolPanel(kind); setToolError('Type your question in the message box first, then choose Compare, Web search, or Image.'); return; }
     setToolPanel(kind); setToolBusy(true); setToolError('');
     try {
-      if (kind === 'compare') { const { data } = await compareAPI.ask(q); setCompareAnswers(data.answers || []); setChosenAnswer(null); }
+      if (kind === 'compare') {
+        const { data } = await compareAPI.ask(q);
+        setCompareAnswers(data.answers || []); setChosenAnswer(null);
+        (data.answers || []).forEach((a) => { if (a.ok !== false) recordMeasuredSpeed(a.provider, a.model, a.ms); });
+      }
       if (kind === 'web') { const { data } = await webSearchAPI.ask(q); setWebResult(data); }
       if (kind === 'image') { const { data } = await imageAPI.generate(q); setGenImage(data.image || ''); }
     } catch (e) { setToolError(e.response?.data?.message || 'This tool could not run right now. Please try again.'); }
@@ -670,9 +901,18 @@ export default function Chat() {
     w.document.close(); w.focus(); w.print();
   };
 
-  const filteredChats = chats.filter((c) =>
-    c.title?.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const filteredChats = chats.filter((c) => {
+    const assignment = assignmentFor(c._id);
+    const query = searchQuery.trim().toLowerCase();
+    const matchesSearch = !query
+      || c.title?.toLowerCase().includes(query)
+      || (assignment.title || '').toLowerCase().includes(query)
+      || (assignment.tags || []).some((t) => t.toLowerCase().includes(query));
+    const matchesFolder = folderFilter === 'all'
+      || (folderFilter === 'unfiled' ? !assignment.folderId : assignment.folderId === folderFilter);
+    const matchesTag = !tagFilter || (assignment.tags || []).includes(tagFilter);
+    return matchesSearch && matchesFolder && matchesTag;
+  });
 
   return (
     <div 
@@ -711,7 +951,9 @@ export default function Chat() {
       )}>
         {/* CHAT HISTORY PANEL (Slides out next to sidebar) */}
         {showHistory && (
-          <aside className="hidden md:flex flex-col w-64 border-r border-white/5 bg-[rgba(16,10,38,0.72)] backdrop-blur-2xl flex-shrink-0 z-20 h-full animate-fade-in">
+          <>
+          <button aria-label="Close chat history" onClick={() => setShowHistory(false)} className="fixed inset-0 bg-black/50 z-30 md:hidden" />
+          <aside className="fixed inset-y-0 left-0 z-40 flex flex-col w-[86vw] max-w-xs md:static md:z-20 md:w-64 md:max-w-none border-r border-white/5 bg-[rgba(16,10,38,0.96)] md:bg-[rgba(16,10,38,0.72)] backdrop-blur-2xl flex-shrink-0 h-full animate-fade-in">
             <div className="flex flex-col h-full p-4 space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-white/5">
                 <span className="text-xs font-orbitron font-black tracking-wider text-gray-500">CHAT HISTORY</span>
@@ -755,11 +997,125 @@ export default function Chat() {
                 )}
               </div>
 
+
+              {/* Folders and tags (saved on this device only) */}
+              <div className="space-y-2">
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5" style={{ scrollbarWidth: 'none' }}>
+                  {[['all', 'All chats'], ['unfiled', 'Unfiled'], ...organize.folders.map((f) => [f.id, f.name])].map(([id, label]) => (
+                    <button
+                      key={id}
+                      onClick={() => { setFolderFilter(id); setRenameFolderName(organize.folders.find((f) => f.id === id)?.name || ''); }}
+                      className={`flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[10px] font-bold whitespace-nowrap border transition-all shrink-0 ${
+                        folderFilter === id
+                          ? 'bg-neon-purple/20 text-white border-neon-purple/50'
+                          : 'bg-white/5 text-gray-400 border-white/10 hover:text-white'
+                      }`}
+                    >
+                      <Folder size={10} />{label}
+                    </button>
+                  ))}
+                </div>
+
+                {allTags.length > 0 && (
+                  <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5" style={{ scrollbarWidth: 'none' }}>
+                    <button
+                      onClick={() => setTagFilter('')}
+                      className={`px-2.5 py-1 rounded-full text-[10px] font-bold whitespace-nowrap border shrink-0 ${!tagFilter ? 'bg-neon-blue/20 text-white border-neon-blue/50' : 'bg-white/5 text-gray-400 border-white/10'}`}
+                    >
+                      All tags
+                    </button>
+                    {allTags.map((t) => (
+                      <button
+                        key={t}
+                        onClick={() => setTagFilter(tagFilter === t ? '' : t)}
+                        className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold whitespace-nowrap border shrink-0 ${tagFilter === t ? 'bg-neon-blue/20 text-white border-neon-blue/50' : 'bg-white/5 text-gray-400 border-white/10 hover:text-white'}`}
+                      >
+                        <Tag size={9} />{t}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                <div className="flex gap-1.5">
+                  <input
+                    type="text"
+                    value={newFolderName}
+                    onChange={(e) => setNewFolderName(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && createFolder()}
+                    placeholder="New folder name"
+                    maxLength={40}
+                    className="flex-1 min-w-0 px-2.5 py-1.5 bg-[#080b12]/60 border border-white/5 rounded-lg text-[11px] text-white outline-none focus:border-neon-purple/50 placeholder:text-gray-700"
+                  />
+                  <button onClick={createFolder} disabled={!newFolderName.trim()} className="px-2.5 py-1.5 rounded-lg bg-neon-purple/20 border border-neon-purple/40 text-[10px] font-bold text-white disabled:opacity-40 shrink-0">
+                    Add folder
+                  </button>
+                </div>
+
+                {selectedFolder && (
+                  <div className="flex gap-1.5">
+                    <input
+                      type="text"
+                      value={renameFolderName}
+                      onChange={(e) => setRenameFolderName(e.target.value)}
+                      onKeyDown={(e) => e.key === 'Enter' && renameFolder()}
+                      placeholder="Rename folder"
+                      maxLength={40}
+                      className="flex-1 min-w-0 px-2.5 py-1.5 bg-[#080b12]/60 border border-white/5 rounded-lg text-[11px] text-white outline-none focus:border-neon-purple/50 placeholder:text-gray-700"
+                    />
+                    <button onClick={renameFolder} disabled={!renameFolderName.trim()} className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10 text-[10px] font-bold text-gray-200 disabled:opacity-40 shrink-0">
+                      <Pencil size={10} />Rename
+                    </button>
+                  </div>
+                )}
+
+                {organizeChatId && (
+                  <div className="rounded-xl border border-neon-purple/30 bg-neon-purple/5 p-3 space-y-2">
+                    <p className="text-[10px] font-bold tracking-wider text-neon-purple uppercase">Organize chat</p>
+                    <input
+                      type="text"
+                      value={draftTitle}
+                      onChange={(e) => setDraftTitle(e.target.value)}
+                      placeholder="Display name (this device only)"
+                      maxLength={80}
+                      className="w-full px-2.5 py-1.5 bg-[#080b12]/70 border border-white/10 rounded-lg text-[11px] text-white outline-none focus:border-neon-purple/50 placeholder:text-gray-600"
+                    />
+                    <select
+                      value={draftFolderId}
+                      onChange={(e) => setDraftFolderId(e.target.value)}
+                      className="w-full px-2.5 py-1.5 bg-[#080b12] border border-white/10 rounded-lg text-[11px] text-white outline-none focus:border-neon-purple/50"
+                      aria-label="Assign to folder"
+                    >
+                      <option value="">No folder (Unfiled)</option>
+                      {organize.folders.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+                    </select>
+                    <input
+                      type="text"
+                      value={draftTags}
+                      onChange={(e) => setDraftTags(e.target.value)}
+                      placeholder="Tags, separated by commas"
+                      className="w-full px-2.5 py-1.5 bg-[#080b12]/70 border border-white/10 rounded-lg text-[11px] text-white outline-none focus:border-neon-purple/50 placeholder:text-gray-600"
+                    />
+                    <div className="flex gap-1.5">
+                      <button onClick={saveOrganize} className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-neon-purple text-[10px] font-bold text-white">
+                        <Check size={10} />Save
+                      </button>
+                      <button onClick={clearOrganize} className="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-[10px] font-bold text-gray-300">
+                        Clear
+                      </button>
+                      <button onClick={() => setOrganizeChatId(null)} className="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-[10px] font-bold text-gray-300">
+                        Cancel
+                      </button>
+                    </div>
+                    <p className="text-[9px] text-gray-500 leading-snug">Folders, tags and display names are saved in this browser only. Your saved chats are not changed.</p>
+                  </div>
+                )}
+              </div>
+
               {/* Recent Chats List */}
               <div className="flex-1 overflow-y-auto space-y-1 pr-1" style={{ scrollbarWidth: 'thin' }}>
                 {filteredChats.length === 0 ? (
                   <p className="text-[10px] text-gray-600 px-2 py-1 italic">
-                    {searchQuery ? 'No matching chats.' : 'No chats yet.'}
+                    {searchQuery || folderFilter !== 'all' || tagFilter ? 'No chats match this filter.' : 'No chats yet.'}
                   </p>
                 ) : (
                   filteredChats.map((c) => (
@@ -769,14 +1125,20 @@ export default function Chat() {
                       isActive={activeChat?._id === c._id}
                       onClick={() => {
                         loadChat(c._id);
+                        if (window.innerWidth < 768) setShowHistory(false);
                       }}
                       onDelete={(chatId) => handleDeleteChat(chatId)}
+                      folderName={folderNameFor(c._id)}
+                      tags={assignmentFor(c._id).tags || []}
+                      displayTitle={assignmentFor(c._id).title || ''}
+                      onOrganize={openOrganize}
                     />
                   ))
                 )}
               </div>
             </div>
           </aside>
+          </>
         )}
 
         {/* CENTER CONTENT PANEL */}
@@ -910,7 +1272,7 @@ export default function Chat() {
         {/* Messages Body */}
         {messages.length === 0 ? (
           /* Landing state */
-          <div className="flex-1 flex flex-col items-center justify-center p-4 max-w-4xl mx-auto w-full relative z-10 select-none">
+          <div className="flex-1 overflow-y-auto flex flex-col items-center justify-start sm:justify-center p-4 max-w-4xl mx-auto w-full relative z-10">
             <div className="text-center mb-10 mt-6 sm:mt-10 animate-fade-in">
               <h1 className="text-3xl sm:text-4xl md:text-5xl font-orbitron font-black text-white mb-2 tracking-wide">
                 HEY, <span className="gradient-text">{userName}</span>
@@ -989,6 +1351,12 @@ export default function Chat() {
               </div>
             </div>
 
+            {/* Prompt library: one click fills the message box */}
+            <div className="w-full max-w-3xl mb-5">
+              <p className="text-[11px] font-bold tracking-wider text-gray-500 uppercase mb-2">Prompt library</p>
+              <PromptLibrary onPick={applyPrompt} />
+            </div>
+
             {/* Input Box */}
             <div className="w-full max-w-3xl">
               {showSettings && (
@@ -1054,6 +1422,7 @@ export default function Chat() {
                   selectedModel={model}
                   onSelect={(p, m) => { setProvider(p); setModel(m); }}
                   anchorRef={modelBtnRef}
+                  measuredSpeeds={measuredSpeeds}
                 />
               </div>
 
@@ -1224,6 +1593,7 @@ export default function Chat() {
                   selectedModel={model}
                   onSelect={(p, m) => { setProvider(p); setModel(m); }}
                   anchorRef={modelBtnRef}
+                  measuredSpeeds={measuredSpeeds}
                 />
               </div>
 
@@ -1257,6 +1627,16 @@ export default function Chat() {
                 />
               </div>
 
+              {showPrompts && (
+                <div className="mb-2 rounded-2xl border border-white/10 bg-[#0B0F1A]/90 backdrop-blur p-3">
+                  <div className="flex items-center justify-between mb-2">
+                    <p className="text-[11px] font-bold tracking-wider text-gray-400 uppercase">Prompt library</p>
+                    <button onClick={() => setShowPrompts(false)} aria-label="Close prompt library" className="text-gray-400 hover:text-white"><X size={14} /></button>
+                  </div>
+                  <PromptLibrary compact onPick={applyPrompt} />
+                </div>
+              )}
+
               <div className="hover-border relative bg-[#05070D]/80 backdrop-blur-md border border-neon-purple/30 rounded-2xl p-3 shadow-lg focus-within:border-neon-blue transition-all duration-300">
                 <textarea
                   ref={inputRef}
@@ -1289,6 +1669,13 @@ export default function Chat() {
                     >
                       <Paperclip size={10} className="text-neon-blue" />
                       Attach file
+                    </button>
+                    <button
+                      onClick={() => setShowPrompts((v) => !v)}
+                      className={`flex items-center gap-1 px-2.5 py-1 text-[10px] rounded-md transition-all border ${showPrompts ? 'bg-neon-purple/20 text-white border-neon-purple/40' : 'bg-white/5 hover:bg-white/10 text-gray-300 border-white/5'}`}
+                    >
+                      <Sparkles size={10} className="text-neon-purple" />
+                      Prompts
                     </button>
                   </div>
 
@@ -1396,6 +1783,7 @@ export default function Chat() {
                   provider={provider}
                   model={model}
                   messageCount={msgCount}
+                  measuredMs={measuredSpeeds[`${provider}:${model}`]}
                 />
               </div>
             </div>

@@ -146,19 +146,23 @@ export const aiAPI = {
     api.post('/ai/analyze-file', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     }),
+  documentChat: (data) => api.post('/ai/document-chat', data, { timeout: 70000 }),
   getMetrics: () => api.get('/ai/metrics'),
+  getModelSpeed: () => api.get('/ai/model-speed'),
   getVoices: () => api.get('/ai/voice/voices'),
   tts: (data) => api.post('/ai/voice/tts', data),
   transcribe: (formData) => api.post('/ai/voice/stt', formData, { headers: { 'Content-Type': 'multipart/form-data' } }),
 };
 
-export const demoAPI = { ask: (message) => api.post('/ai/demo', { message }, { skipAuthRedirect: true }) };
+// Server demo deadline is ~12s; give the network a little headroom, then stop
+// waiting instead of spinning forever.
+export const demoAPI = { ask: (message) => api.post('/ai/demo', { message }, { skipAuthRedirect: true, timeout: 16000 }) };
 export const compareAPI = { ask: (message) => api.post('/ai/compare', { message }) };
 export const webSearchAPI = { ask: (query) => api.post('/ai/web-search', { query }) };
 export const imageAPI = { generate: (prompt) => api.post('/ai/image', { prompt }) };
 
 export const chatAPI = {
-  list: () => api.get('/chats'),
+  list: () => api.get('/chats', { timeout: 15000 }),
   get: (id) => api.get(`/chats/${id}`),
   delete: (id) => api.delete(`/chats/${id}`),
   bookmark: (data) => api.patch('/chats/bookmark', data),
@@ -187,7 +191,7 @@ export const settingsAPI = {
 };
 
 export const fsAPI = {
-  getTree: () => api.get('/fs/tree'),
+  getTree: () => api.get('/fs/tree', { timeout: 15000 }),
   getFile: (path) => api.get(`/fs/file?path=${encodeURIComponent(path)}`),
   saveFile: (path, content) => api.post('/fs/file', { path, content }),
   create: (path, type, content) => api.post('/fs/create', { path, type, content }),
@@ -224,7 +228,7 @@ export const adminAPI = {
 };
 
 export const memoryAPI = {
-  list: (params) => api.get('/memory', { params }),
+  list: (params) => api.get('/memory', { params, timeout: 15000 }),
   create: (data) => api.post('/memory', data),
   update: (id, data) => api.put(`/memory/${id}`, data),
   togglePin: (id) => api.put(`/memory/${id}/pin`),
@@ -238,7 +242,7 @@ export const memoryAPI = {
   getIndexerStatus: () => api.get('/memory/indexer-status'),
   startIndexerAction: (action) => api.post('/memory/indexer-action', { action }),
   summarizeIdentity: () => api.post('/memory/summarize-identity'),
-  detectConflicts: () => api.get('/memory/detect-conflicts'),
+  detectConflicts: () => api.get('/memory/detect-conflicts', { timeout: 15000 }),
   autoTag: (data) => api.post('/memory/auto-tag', data),
   exportUrl: () => `${API_URL}/memory/export?token=${localStorage.getItem('harvox_token')}`,
 };
@@ -256,18 +260,18 @@ export const automationAPI = {
     } catch { /* Companion is not running; use cloud-safe automation below. */ }
     return api.post('/automation/execute-step', { step });
   },
-  getDashboard: () => api.get('/automation/dashboard'),
+  getDashboard: () => api.get('/automation/dashboard', { timeout: 15000 }),
   createTask: (data) => api.post('/automation/tasks', data),
   updateTask: (id, data) => api.put(`/automation/tasks/${id}`, data),
   deleteTask: (id) => api.delete(`/automation/tasks/${id}`),
   logLearning: (data) => api.post('/automation/learning', data),
   getLearning: () => api.get('/automation/learning'),
-  getModules: () => api.get('/automation/modules'),
-  getHistory: (params) => api.get('/automation/history', { params }),
+  getModules: () => api.get('/automation/modules', { timeout: 15000 }),
+  getHistory: (params) => api.get('/automation/history', { params, timeout: 15000 }),
   quickAction: (action, args) => api.post('/automation/quick-action', { action, args }),
-  getPreferences: () => api.get('/automation/memory/preferences'),
+  getPreferences: () => api.get('/automation/memory/preferences', { timeout: 15000 }),
   savePreferences: (data) => api.post('/automation/memory/preferences', data),
-  getWorkflows: () => api.get('/automation/workflows'),
+  getWorkflows: () => api.get('/automation/workflows', { timeout: 15000 }),
   saveWorkflow: (data) => api.post('/automation/workflows', data),
 };
 

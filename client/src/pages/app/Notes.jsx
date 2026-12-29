@@ -1,14 +1,29 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { noteAPI, aiAPI, chatAPI } from '../../services/api';
 import { useParams, Link } from 'react-router-dom';
 import GlassCard from '../../components/ui/GlassCard';
 import NeonButton from '../../components/ui/NeonButton';
-import { FileText, Search, Plus, Trash2, Edit2, Check, X, Copy, Sparkles, BookOpen, Eye, Columns } from 'lucide-react';
+import { FileText, Search, Plus, Trash2, Edit2, Check, X, Copy, Sparkles, BookOpen, Eye, Columns, Flame, Target, CalendarDays } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import { formatDistanceToNow } from 'date-fns';
 
 
-// Study page: flashcards, MCQs and a focus timer.
+// Study progress is kept on this device only (localStorage), keyed by local date.
+const STUDY_PROGRESS_KEY = 'harvox_study_progress_v1';
+const studyDayKey = (date = new Date()) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+const emptyStudyDay = () => ({ minutes: 0, flashcards: 0, mcqs: 0, correct: 0, sessions: 0 });
+function loadStudyProgress() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STUDY_PROGRESS_KEY) || 'null');
+    if (saved && typeof saved === 'object' && saved.days && typeof saved.days === 'object') {
+      return { goalMinutes: [15, 30, 45, 60].includes(saved.goalMinutes) ? saved.goalMinutes : 30, days: saved.days };
+    }
+  } catch { /* corrupted storage falls back to a fresh record */ }
+  return { goalMinutes: 30, days: {} };
+}
+
+// Study page: flashcards, MCQs, a focus timer, streak, daily goal and week calendar.
 function StudyPage() {
   const [subject, setSubject] = useState('Data Structures');
   const [cards, setCards] = useState([]);
@@ -21,12 +36,47 @@ function StudyPage() {
   const [preset, setPreset] = useState(25);
   const [seconds, setSeconds] = useState(25 * 60);
   const [running, setRunning] = useState(false);
+  const [study, setStudy] = useState(loadStudyProgress);
+  const reviewedCardsRef = useRef(new Set());
+  useEffect(() => {
+    try { localStorage.setItem(STUDY_PROGRESS_KEY, JSON.stringify(study)); } catch { /* storage full/blocked: progress stays in memory */ }
+  }, [study]);
+  const logStudy = (patch) => setStudy(prev => {
+    const key = studyDayKey();
+    const day = { ...emptyStudyDay(), ...(prev.days[key] || {}) };
+    Object.entries(patch).forEach(([field, amount]) => { day[field] = Math.max(0, (day[field] || 0) + amount); });
+    return { ...prev, days: { ...prev.days, [key]: day } };
+  });
+  const todayKey = studyDayKey();
+  const today = { ...emptyStudyDay(), ...(study.days[todayKey] || {}) };
+  const goalPct = Math.min(100, Math.round((today.minutes / study.goalMinutes) * 100));
+  // Streak: consecutive active days ending today, or yesterday if today is not logged yet.
+  const streak = (() => {
+    const cursor = new Date();
+    if (!(study.days[studyDayKey(cursor)]?.minutes > 0)) cursor.setDate(cursor.getDate() - 1);
+    let count = 0;
+    while (study.days[studyDayKey(cursor)]?.minutes > 0) { count += 1; cursor.setDate(cursor.getDate() - 1); }
+    return count;
+  })();
+  const week = (() => {
+    const monday = new Date(); monday.setHours(0, 0, 0, 0);
+    monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+    return Array.from({ length: 7 }, (_, i) => {
+      const date = new Date(monday); date.setDate(monday.getDate() + i);
+      const key = studyDayKey(date);
+      return { key, label: 'MTWTFSS'[i], dateNum: date.getDate(), minutes: study.days[key]?.minutes || 0, isToday: key === todayKey };
+    });
+  })();
   useEffect(() => {
     if (!running) return;
     const id = setInterval(() => setSeconds(v => Math.max(0, v - 1)), 1000);
     return () => clearInterval(id);
   }, [running]);
-  useEffect(() => { if (seconds === 0) setRunning(false); }, [seconds]);
+  useEffect(() => {
+    if (seconds === 0 && running) { setRunning(false); logStudy({ minutes: preset, sessions: 1 }); }
+    // logStudy is intentionally read fresh when the timer reaches zero.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seconds, running, preset]);
   const mm = String(Math.floor(seconds / 60)).padStart(2, '0');
   const ss = String(seconds % 60).padStart(2, '0');
   const progress = preset ? Math.round(((preset * 60 - seconds) / (preset * 60)) * 100) : 0;
@@ -37,7 +87,7 @@ function StudyPage() {
       const { data } = await aiAPI.chat({ message: `Create study material for "${subject}". Reply ONLY valid JSON: {"flashcards":[{"front":"...","back":"..."}],"mcqs":[{"q":"...","options":["a","b","c","d"],"answer":0}]} with 6 flashcards and 5 MCQs.`, provider: 'groq', model: 'llama-3.1-8b-instant' });
       const text = data.reply || data.response || data.message || data.content || '';
       const json = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
-      setCards(json.flashcards || []); setMcqs(json.mcqs || []); setIdx(0); setFlipped(false); setPicked({});
+      setCards(json.flashcards || []); setMcqs(json.mcqs || []); setIdx(0); setFlipped(false); setPicked({}); reviewedCardsRef.current = new Set();
       if (!json.flashcards?.length) setError('No study material was generated. Please try again.');
     } catch { setError('Study material could not be generated right now. The model may be busy — please try again.'); }
     setLoading(false);
@@ -49,6 +99,45 @@ function StudyPage() {
       <p className="text-xs font-black tracking-[0.25em] text-cyan-300">HARVOX STUDY</p>
       <h1 className="text-3xl sm:text-4xl font-black mt-2">Study smarter, one topic at a time</h1>
       <p className="text-slate-400 mt-2 max-w-2xl">Generate flashcards and MCQs for any subject, then practise with a focused timer.</p>
+
+      <section aria-label="Study streak and daily goal" className="mt-8 rounded-3xl border border-white/10 bg-[#0B1020]/90 p-5 sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-amber-400/30 bg-amber-400/10 text-amber-300"><Flame size={22} /></span>
+            <div>
+              <p className="text-2xl font-black leading-none">{streak} day{streak === 1 ? '' : 's'} streak</p>
+              <p className="mt-1.5 text-sm text-slate-400">{today.minutes} of {study.goalMinutes} min today · {today.flashcards} cards · {today.mcqs} MCQs ({today.correct} correct)</p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Daily goal in minutes">
+            <span className="flex items-center gap-1.5 text-xs font-bold tracking-wider text-slate-400"><Target size={14} /> DAILY GOAL</span>
+            {[15, 30, 45, 60].map(m => (
+              <button key={m} onClick={() => setStudy(prev => ({ ...prev, goalMinutes: m }))} aria-pressed={study.goalMinutes === m}
+                className={`min-h-9 rounded-full border px-3 py-1.5 text-xs font-bold transition ${study.goalMinutes === m ? 'border-cyan-400/60 bg-cyan-400/10 text-cyan-200' : 'border-white/10 bg-white/5 text-slate-400 hover:text-white'}`}>{m} min</button>
+            ))}
+            <button onClick={() => logStudy({ minutes: 10, sessions: 1 })} className="min-h-9 rounded-full border border-violet-400/40 bg-violet-500/10 px-3 py-1.5 text-xs font-bold text-violet-200 transition hover:bg-violet-500/20">Log 10 min</button>
+          </div>
+        </div>
+        <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuenow={goalPct} aria-valuemin={0} aria-valuemax={100} aria-label="Daily goal progress">
+          <div className="h-full rounded-full bg-gradient-to-r from-amber-400 via-violet-500 to-cyan-400 transition-all duration-500" style={{ width: `${goalPct}%` }} />
+        </div>
+        <p className="mt-2 text-xs font-semibold text-slate-400">{goalPct >= 100 ? 'Daily goal complete. Keep the streak alive tomorrow.' : `${goalPct}% of today's goal — ${Math.max(0, study.goalMinutes - today.minutes)} minutes to go.`}</p>
+        <div className="mt-5">
+          <p className="flex items-center gap-1.5 text-xs font-bold tracking-wider text-slate-400"><CalendarDays size={14} /> THIS WEEK</p>
+          <div className="mt-3 grid grid-cols-7 gap-1.5 sm:gap-2">
+            {week.map(day => (
+              <div key={day.key} aria-label={`${day.key}: ${day.minutes} minutes${day.isToday ? ', today' : ''}`}
+                className={`rounded-2xl border px-1 py-2.5 text-center ${day.isToday ? 'border-cyan-400/60 bg-cyan-400/10' : 'border-white/10 bg-white/[0.03]'}`}>
+                <p className="text-[10px] font-black tracking-widest text-slate-500">{day.label}</p>
+                <p className="mt-0.5 text-base font-black leading-none">{day.dateNum}</p>
+                <p className={`mt-1.5 flex items-center justify-center gap-0.5 text-[10px] font-bold ${day.minutes >= study.goalMinutes ? 'text-emerald-300' : day.minutes > 0 ? 'text-cyan-300' : 'text-slate-600'}`}>
+                  {day.minutes >= study.goalMinutes && <Check size={11} />}{day.minutes}m
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
 
       <div className="grid lg:grid-cols-[1fr_320px] gap-4 mt-8">
         <section className="rounded-3xl border border-violet-400/25 bg-[#0B1020]/90 p-5 sm:p-6 shadow-[0_20px_60px_rgba(0,0,0,0.35)]">
@@ -83,7 +172,7 @@ function StudyPage() {
             ))}
           </div>
           <div className="flex gap-2 mt-4">
-            <button onClick={() => setRunning(r => !r)} className="flex-1 px-4 py-2.5 rounded-xl font-bold bg-gradient-to-r from-violet-600 to-cyan-500">{running ? 'Pause' : seconds === 0 ? 'Restart' : 'Start focus'}</button>
+            <button onClick={() => { if (seconds === 0 && !running) setSeconds(preset * 60); setRunning(r => !r); }} className="flex-1 px-4 py-2.5 rounded-xl font-bold bg-gradient-to-r from-violet-600 to-cyan-500">{running ? 'Pause' : seconds === 0 ? 'Restart' : 'Start focus'}</button>
             <button onClick={() => { setSeconds(preset * 60); setRunning(false); }} className="px-4 py-2.5 rounded-xl border border-white/10 bg-white/5 text-slate-300">Reset</button>
           </div>
           {seconds === 0 && <p className="text-sm text-emerald-300 mt-3">Session complete. Take a short break.</p>}
@@ -97,7 +186,7 @@ function StudyPage() {
             <span className="text-sm text-slate-400">{idx + 1} of {cards.length}</span>
           </div>
           <div className="h-1.5 rounded-full bg-white/10 mt-3 overflow-hidden"><div className="h-full bg-gradient-to-r from-violet-500 to-cyan-400 transition-all" style={{ width: `${((idx + 1) / cards.length) * 100}%` }} /></div>
-          <button onClick={() => setFlipped(f => !f)} className="w-full min-h-[220px] rounded-3xl border border-violet-400/30 bg-gradient-to-br from-violet-600/20 via-[#0B1020] to-cyan-500/10 p-8 text-left mt-4 hover:border-cyan-400/50 transition">
+          <button onClick={() => { if (!flipped && !reviewedCardsRef.current.has(idx)) { reviewedCardsRef.current.add(idx); logStudy({ flashcards: 1 }); } setFlipped(f => !f); }} className="w-full min-h-[220px] rounded-3xl border border-violet-400/30 bg-gradient-to-br from-violet-600/20 via-[#0B1020] to-cyan-500/10 p-8 text-left mt-4 hover:border-cyan-400/50 transition">
             <span className="text-xs text-cyan-300 font-black tracking-wider">{flipped ? 'ANSWER' : 'QUESTION'} · Click to flip</span>
             <p className="text-2xl sm:text-3xl font-bold mt-4 leading-snug">{flipped ? cards[idx].back : cards[idx].front}</p>
           </button>
@@ -121,7 +210,7 @@ function StudyPage() {
                 <div className="grid sm:grid-cols-2 gap-2 mt-3">
                   {m.options.map((o, j) => {
                     const state = picked[i] === undefined ? 'hover:border-cyan-400/50' : j === m.answer ? 'border-emerald-400/70 bg-emerald-400/10' : picked[i] === j ? 'border-rose-400/70 bg-rose-400/10' : 'opacity-60';
-                    return <button key={j} onClick={() => setPicked(p => ({ ...p, [i]: j }))} className={`text-left px-4 py-3 rounded-xl border border-white/10 bg-white/5 transition ${state}`}><span className="font-black text-cyan-300 mr-2">{'ABCD'[j]}.</span>{o}</button>;
+                    return <button key={j} onClick={() => { if (picked[i] === undefined) logStudy({ mcqs: 1, correct: j === m.answer ? 1 : 0 }); setPicked(p => ({ ...p, [i]: j })); }} className={`text-left px-4 py-3 rounded-xl border border-white/10 bg-white/5 transition ${state}`}><span className="font-black text-cyan-300 mr-2">{'ABCD'[j]}.</span>{o}</button>;
                   })}
                 </div>
                 {picked[i] !== undefined && <p className={`text-sm mt-3 font-semibold ${picked[i] === m.answer ? 'text-emerald-300' : 'text-rose-300'}`}>{picked[i] === m.answer ? 'Correct.' : `Not quite — the correct answer is ${'ABCD'[m.answer]}.`}</p>}

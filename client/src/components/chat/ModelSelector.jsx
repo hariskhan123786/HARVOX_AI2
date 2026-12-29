@@ -18,11 +18,19 @@ const CATEGORIES = [
   { id: 'local', label: 'Local', icon: Cpu },
 ];
 
-const SPEED_COLORS = {
-  'Very Fast': '#22D3EE',
-  'Fast': '#00ff9d',
-  'Moderate': '#FFD21E',
-  'Slow': '#FF6B6B',
+// Speed badges show only real measured response times recorded on this
+// device (from chat or Compare responses). No measurement yet means '—'.
+const SPEED_KEY = 'harvox_model_speeds_v1';
+const loadStoredSpeeds = () => {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(SPEED_KEY) || '{}');
+    const clean = {};
+    Object.entries(parsed || {}).forEach(([key, value]) => {
+      const ms = typeof value === 'number' ? value : value?.ms;
+      if (Number.isFinite(ms) && ms > 0) clean[key] = Math.round(ms);
+    });
+    return clean;
+  } catch { return {}; }
 };
 
 const PROVIDER_BADGES = {
@@ -35,9 +43,9 @@ const PROVIDER_BADGES = {
   cerebras: { label: '⚡ Cerebras', color: '#FF6B35' },
 };
 
-function ModelCard({ model, isSelected, isFavorite, onSelect, onToggleFavorite }) {
+function ModelCard({ model, isSelected, isFavorite, onSelect, onToggleFavorite, measuredMs }) {
   const providerBadge = PROVIDER_BADGES[model.provider] || { label: model.provider, color: '#888' };
-  const speedColor = SPEED_COLORS[model.speed] || '#888';
+  const hasMeasuredSpeed = Number.isFinite(measuredMs) && measuredMs > 0;
 
   return (
     <motion.button
@@ -80,10 +88,17 @@ function ModelCard({ model, isSelected, isFavorite, onSelect, onToggleFavorite }
           >
             {providerBadge.label}
           </span>
-          {/* Speed */}
-          <span className="text-[9px] font-mono flex items-center gap-0.5" style={{ color: speedColor }}>
+          {/* Measured speed badge: real ms, or — when not measured yet */}
+          <span
+            className={`text-[9px] font-mono font-bold flex items-center gap-0.5 px-1.5 py-0.5 rounded-full border ${
+              hasMeasuredSpeed
+                ? 'text-cyan-300 border-cyan-400/30 bg-cyan-400/10'
+                : 'text-muted/50 border-white/10 bg-white/[0.03]'
+            }`}
+            title={hasMeasuredSpeed ? 'Last measured response time on this device' : 'No measured response yet on this device'}
+          >
             <Zap className="w-2.5 h-2.5" />
-            {model.speed}
+            {hasMeasuredSpeed ? `${Math.round(measuredMs)} ms` : '—'}
           </span>
           {/* Cost */}
           <span className="text-[9px] font-mono text-muted/60">
@@ -117,6 +132,7 @@ export default function ModelSelector({
   selectedModel,
   onSelect,
   anchorRef,
+  measuredSpeeds = {},
 }) {
   const [search, setSearch] = useState('');
   const [activeCategory, setActiveCategory] = useState('all');
@@ -134,12 +150,14 @@ export default function ModelSelector({
       return [];
     }
   });
+  const [storedSpeeds, setStoredSpeeds] = useState(loadStoredSpeeds);
   const searchRef = useRef(null);
   const panelRef = useRef(null);
 
   // Auto-focus search when opened
   useEffect(() => {
     if (isOpen) {
+      setStoredSpeeds(loadStoredSpeeds());
       setTimeout(() => searchRef.current?.focus(), 60);
     }
   }, [isOpen]);
@@ -200,6 +218,9 @@ export default function ModelSelector({
   // Auto-routing special card
   const isAutoSelected = selectedProvider === 'auto';
 
+  const speeds = { ...storedSpeeds, ...(measuredSpeeds || {}) };
+  const measuredMsFor = (m) => speeds[`${m.provider}:${m.id}`] ?? speeds[m.id];
+
   return (
     <AnimatePresence>
       {isOpen && (
@@ -209,7 +230,7 @@ export default function ModelSelector({
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: -8, scale: 0.97 }}
           transition={{ duration: 0.18, ease: 'easeOut' }}
-          className="absolute z-[9999] w-[380px] max-h-[560px] flex flex-col rounded-2xl border border-white/10 shadow-2xl overflow-hidden"
+          className="absolute z-[9999] w-[min(380px,calc(100vw-2rem))] max-h-[560px] flex flex-col rounded-2xl border border-white/10 shadow-2xl overflow-hidden"
           style={{
             background: 'rgba(6, 6, 16, 0.97)',
             backdropFilter: 'blur(24px)',
@@ -324,6 +345,7 @@ export default function ModelSelector({
                       isFavorite={true}
                       onSelect={handleSelect}
                       onToggleFavorite={toggleFavorite}
+                      measuredMs={measuredMsFor(m)}
                     />
                   ))}
                 </div>
@@ -345,6 +367,7 @@ export default function ModelSelector({
                       isFavorite={false}
                       onSelect={handleSelect}
                       onToggleFavorite={toggleFavorite}
+                      measuredMs={measuredMsFor(m)}
                     />
                   ))}
                 </div>
@@ -368,6 +391,7 @@ export default function ModelSelector({
                       isFavorite={favorites.includes(m.id)}
                       onSelect={handleSelect}
                       onToggleFavorite={toggleFavorite}
+                      measuredMs={measuredMsFor(m)}
                     />
                   ))}
                 </div>
@@ -386,7 +410,7 @@ export default function ModelSelector({
           {/* Footer */}
           <div className="px-4 py-2.5 border-t border-white/5 shrink-0">
             <p className="text-[8px] font-mono text-muted/30 text-center">
-              ★ to pin favorites • Models without keys will use system defaults
+              ★ to pin favorites • Speed = last measured response on this device; — means not measured yet
             </p>
           </div>
         </motion.div>

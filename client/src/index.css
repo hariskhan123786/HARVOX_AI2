@@ -946,3 +946,111 @@ html[data-performance-mode='lite'] nav {
   html { scroll-behavior: auto; }
   body { overscroll-behavior-y: none; }
 }
+
+/* v22 — theme polish: dark / light / AMOLED contrast, focus, reduced motion.
+   Theme is selected by a class on <html> (default dark, .light, .amoled).
+   Only surface/text/focus tokens change here; layout and brand glow stay. */
+:root{
+  --hv-bg:#05070D; --hv-surface:#0B1020; --hv-text:#F8FAFC; --hv-muted:#A8B3C7;
+  --hv-border:rgba(255,255,255,.12); --hv-focus:#67E8F9; color-scheme:dark;
+}
+html.light{
+  --hv-bg:#EEF2FF; --hv-surface:#FFFFFF; --hv-text:#0F172A; --hv-muted:#475569;
+  --hv-border:rgba(15,23,42,.14); --hv-focus:#6D28D9; color-scheme:light;
+}
+html.amoled{
+  --hv-bg:#000000; --hv-surface:#000000; --hv-text:#FFFFFF; --hv-muted:#CBD5E1;
+  --hv-border:rgba(255,255,255,.20); --hv-focus:#67E8F9; color-scheme:dark;
+}
+/* Light surfaces: readable form controls and glass without touching the
+   intentionally dark public hero sections. */
+html.light body{color:var(--hv-text)}
+html.light .glass,html.light .glass-hover{
+  background:rgba(255,255,255,.78)!important;border-color:var(--hv-border)!important;
+  box-shadow:0 1px 2px rgba(15,23,42,.08),0 12px 32px rgba(15,23,42,.08);
+}
+html.light aside,html.light header{background:rgba(255,255,255,.86)!important;border-color:var(--hv-border)!important;box-shadow:none}
+html.light input,html.light textarea,html.light select{
+  background-color:rgba(255,255,255,.92)!important;color:var(--hv-text);color-scheme:light;
+}
+html.light input::placeholder,html.light textarea::placeholder{color:#64748B}
+html.light select option{background:#FFFFFF;color:#0F172A}
+html.light input:-webkit-autofill,html.light textarea:-webkit-autofill,html.light select:-webkit-autofill{
+  -webkit-text-fill-color:#0F172A!important;
+  -webkit-box-shadow:0 0 0 1000px #FFFFFF inset!important;box-shadow:0 0 0 1000px #FFFFFF inset!important;
+}
+html.light{--hv-topbar:rgba(255,255,255,.88)}
+/* Light text: headings/body copy hardcoded for dark surfaces */
+html.light main .text-white,html.light aside .text-white,
+html.light .hv-topbar .text-white,html.light .hv-rightpanel .text-white{color:var(--hv-text)!important}
+html.light main .text-gray-200,html.light main .text-gray-300,
+html.light aside .text-gray-300,html.light .hv-rightpanel .text-gray-300{color:#1E293B!important}
+html.light main .text-gray-400,html.light main .text-gray-500,
+html.light aside .text-gray-400,html.light aside .text-gray-500,
+html.light .hv-topbar .text-gray-400,html.light .hv-topbar .text-gray-500,
+html.light .hv-rightpanel .text-gray-400,html.light .hv-rightpanel .text-gray-500{color:#475569!important}
+html.light main .text-gray-600,html.light main .text-gray-700,
+html.light aside .text-gray-600,html.light .hv-topbar .text-gray-600,
+html.light .hv-rightpanel .text-gray-600,html.light .hv-rightpanel .text-gray-700{color:#64748B!important}
+/* Light surfaces: hardcoded near-black panels/cards become white glass */
+html.light main [class*="bg-[#05070D]"],html.light main [class*="bg-[#0B0F1A]"],
+html.light main [class*="bg-[#0B1020]"],html.light main [class*="bg-[#080b12]"],
+html.light main [class*="bg-[#0a0a0a]"],html.light main [class*="bg-[#130f22]"],
+html.light main [class*="bg-[#111827]"],html.light main [class*="bg-[#03060c]"],
+html.light .hv-rightpanel [class*="bg-[#06050f]"]{
+  background-color:rgba(255,255,255,.86)!important;border-color:var(--hv-border)!important;
+}
+html.light main .bg-black\/20,html.light main .bg-black\/30,html.light main .bg-black\/35,
+html.light main .bg-black\/40,html.light main .bg-black\/50,html.light main .bg-black\/60,
+html.light main .bg-black\/80{background-color:rgba(255,255,255,.72)!important}
+html.light main [class*="border-white/"]{border-color:var(--hv-border)!important}
+html.light ::-webkit-scrollbar-track{background:#E2E8F0}
+html.light ::selection{background:rgba(124,58,237,.28);color:#0F172A}
+/* AMOLED: true black surfaces, calmer ambient glow, stronger borders. */
+html.amoled body{background-color:#000;color:var(--hv-text)}
+html.amoled body::before{opacity:.16}
+html.amoled body::after{opacity:.06}
+html.amoled .noise{display:none}
+html.amoled .glass,html.amoled .glass-hover{
+  background:#000!important;border-color:var(--hv-border)!important;box-shadow:none;
+}
+html.amoled aside,html.amoled header{background:#000!important;border-color:var(--hv-border)!important;box-shadow:none}
+html.amoled input,html.amoled textarea,html.amoled select{background-color:#000!important;color:var(--hv-text)}
+html.amoled ::-webkit-scrollbar-track{background:#000}
+/* Keyboard focus must be visible in every theme; mouse/touch stays clean. */
+a:focus-visible,button:focus-visible,[role="switch"]:focus-visible,[tabindex]:focus-visible{
+  outline:2px solid var(--hv-focus);outline-offset:3px;
+}
+input:focus-visible,textarea:focus-visible,select:focus-visible{
+  outline:2px solid var(--hv-focus);outline-offset:1px;
+  box-shadow:0 0 0 4px color-mix(in srgb,var(--hv-focus) 24%,transparent);
+}
+:focus:not(:focus-visible){outline:none}
+/* Smooth, predictable touch behaviour on phones. */
+a,button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+img,video,iframe{max-width:100%}
+/* Higher contrast when the OS asks for it. */
+@media (prefers-contrast: more){
+  :root{--hv-muted:#E2E8F0;--hv-border:rgba(255,255,255,.34)}
+  html.light{--hv-muted:#1E293B;--hv-border:rgba(15,23,42,.4)}
+  a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline-width:3px}
+  .glass,.glass-hover{border-color:var(--hv-border)!important}
+}
+/* Windows forced-colors: let the OS palette own surfaces and focus. */
+@media (forced-colors: active){
+  .glass,.glass-hover,aside,header{border:1px solid CanvasText!important;box-shadow:none!important}
+  a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid Highlight}
+}
+/* Reduced motion: no smooth scrolling, no ambient/entrance animation,
+   no hover lift — content simply appears in place. */
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto!important}
+  *,*::before,*::after{
+    animation-duration:.01ms!important;animation-delay:0s!important;
+    animation-iteration-count:1!important;transition-duration:.01ms!important;
+  }
+  .blur-orb,.blur-orb-slow,.orb,.marquee-track,.ticker-track,.shiny-text,
+  .globe-svg,.globe-ping,.msg-rise,.wave-bar,.blur-fade{animation:none!important}
+  .glass-hover:hover,.magic-card:hover,.app-dock-item:hover,.mega-item:hover{transform:none!important}
+  .reveal,.reveal-up{opacity:1!important;transform:none!important}
+}

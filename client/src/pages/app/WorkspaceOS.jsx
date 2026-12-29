@@ -3,7 +3,8 @@ import { useWorkspaceStore } from '../../store/workspaceStore';
 import FileExplorer from '../../components/workspace/FileExplorer';
 import TerminalPanel from '../../components/terminal/TerminalPanel';
 import Editor from '@monaco-editor/react';
-import { aiAPI, automationAPI } from '../../services/api';
+import { aiAPI, automationAPI, fsAPI } from '../../services/api';
+import { useAuthStore, isProUser } from '../../store/authStore';
 import {
   Maximize2, Minimize2, Play, Save, X, SquareTerminal,
   Bug, ChevronRight, Search, FolderPlus, FilePlus,
@@ -62,7 +63,32 @@ const getFileIcon = (filename = '') => {
 // ============================================================
 // 🔧 SYSTEM INTELLIGENCE PANEL
 // ============================================================
+const formatBytes = (bytes) => {
+  if (bytes == null) return '—';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 ** 2) return `${(bytes / 1024).toFixed(1)} KB`;
+  if (bytes < 1024 ** 3) return `${(bytes / 1024 ** 2).toFixed(1)} MB`;
+  return `${(bytes / 1024 ** 3).toFixed(2)} GB`;
+};
+
 const SystemIntelligencePanel = ({ aiModel = 'Llama 3.3 70B' }) => {
+  const user = useAuthStore((s) => s.user);
+  const loadUser = useAuthStore((s) => s.loadUser);
+  const [storage, setStorage] = useState(null); // { totalBytes, fileCount } | null = unknown
+
+  // Real workspace usage from the file tree; refresh on focus + poll.
+  useEffect(() => {
+    const refresh = () => {
+      loadUser();
+      fsAPI.getTree()
+        .then(({ data }) => setStorage({ totalBytes: data.totalBytes ?? null, fileCount: data.fileCount ?? null }))
+        .catch(() => setStorage(null));
+    };
+    refresh();
+    const t = setInterval(refresh, 60000);
+    window.addEventListener('focus', refresh);
+    return () => { clearInterval(t); window.removeEventListener('focus', refresh); };
+  }, [loadUser]);
   const [metrics, setMetrics] = useState({
     cpu:     34,
     ram:     6.2,
@@ -86,14 +112,10 @@ const SystemIntelligencePanel = ({ aiModel = 'Llama 3.3 70B' }) => {
   }, []);
 
   const ramTotal      = 16;
-  const storageUsed   = 7.2;
-  const storageTotal  = 10;
-  const dailyUsage    = 384;
-  const dailyTotal    = 1000;
-  const storagePercent = Math.round((storageUsed / storageTotal) * 100);
-  const dailyPercent   = Math.round((dailyUsage  / dailyTotal)  * 100);
+  const dailyUsage    = user?.dailyUsage ?? null;
+  const dailyTotal    = isProUser(user) ? 500 : 20;
+  const dailyPercent   = dailyUsage == null ? 0 : Math.min(100, Math.round((dailyUsage / dailyTotal) * 100));
   const ramPercent     = Math.round((metrics.ram  / ramTotal)   * 100);
-  const isCritical     = storagePercent >= 70;
 
   const MetricBar = ({ value, max = 100, colorClass }) => (
     <div className="h-1 bg-white/5 rounded-full overflow-hidden shadow-inner">
@@ -201,30 +223,17 @@ const SystemIntelligencePanel = ({ aiModel = 'Llama 3.3 70B' }) => {
           </div>
 
           <div className="flex justify-between items-center mb-2 font-mono text-[9px]">
-            <span className={`text-[11px] font-black px-1.5 py-0.5 rounded ${
-              isCritical
-                ? 'bg-rose-500/20 text-rose-400 border border-rose-500/20'
-                : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/20'
-            }`}>
-              {isCritical ? 'CRITICAL' : 'HEALTHY'}
+            <span className="text-[11px] font-black px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/20">
+              {storage ? 'MEASURED' : 'UNAVAILABLE'}
             </span>
-            <span className={`text-xs font-black ${isCritical ? 'text-rose-400' : 'text-neon-blue'}`}>
-              {storagePercent}%
+            <span className="text-xs font-black text-neon-blue">
+              {storage ? formatBytes(storage.totalBytes) : '—'}
             </span>
-          </div>
-
-          <div className="h-1.5 bg-white/5 rounded-full overflow-hidden mb-2 shadow-inner">
-            <div
-              className={`h-full rounded-full transition-all duration-700 ${
-                isCritical
-                  ? 'bg-gradient-to-r from-rose-700 to-rose-400'
-                  : 'bg-gradient-to-r from-neon-blue to-neon-purple shadow-[0_0_8px_rgba(0,240,255,0.4)]'
-              }`}
-              style={{ width: `${storagePercent}%` }}
-            />
           </div>
           <p className="text-[11px] font-mono text-gray-500">
-            USED: {storageUsed}G / {storageTotal}G
+            {storage
+              ? `${storage.fileCount ?? '—'} file${storage.fileCount === 1 ? '' : 's'} in workspace`
+              : 'Storage usage unavailable'}
           </p>
         </div>
 
@@ -238,7 +247,7 @@ const SystemIntelligencePanel = ({ aiModel = 'Llama 3.3 70B' }) => {
           </div>
 
           <div className="flex items-end gap-1 mb-0.5 font-mono">
-            <span className="text-xl font-black text-white leading-none">{dailyUsage}</span>
+            <span className="text-xl font-black text-white leading-none">{dailyUsage ?? '—'}</span>
             <span className="text-[9px] text-gray-600 mb-0.5">/ {dailyTotal}</span>
           </div>
           <p className="text-[11px] text-gray-500 tracking-wider font-orbitron mb-2">AI INTERACTIONS</p>

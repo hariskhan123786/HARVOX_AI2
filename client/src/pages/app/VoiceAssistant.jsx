@@ -635,6 +635,12 @@ export default function VoiceAssistant() {
     const val = localStorage.getItem('harvox_voice_continuous');
     return val !== null ? JSON.parse(val) : true;
   });
+  // Conversation mode: one-screen speak → reply → listen loop, reusing the
+  // existing STT (startListening) and TTS (speak) paths via continuousMode.
+  const [conversationMode, setConversationMode] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('harvox_voice_conversation_mode') || 'false') === true; }
+    catch { return false; }
+  });
   const [autoApprove, setAutoApprove] = useState(true);
 
   // ── Mutable refs (avoid stale closures) ───────────────────────────────────
@@ -1162,6 +1168,29 @@ export default function VoiceAssistant() {
   }, [listening, startListening]);
 
 
+  const toggleConversationMode = useCallback(() => {
+    if (conversationMode) {
+      setConversationMode(false);
+      localStorage.setItem('harvox_voice_conversation_mode', 'false');
+      setContinuousMode(false);
+      continuousRef.current = false;
+      localStorage.setItem('harvox_voice_continuous', 'false');
+      if (listening) toggleListening();
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      if (elevenLabsAudioRef.current) { elevenLabsAudioRef.current.pause(); elevenLabsAudioRef.current = null; }
+      setSpeaking(false);
+    } else {
+      setConversationMode(true);
+      localStorage.setItem('harvox_voice_conversation_mode', 'true');
+      setContinuousMode(true);
+      continuousRef.current = true;
+      localStorage.setItem('harvox_voice_continuous', 'true');
+      // If idle, start listening now; if busy, speak()'s afterSpeak hook
+      // restarts listening when the reply finishes (continuousRef is on).
+      if (!listening && !thinking && !speaking && supported) startListening();
+    }
+  }, [conversationMode, listening, thinking, speaking, supported, startListening, toggleListening]);
+
   startListeningRef.current = startListening;
 
   // ── askAI — reads model + speak via refs; wrapped in useCallback ──────────
@@ -1585,6 +1614,29 @@ export default function VoiceAssistant() {
           </div>
         )}
 
+        {/* ── Conversation mode: speak / listen on one screen ── */}
+        <section aria-label="Voice conversation mode" className={`w-full max-w-sm rounded-3xl border p-4 backdrop-blur-md transition-colors ${conversationMode ? 'border-cyan-400/40 bg-cyan-400/[0.06]' : 'border-white/10 bg-white/[0.03]'}`}>
+          <div className="flex items-center justify-between gap-4">
+            <div className="min-w-0">
+              <h2 className="flex items-center gap-2 text-sm font-bold text-white"><MessageSquare size={15} className="shrink-0 text-cyan-300" /> Conversation mode</h2>
+              <p className="mt-1 text-xs leading-relaxed text-gray-400">Speak, hear the reply, and HARVOX listens again automatically — no repeated tapping.</p>
+            </div>
+            <button type="button" role="switch" aria-checked={conversationMode} aria-label="Toggle conversation mode"
+              onClick={toggleConversationMode} disabled={!supported && !conversationMode}
+              className={`relative h-8 w-14 shrink-0 rounded-full border transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${conversationMode ? 'border-cyan-400/60 bg-gradient-to-r from-violet-600 to-cyan-500' : 'border-white/15 bg-white/10'}`}>
+              <span className={`absolute top-1 h-[22px] w-[22px] rounded-full bg-white shadow transition-all ${conversationMode ? 'left-[26px]' : 'left-1'}`} />
+            </button>
+          </div>
+          <p aria-live="polite" className="mt-3 flex items-center gap-2 text-[11px] font-mono font-semibold tracking-wider" style={{ color: statusColor }}>
+            <span className={`h-2 w-2 shrink-0 rounded-full ${conversationMode && (listening || speaking) ? 'animate-pulse' : ''}`} style={{ background: statusColor }} />
+            {!conversationMode ? 'OFF — TAP THE ORB FOR EACH TURN'
+              : listening ? 'YOUR TURN — SPEAK NOW'
+              : thinking ? 'HARVOX IS THINKING…'
+              : speaking ? 'HARVOX IS SPEAKING — TAP THE ORB TO INTERRUPT'
+              : 'ON — READY WHEN YOU ARE'}
+          </p>
+        </section>
+
         {/* ── Orb ── */}
         <div className="relative flex flex-col items-center gap-4">
           <div className="relative">
@@ -1812,7 +1864,7 @@ export default function VoiceAssistant() {
                         <p className="font-orbitron text-[10px] font-bold text-white tracking-wider">CONTINUOUS MODE</p>
                         <p className="text-[11px] text-gray-500">Auto-restarts voice detection after speaking</p>
                       </div>
-                      <Toggle value={continuousMode} onChange={(v) => { setContinuousMode(v); localStorage.setItem('harvox_voice_continuous', JSON.stringify(v)); }} color="bg-neon-pink" />
+                      <Toggle value={continuousMode} onChange={(v) => { setContinuousMode(v); localStorage.setItem('harvox_voice_continuous', JSON.stringify(v)); if (!v) { setConversationMode(false); localStorage.setItem('harvox_voice_conversation_mode', 'false'); } }} color="bg-neon-pink" />
                     </div>
                     <div className="flex items-center justify-between">
                       <div>

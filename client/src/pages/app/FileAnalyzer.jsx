@@ -11,11 +11,19 @@ export default function FileAnalyzer() {
   const [question, setQuestion] = useState('');
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
+  const [documentText, setDocumentText] = useState('');
+  const [documentName, setDocumentName] = useState('');
+  const [chatMessages, setChatMessages] = useState([]);
+  const [chatInput, setChatInput] = useState('');
+  const [chatLoading, setChatLoading] = useState(false);
   const fileInputRef = useRef(null);
 
   const handleFileChange = (e) => {
     if (e.target.files && e.target.files[0]) {
       setFile(e.target.files[0]);
+      setDocumentText('');
+      setDocumentName('');
+      setChatMessages([]);
     }
   };
 
@@ -34,10 +42,39 @@ export default function FileAnalyzer() {
     try {
       const { data } = await aiAPI.analyzeFile(formData);
       setResult(data.analysis);
+      // Keep the extracted text so follow-up questions chat with this document.
+      setDocumentText(data.file?.extractedText || '');
+      setDocumentName(data.file?.fileName || file.name);
+      setChatMessages([]);
     } catch (err) {
       setResult(err.response?.data?.message || 'Error analyzing file');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleDocumentChat = async () => {
+    const q = chatInput.trim();
+    if (!q || !documentText || chatLoading) return;
+    setChatInput('');
+    setChatLoading(true);
+    setChatMessages((m) => [...m, { role: 'user', content: q }]);
+    try {
+      const { data } = await aiAPI.documentChat({
+        question: q,
+        documentText,
+        history: chatMessages.slice(-6).map(({ role, content }) => ({ role, content })),
+      });
+      setChatMessages((m) => [...m, { role: 'assistant', content: data.reply, ms: data.ms }]);
+    } catch (err) {
+      const timedOut = err.code === 'ECONNABORTED' || err.response?.status === 504;
+      setChatMessages((m) => [...m, {
+        role: 'assistant',
+        content: err.response?.data?.message
+          || (timedOut ? 'The answer took too long. Please try again.' : 'Document chat is not available right now. Please try again shortly.'),
+      }]);
+    } finally {
+      setChatLoading(false);
     }
   };
 
@@ -142,6 +179,57 @@ export default function FileAnalyzer() {
               )}
             </div>
           </div>
+        </div>
+      </GlassCard>
+
+      {/* Document chat: ask follow-up questions about the analyzed document */}
+      <GlassCard className="p-6">
+        <h2 className="text-lg font-medium mb-1 text-neon-purple">Chat with this document</h2>
+        <p className="text-xs text-muted mb-4">
+          {documentText
+            ? `Answers come from the extracted text of ${documentName || 'your document'}.`
+            : 'Analyze a document above first, then ask questions about it here.'}
+        </p>
+        <div className="space-y-3 max-h-80 overflow-y-auto custom-scrollbar mb-4">
+          {chatMessages.length === 0 && (
+            <p className="text-sm text-muted opacity-70">Example: "What are the main points of this document?"</p>
+          )}
+          {chatMessages.map((m, i) => (
+            <div
+              key={i}
+              className={`rounded-xl p-4 text-sm ${m.role === 'user' ? 'bg-neon-purple/15 border border-neon-purple/30 ml-8' : 'bg-primary/40 border border-white/10 mr-8'}`}
+            >
+              {m.role === 'assistant' ? (
+                <div className="prose prose-invert max-w-none text-sm">
+                  <ReactMarkdown>{m.content}</ReactMarkdown>
+                </div>
+              ) : (
+                <p className="whitespace-pre-wrap">{m.content}</p>
+              )}
+              {m.role === 'assistant' && typeof m.ms === 'number' && (
+                <span className="mt-2 block text-[11px] font-mono text-muted">Answered in {(m.ms / 1000).toFixed(1)}s</span>
+              )}
+            </div>
+          ))}
+          {chatLoading && <p className="text-sm text-muted">Reading your document…</p>}
+        </div>
+        <div className="flex gap-2">
+          <input
+            type="text"
+            value={chatInput}
+            onChange={(e) => setChatInput(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && handleDocumentChat()}
+            className="input-neon flex-1"
+            placeholder={documentText ? 'Ask a question about this document…' : 'Analyze a document first'}
+            disabled={!documentText || chatLoading}
+          />
+          <NeonButton
+            variant="primary"
+            onClick={handleDocumentChat}
+            disabled={!documentText || !chatInput.trim() || chatLoading}
+          >
+            <Send className="w-4 h-4 mr-2" /> Ask
+          </NeonButton>
         </div>
       </GlassCard>
     </div>

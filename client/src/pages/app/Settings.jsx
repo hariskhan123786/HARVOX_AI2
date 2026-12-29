@@ -166,7 +166,7 @@ export default function Settings() {
   const dismissToast = () => setToast(null);
 
   /* ── Settings toggles ──────────────────────────────────── */
-  const [theme, setTheme] = useState('cyberpunk');
+  const [theme, setTheme] = useState(() => (themeStore.mode === 'light' ? 'light' : 'cyberpunk'));
   const [accent, setAccent] = useState('purple');
   const [provider, setProvider] = useState(AI_PROVIDERS.GROQ);
   const [model, setModel] = useState('llama-3.3-70b-versatile');
@@ -248,7 +248,7 @@ export default function Settings() {
             setAccent(s.appearance.accentColor);
             if (s.appearance.graphicsMode) setGraphicsMode(s.appearance.graphicsMode);
             themeStore.setAccentColor(s.appearance.accentColor || 'purple');
-            themeStore.setMode(s.appearance.theme === 'hologram' ? 'system' : 'dark');
+            themeStore.setMode(s.appearance.theme === 'light' ? 'light' : s.appearance.theme === 'hologram' ? 'system' : 'dark');
           }
           if (s.ai) {
             setProvider(s.ai.provider || AI_PROVIDERS.GROQ);
@@ -623,19 +623,19 @@ export default function Settings() {
                           </div>
                         </div>
                         <div className="space-y-2 pt-2">
-                          <label className="text-xs font-semibold font-orbitron tracking-wider text-muted">CYBERPUNK THEMES</label>
-                          <div className="grid grid-cols-2 gap-4">
+                          <label className="text-xs font-semibold font-orbitron tracking-wider text-muted">THEMES</label>
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                             {[
                               { key: 'cyberpunk', label: 'Cyberpunk Neon', desc: 'Pitch dark overlay, vivid neon glow', border: 'border-neon-purple/40 bg-neon-purple/5' },
                               { key: 'hologram', label: 'Hologram Blue', desc: 'Soft blue-tinted HUD operating system', border: 'border-neon-blue/40 bg-neon-blue/5' },
+                              { key: 'light', label: 'Light', desc: 'Bright surfaces, dark readable text', border: 'border-amber-400/40 bg-amber-400/5' },
                             ].map((t) => (
                               <div
                                 key={t.key}
                                 onClick={() => { 
-                                  setTheme(t.key); 
-                                  themeStore.setMode(t.key === 'hologram' ? 'system' : 'dark');
-                                  saveSetting('appearance', { theme: t.key }); 
-                                  document.body.className = t.key;
+                                  setTheme(t.key);
+                                  themeStore.setMode(t.key === 'light' ? 'light' : t.key === 'hologram' ? 'system' : 'dark');
+                                  saveSetting('appearance', { theme: t.key });
                                 }}
                                 className={`p-4 rounded-xl border cursor-pointer flex items-center justify-between transition-all ${theme === t.key ? t.border : 'border-white/5 bg-secondary/10'}`}
                               >

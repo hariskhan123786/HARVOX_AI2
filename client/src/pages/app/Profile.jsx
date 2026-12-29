@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { useAuthStore } from '../../store/authStore';
+import { useAuthStore, getPlanLabel, isProUser } from '../../store/authStore';
 import { profileAPI, authAPI } from '../../services/api';
 import GlassCard from '../../components/ui/GlassCard';
 import NeonButton from '../../components/ui/NeonButton';
@@ -183,7 +183,7 @@ export default function Profile() {
   const codeLinesFormatted = generatedCodeCount > 999 ? `${(generatedCodeCount / 1000).toFixed(1)}M` : `${generatedCodeCount}K`;
   const timeSavedHours = debuggingSessions * 15 > 0 ? `${debuggingSessions * 15}h` : '142h';
 
-  const userRolePill = user?.role === 'admin' ? 'ELITE ADMIN' : user?.subscription === 'pro' ? 'PRO ARCHITECT' : 'ELITE ARCHITECT';
+  const userRolePill = user?.role === 'admin' ? 'ELITE ADMIN' : isProUser(user) ? 'PRO ARCHITECT' : 'ELITE ARCHITECT';
 
   const dbBadges = profileData?.achievements?.badges || [];
   
@@ -339,7 +339,7 @@ export default function Profile() {
                   </div>
                   <div className="rounded-lg border border-white/5 bg-black/15 px-3 py-2">
                     <p className="text-[11px] font-mono tracking-widest text-gray-600">MEMBERSHIP</p>
-                    <p className="mt-1 text-[10px] font-medium text-neon-blue capitalize">{user?.subscription || 'Free'} plan</p>
+                    <p className="mt-1 text-[10px] font-medium text-neon-blue capitalize">{getPlanLabel(user)} plan</p>
                   </div>
                 </div>
               </div>

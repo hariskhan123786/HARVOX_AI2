@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import { ArrowRight, Github, Linkedin, Menu, X } from 'lucide-react';
 
 // Header/footer (design v9: inlined into existing page files, no new file)
-const links = [['/#product', 'Product'], ['/#solutions', 'Solutions'], ['/pricing', 'Pricing'], ['/about', 'Docs'], ['/#changelog', 'Changelog'], ['/about', 'Company']];
+const links = [['/#product', 'Product'], ['/#solutions', 'Solutions'], ['/pricing', 'Pricing'], ['/about', 'Docs'], ['/about#changelog', 'Changelog'], ['/about', 'Company']];
 
 function Logo() {
   return (
@@ -30,7 +30,7 @@ function PublicHeader() {
         <Logo />
         <div className="hidden items-center gap-9 lg:flex">
           {links.map(([to, label]) => (
-            <Link key={to} to={to} className="text-sm text-slate-400 transition-colors hover:text-slate-50">{label}</Link>
+            <Link key={label} to={to} className="text-sm text-slate-400 transition-colors hover:text-slate-50">{label}</Link>
           ))}
           
           <Link to="/login" className="text-sm text-slate-400 transition-colors hover:text-slate-50">Sign in</Link>
@@ -97,6 +97,28 @@ function PublicFooter() {
 }
 
 
+const changelog = [
+  {
+    version: 'HARVOX v22',
+    title: 'Study streaks, voice conversation and live code preview',
+    items: [
+      'Study page now tracks a daily goal, a day streak and a Monday-to-Sunday progress calendar on your device — focus sessions, reviewed flashcards and answered MCQs all count.',
+      'Voice Assistant gains a one-screen conversation mode: speak, hear the reply, and HARVOX listens again automatically, with a clear turn indicator and tap-to-interrupt.',
+      'Code Generator combines separate HTML, CSS and JavaScript blocks into one live preview that updates as you edit, runs sandboxed away from your account, and can switch between desktop and mobile widths.',
+      'Dark, light and AMOLED themes get stronger contrast, clearer keyboard focus, and calmer motion when your device asks for reduced motion.',
+    ],
+  },
+  {
+    version: 'Earlier',
+    title: 'A calmer, faster workspace',
+    items: [
+      'Premium dark surfaces with restrained glow across chat, dashboard, settings and admin.',
+      'Lite performance mode for phones: the same look with cheaper paint and no backdrop-blur jank while scrolling.',
+      'Study tools, notes, shared chats and daily plans brought together inside the workspace.',
+    ],
+  },
+];
+
 const facts = [
   ['Models', 'Gemini, Groq, Cerebras, OpenRouter — with automatic failover'],
   ['Voice', 'ElevenLabs voice assistant, switchable mid-conversation'],
@@ -130,6 +152,33 @@ export default function About() {
             </div>
           ))}
         </motion.div>
+
+        <motion.section id="changelog" aria-labelledby="changelog-heading" initial={{ opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.15 }} transition={{ duration: 0.55 }} className="mt-20 max-w-4xl scroll-mt-28">
+          <p className="font-mono text-xs uppercase tracking-[0.2em] text-slate-500">Changelog</p>
+          <h2 id="changelog-heading" className="mt-4 font-hero text-3xl font-semibold tracking-tight sm:text-4xl">What is new in HARVOX</h2>
+          <p className="mt-4 leading-relaxed text-slate-400">
+            HARVOX is an AI workspace that brings Gemini, Groq, Cerebras and OpenRouter together with voice conversation, study tools, notes, files, a terminal and a live HTML, CSS and JavaScript code preview — so one tab replaces twelve.
+          </p>
+          <div className="mt-10 space-y-10">
+            {changelog.map((entry) => (
+              <article key={entry.version} className="grid gap-3 border-t border-white/[0.07] pt-8 sm:grid-cols-[180px_1fr] sm:gap-8">
+                <span className="font-mono text-xs uppercase tracking-[0.18em] text-cyan-300">{entry.version}</span>
+                <div>
+                  <h3 className="text-xl font-semibold text-slate-50">{entry.title}</h3>
+                  <ul className="mt-4 space-y-3 leading-relaxed text-slate-400">
+                    {entry.items.map((item) => (
+                      <li key={item} className="flex gap-3"><span aria-hidden className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-gradient-to-r from-[#7C3AED] to-[#22D3EE]" /><span>{item}</span></li>
+                    ))}
+                  </ul>
+                </div>
+              </article>
+            ))}
+          </div>
+          <p className="mt-10 text-sm text-slate-500">
+            New here? <Link to="/register" className="font-semibold text-cyan-300 underline decoration-cyan-300/40 underline-offset-4 hover:text-cyan-200">Create a free HARVOX account</Link>
+            {' '}or compare plans on the <Link to="/pricing" className="font-semibold text-cyan-300 underline decoration-cyan-300/40 underline-offset-4 hover:text-cyan-200">pricing page</Link>.
+          </p>
+        </motion.section>
 
         <motion.div initial={{ opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.3 }} transition={{ duration: 0.55 }}
           className="mt-16 flex flex-wrap items-center justify-between gap-8 border-t border-white/[0.07] pt-12">

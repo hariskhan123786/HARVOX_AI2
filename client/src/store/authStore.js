@@ -18,8 +18,17 @@ const buildUserFromSession = (sbUser, extra = {}) => ({
   role: extra.role || 'free',
   subscription: extra.subscription || 'free',
   usage: { chats: 0, codeGen: 0, files: 0, projects: 0 },
+  dailyUsage: extra.dailyUsage ?? null,
   createdAt: sbUser.created_at,
 });
+
+// Single source of truth for the plan shown anywhere in the UI.
+// Admins run on the PRO tier (same rule as the server subscription
+// middleware); everyone else shows their actual subscription value.
+export const getPlanTier = (user) =>
+  user?.subscription === 'pro' || user?.role === 'admin' ? 'pro' : (user?.subscription || 'free');
+export const isProUser = (user) => getPlanTier(user) === 'pro';
+export const getPlanLabel = (user) => (isProUser(user) ? 'PRO' : 'Free');
 
 export const useAuthStore = create((set) => ({
   token: localStorage.getItem('harvox_token') || null,

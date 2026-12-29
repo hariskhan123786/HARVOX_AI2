@@ -5,7 +5,8 @@ import {
   MessageSquare, Code2, Mic, ArrowRight, TrendingUp,
   Shield, Wifi, ChevronRight,
 } from 'lucide-react';
-import { useAuthStore } from '../../store/authStore';
+import { useAuthStore, isProUser, getPlanLabel } from '../../store/authStore';
+import { fsAPI } from '../../services/api';
 import { motion, AnimatePresence } from 'framer-motion';
 
 // ─── Mini HUD Card ────────────────────────────────────────────────────────────
@@ -105,11 +106,35 @@ const KbdRow = ({ label, keys }) => (
 );
 
 // ─── Main component ───────────────────────────────────────────────────────────
+const formatBytes = (bytes) => {
+  if (bytes == null) return '—';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 ** 2) return `${(bytes / 1024).toFixed(1)} KB`;
+  if (bytes < 1024 ** 3) return `${(bytes / 1024 ** 2).toFixed(1)} MB`;
+  return `${(bytes / 1024 ** 3).toFixed(2)} GB`;
+};
+
 export default function RightPanel() {
-  const { user } = useAuthStore();
+  const { user, loadUser } = useAuthStore();
   const navigate = useNavigate();
 
   const [ping, setPing] = useState(null);
+  const [storage, setStorage] = useState(null); // { totalBytes, fileCount } | null = unknown
+
+  // Keep daily usage + workspace storage current: refetch on focus and
+  // poll once a minute while the panel is mounted.
+  useEffect(() => {
+    const refresh = () => {
+      loadUser();
+      fsAPI.getTree()
+        .then(({ data }) => setStorage({ totalBytes: data.totalBytes ?? null, fileCount: data.fileCount ?? null }))
+        .catch(() => setStorage(null));
+    };
+    refresh();
+    const t = setInterval(refresh, 60000);
+    window.addEventListener('focus', refresh);
+    return () => { clearInterval(t); window.removeEventListener('focus', refresh); };
+  }, [loadUser]);
 
   useEffect(() => {
     // Simulate ping calculation
@@ -119,16 +144,16 @@ export default function RightPanel() {
 
   if (!user) return null;
 
-  const isPro       = user?.subscription === 'pro' || user?.role === 'admin';
-  const dailyUsage  = user.dailyUsage || 0;
+  const isPro       = isProUser(user);
+  const dailyUsage  = user.dailyUsage ?? null;
   const dailyLimit  = isPro ? 500 : 20;
-  const usagePct    = Math.min(100, Math.round((dailyUsage / dailyLimit) * 100));
+  const usagePct    = dailyUsage == null ? 0 : Math.min(100, Math.round((dailyUsage / dailyLimit) * 100));
   const usageColor  = usagePct > 80 ? '#f87171' : usagePct > 50 ? '#FFBD2E' : '#34d399';
 
   return (
     <div
-      className="hidden xl:flex flex-col w-72 border-l border-white/6 overflow-y-auto"
-      style={{ scrollbarWidth: 'none', background: 'rgba(4,3,16,0.6)', backdropFilter: 'blur(20px)' }}
+      className="hv-rightpanel hidden xl:flex flex-col w-72 border-l border-white/6 overflow-y-auto"
+      style={{ scrollbarWidth: 'none', background: 'var(--hv-topbar, rgba(4,3,16,0.6))', backdropFilter: 'blur(20px)' }}
     >
       {/* Top shimmer */}
       <div className="absolute top-0 right-0 w-72 h-px bg-gradient-to-l from-neon-purple/20 to-transparent" />
@@ -199,14 +224,14 @@ export default function RightPanel() {
                 </div>
               </div>
               <div className="text-right">
-                <p className="text-lg font-black font-orbitron" style={{ color: usageColor }}>{dailyUsage}</p>
+                <p className="text-lg font-black font-orbitron" style={{ color: usageColor }}>{dailyUsage ?? '—'}</p>
                 <p className="text-[11px] font-mono text-gray-600">/ {dailyLimit}</p>
               </div>
             </div>
             <ProgressBar pct={usagePct} color={usageColor} />
             <div className="flex items-center justify-between text-[11px] font-mono">
-              <span className="text-gray-600">{usagePct}% consumed</span>
-              <span style={{ color: usageColor }}>{dailyLimit - dailyUsage} remaining</span>
+              <span className="text-gray-600">{dailyUsage == null ? 'Usage unavailable' : `${usagePct}% consumed`}</span>
+              <span style={{ color: usageColor }}>{dailyUsage == null ? '—' : `${Math.max(0, dailyLimit - dailyUsage)} remaining`}</span>
             </div>
           </div>
         </HudCard>
@@ -223,10 +248,9 @@ export default function RightPanel() {
                 <p className="text-[10px] font-bold text-white">Workspace files</p>
               </div>
             </div>
-            <ProgressBar pct={45} color="#7C3AED" />
             <div className="flex items-center justify-between text-[11px] font-mono">
-              <span className="text-gray-600">450 MB used</span>
-              <span className="text-neon-purple">1 GB total</span>
+              <span className="text-gray-600">{storage ? `${formatBytes(storage.totalBytes)} used` : '— used'}</span>
+              <span className="text-neon-purple">{storage?.fileCount != null ? `${storage.fileCount} file${storage.fileCount === 1 ? '' : 's'}` : '—'}</span>
             </div>
           </div>
         </HudCard>
@@ -237,8 +261,8 @@ export default function RightPanel() {
             <p className="text-[11px] font-orbitron font-black tracking-widest text-gray-600 uppercase mb-3">Active Modules</p>
             <MetricRow icon={Cpu}        label="Primary Model"   value="Llama 3.3 70B" color="#22D3EE"  sub="GROQ" />
             <MetricRow icon={Bot}        label="Fallback Model"  value="Gemini 2.0"    color="#A78BFA"  sub="FAST" />
-            <MetricRow icon={Shield}     label="Plan Tier"       value={isPro ? 'PRO' : 'Free'}  color={isPro ? '#FFBD2E' : '#6b7280'} />
-            <MetricRow icon={TrendingUp} label="Total Sessions"  value={`${user.dailyUsage || 0} today`}  color="#34d399" />
+            <MetricRow icon={Shield}     label="Plan Tier"       value={getPlanLabel(user)}  color={isPro ? '#FFBD2E' : '#6b7280'} />
+            <MetricRow icon={TrendingUp} label="Total Sessions"  value={dailyUsage == null ? '—' : `${dailyUsage} today`}  color="#34d399" />
           </div>
         </HudCard>
 

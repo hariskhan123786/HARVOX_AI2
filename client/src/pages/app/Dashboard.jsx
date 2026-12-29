@@ -90,11 +90,37 @@ const QUICK_COMMANDS = [
   { label: 'AI Chat', icon: Bot, path: '/app/chat', prompt: '', neon: '#A78BFA', glow: 'rgba(255,0,200,0.3)' },
 ];
 
+// ─── First-visit onboarding tour ────────────────────────────────────────────
+const ONBOARDING_KEY = 'harvox_onboarding_v1';
+const TOUR_STEPS = [
+  {
+    icon: Sparkles,
+    title: 'Welcome to HARVOX',
+    text: 'This dashboard keeps your tasks, study progress, projects and recent chats in one place. This short tour shows the essentials.',
+  },
+  {
+    icon: Bot,
+    title: 'Start a chat',
+    text: 'Open AI Chat and ask anything. Use the Prompt library (Study, Code, Business and Writing) to fill the message box with one click.',
+  },
+  {
+    icon: FolderKanban,
+    title: 'Organize your chats',
+    text: 'In Chat History you can create folders, add tags and set display names. Organization is saved in your browser and never changes your saved chats.',
+  },
+  {
+    icon: Zap,
+    title: 'Compare models honestly',
+    text: 'Comparison stays off by default. When you choose Compare models, two answers appear side by side, and model speed badges show only real measured response times.',
+  },
+];
+
 // ────────────────────────────────────────────────────────────────────────────
 // MAIN DASHBOARD
 // ────────────────────────────────────────────────────────────────────────────
 export default function Dashboard() {
   const user = useAuthStore((s) => s.user);
+  const loadUser = useAuthStore((s) => s.loadUser);
   const navigate = useNavigate();
   const firstName = user?.name?.split(' ')[0] || 'Developer';
 
@@ -105,6 +131,17 @@ export default function Dashboard() {
   const [actLog, setActLog] = useState([]);
   const [loading, setLoading] = useState(true);
   const [recentChats, setRecentChats] = useState([]);
+
+  // Onboarding tour: shown on first visit until skipped or completed.
+  const [showTour, setShowTour] = useState(() => {
+    try { return !localStorage.getItem(ONBOARDING_KEY); } catch { return false; }
+  });
+  const [tourStep, setTourStep] = useState(0);
+  const finishTour = (status) => {
+    try { localStorage.setItem(ONBOARDING_KEY, status); } catch {}
+    setShowTour(false);
+    setTourStep(0);
+  };
 
   // Task form
   const [newTitle, setNewTitle] = useState('');
@@ -118,27 +155,44 @@ export default function Dashboard() {
   const [studyHours, setStudyHours] = useState('');
   const [logStudy, setLogStudy] = useState(false);
 
-  // Fetch dashboard data from server
-  const fetchAll = async () => {
+  // Fetch dashboard data from server. Silent refreshes (poll/focus) update
+  // recent chats, activity and daily usage in place without a spinner, and
+  // each source updates independently so one failure keeps the other fresh.
+  const fetchAll = async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
-      setLoading(true);
-      const [dashRes, chatRes] = await Promise.all([
+      const [dashRes, chatRes] = await Promise.allSettled([
         automationAPI.getDashboard(),
         chatAPI.list(),
       ]);
-      setTasks(dashRes.data.tasks || []);
-      setStudy(dashRes.data.studyTrack || []);
-      setProjects(dashRes.data.projects || []);
-      setActLog(dashRes.data.activities || []);
-      setRecentChats(chatRes.data.chats?.slice(0, 5) || []);
-    } catch {
-      /* silently ignore — could be first run */
+      if (dashRes.status === 'fulfilled') {
+        setTasks(dashRes.value.data.tasks || []);
+        setStudy(dashRes.value.data.studyTrack || []);
+        setProjects(dashRes.value.data.projects || []);
+        setActLog(dashRes.value.data.activities || []);
+      }
+      if (chatRes.status === 'fulfilled') {
+        setRecentChats(chatRes.value.data.chats?.slice(0, 5) || []);
+      }
+      if (silent) loadUser(); // refresh daily usage shown in the side panel
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
-  useEffect(() => { fetchAll(); }, []);
+  useEffect(() => {
+    fetchAll();
+    const refresh = () => { if (!document.hidden) fetchAll(true); };
+    const t = setInterval(refresh, 60000);
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      clearInterval(t);
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Task operations
   const handleAddTask = async () => {
@@ -254,9 +308,84 @@ export default function Dashboard() {
         </div>
       </div>
 
+
+      {/* ── ONBOARDING TOUR (first visit) ── */}
+      {showTour && (
+        <div className="relative z-10">
+          <GlowCard>
+            <div className="p-5 sm:p-6">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-violet-500/15 border border-violet-400/25 flex items-center justify-center shrink-0">
+                    {(() => { const StepIcon = TOUR_STEPS[tourStep].icon; return <StepIcon size={17} className="text-violet-300" />; })()}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-semibold tracking-wide text-gray-500">
+                      Getting started · Step {tourStep + 1} of {TOUR_STEPS.length}
+                    </p>
+                    <h2 className="text-base sm:text-lg font-semibold text-white leading-snug">{TOUR_STEPS[tourStep].title}</h2>
+                  </div>
+                </div>
+                <button
+                  onClick={() => finishTour('skipped')}
+                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-gray-400 hover:text-white bg-white/5 border border-white/10 shrink-0"
+                >
+                  <X size={12} /> Skip tour
+                </button>
+              </div>
+
+              <p className="text-sm text-gray-400 leading-relaxed mt-3 max-w-2xl">{TOUR_STEPS[tourStep].text}</p>
+
+              <div className="flex flex-wrap items-center gap-3 mt-5">
+                <div className="flex items-center gap-1.5" aria-hidden="true">
+                  {TOUR_STEPS.map((_, i) => (
+                    <span key={i} className={`h-1.5 rounded-full transition-all ${i === tourStep ? 'w-6 bg-violet-400' : 'w-1.5 bg-white/15'}`} />
+                  ))}
+                </div>
+                <div className="flex items-center gap-2 ml-auto">
+                  {tourStep > 0 && (
+                    <button
+                      onClick={() => setTourStep((v) => Math.max(0, v - 1))}
+                      className="px-3.5 py-2 rounded-xl text-xs font-semibold text-gray-300 bg-white/5 border border-white/10 hover:bg-white/10"
+                    >
+                      Back
+                    </button>
+                  )}
+                  {tourStep < TOUR_STEPS.length - 1 ? (
+                    <button
+                      onClick={() => setTourStep((v) => Math.min(TOUR_STEPS.length - 1, v + 1))}
+                      className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-violet-600 to-cyan-500 hover:opacity-90"
+                    >
+                      Next <ArrowRight size={12} />
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() => finishTour('done')}
+                      className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-violet-600 to-cyan-500 hover:opacity-90"
+                    >
+                      <Check size={12} /> Done
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          </GlowCard>
+        </div>
+      )}
+
       {/* ── QUICK COMMANDS ROW ── */}
       <div className="relative z-10">
-        <h2 className="text-sm font-semibold text-white mb-3">Quick actions</h2>
+        <div className="flex items-center justify-between gap-3 mb-3">
+          <h2 className="text-sm font-semibold text-white">Quick actions</h2>
+          {!showTour && (
+            <button
+              onClick={() => { setTourStep(0); setShowTour(true); }}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-gray-400 hover:text-white bg-white/5 border border-white/10 shrink-0"
+            >
+              <Sparkles size={11} /> Replay tour
+            </button>
+          )}
+        </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
           {QUICK_COMMANDS.map(({ label, icon: Icon, path, prompt, neon, glow }) => (
             <motion.button

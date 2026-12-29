@@ -14,6 +14,7 @@ const sendUser = (user, profile) => ({
   socialLinks: profile?.social_links || { github: '', twitter: '', linkedin: '', website: '' },
   role: user.role,
   subscription: user.subscription,
+  dailyUsage: user.daily_usage ?? user.dailyUsage ?? 0,
   usage: {
     chats: user.usage_chats || 0,
     codeGen: user.usage_code_gen || 0,

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Download, Code2, Zap, Settings, ChevronDown, AlertTriangle, Eye, Sparkles, RefreshCw } from 'lucide-react';
+import { Download, Code2, Zap, Settings, ChevronDown, AlertTriangle, Eye, Sparkles, RefreshCw, Monitor, Smartphone, ShieldCheck } from 'lucide-react';
 import { saveAs } from 'file-saver';
 import Editor from '@monaco-editor/react';
 import { aiAPI } from '../../services/api';
@@ -49,6 +49,8 @@ export default function CodeGenerator() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [activeTab, setActiveTab] = useState('code');
+  const [previewViewport, setPreviewViewport] = useState('desktop');
+  const [previewKey, setPreviewKey] = useState(0);
 
   const extractCode = (markdown) => {
     const match = markdown.match(/```[a-zA-Z0-9_\-+]*\s*\n([\s\S]*?)```/);
@@ -58,15 +60,68 @@ export default function CodeGenerator() {
     return markdown.replace(/```[a-zA-Z0-9_\-+]*\s*\n?/g, '').replace(/```/g, '').trim();
   };
 
+  // Split a reply into its fenced blocks so separate HTML/CSS/JS blocks can
+  // be combined into one live preview document.
+  const extractBlocks = (markdown) => {
+    const blocks = [];
+    const pattern = /```([a-zA-Z0-9_+\-]*)\s*\n([\s\S]*?)(?:```|$)/g;
+    let match;
+    while ((match = pattern.exec(markdown)) !== null) {
+      const lang = (match[1] || '').toLowerCase();
+      const kind = lang === 'html' ? 'html' : lang === 'css' ? 'css'
+        : ['js', 'javascript'].includes(lang) ? 'js' : lang;
+      if (match[2].trim()) blocks.push({ kind, code: match[2].trim() });
+    }
+    return blocks;
+  };
+
+  const escapeClosing = (code, tag) => code.replace(new RegExp(`</${tag}`, 'gi'), `<\\/${tag}`);
+  // Surface runtime errors inside the sandboxed frame instead of failing silently.
+  const errorReporter = `<script>window.addEventListener('error',function(e){var d=document.createElement('div');d.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;background:#7f1d1d;color:#fecaca;padding:10px 12px;border-radius:10px;font:12px/1.5 monospace;white-space:pre-wrap';d.textContent='Preview error: '+(e.message||'Script error');document.body&&document.body.appendChild(d);});<\/script>`;
+  const withErrorReporter = (doc) => {
+    if (/<head[^>]*>/i.test(doc)) return doc.replace(/<head[^>]*>/i, (m) => `${m}${errorReporter}`);
+    if (/<body[^>]*>/i.test(doc)) return doc.replace(/<body[^>]*>/i, (m) => `${m}${errorReporter}`);
+    return `${errorReporter}${doc}`;
+  };
+
+  const buildPreviewDocument = (blocks) => {
+    const html = blocks.find(b => b.kind === 'html')?.code || '';
+    const css = blocks.filter(b => b.kind === 'css').map(b => b.code).join('\n');
+    const js = blocks.filter(b => b.kind === 'js').map(b => b.code).join('\n');
+    if (!html && !css && !js) return '';
+    const styleTag = css ? `<style>${escapeClosing(css, 'style')}</style>` : '';
+    const scriptTag = js ? `<script>${escapeClosing(js, 'script')}<\/script>` : '';
+    if (html) {
+      let doc = html;
+      if (styleTag) doc = /<\/head>/i.test(doc) ? doc.replace(/<\/head>/i, `${styleTag}</head>`) : `${styleTag}${doc}`;
+      if (scriptTag) doc = /<\/body>/i.test(doc) ? doc.replace(/<\/body>/i, `${scriptTag}</body>`) : `${doc}${scriptTag}`;
+      return doc;
+    }
+    return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>HARVOX Preview</title>${styleTag}</head>`
+      + `<body style="font-family:system-ui,sans-serif;padding:20px;"><div id="app"><h1>Preview</h1><p>Sample text for your styles and script.</p><button type="button">Sample button</button></div>${scriptTag}</body></html>`;
+  };
+
   const getPreviewHtml = () => {
-    if (language === 'HTML') return editedCode;
-    if (language === 'CSS') return `<style>${editedCode}</style><div style="padding:20px;font-family:sans-serif;"><h1>CSS Preview</h1><p>Sample text.</p><button>Sample Button</button></div>`;
-    if (language === 'JavaScript') return `<!DOCTYPE html><html><body style="font-family:sans-serif;padding:20px;"><h2>JS Preview</h2><div id="app"></div><script>${editedCode}<\/script></body></html>`;
-    return editedCode;
+    const code = editedCode || '';
+    const looksLikeHtml = /<!doctype html|<html[\s>]|<body[\s>]|<(div|section|main|header|button|form|h1)[\s>]/i.test(code);
+    if (language === 'CSS' && !looksLikeHtml) return withErrorReporter(buildPreviewDocument([{ kind: 'css', code }]));
+    if (language === 'JavaScript' && !looksLikeHtml) return withErrorReporter(buildPreviewDocument([{ kind: 'js', code }]));
+    return withErrorReporter(code);
   };
 
   useEffect(() => {
-    if (result) setEditedCode(extractCode(result));
+    if (!result) return;
+    const blocks = extractBlocks(result);
+    const webBlocks = blocks.filter(b => ['html', 'css', 'js'].includes(b.kind));
+    // Multi-block web output becomes one editable preview document, so edits
+    // in the Code tab update the Preview tab live.
+    if (webBlocks.length > 1 || (webBlocks.length === 1 && webBlocks[0].kind === 'html' && blocks.length > 1)) {
+      setEditedCode(buildPreviewDocument(webBlocks));
+    } else {
+      setEditedCode(extractCode(result));
+    }
+    // Helpers are pure functions of `result`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [result]);
 
   const handleGenerate = async (e) => {
@@ -95,7 +150,11 @@ export default function CodeGenerator() {
     );
   };
 
-  const canPreview = result && ['HTML', 'CSS', 'JavaScript'].includes(language);
+  const canPreview = Boolean(result) && (
+    ['HTML', 'CSS', 'JavaScript'].includes(language)
+    || /```(html|css|js|javascript)\b/i.test(result)
+    || /<!doctype html|<html[\s>]/i.test(editedCode)
+  );
   const monacoLang = { 'Node.js': 'javascript', 'C++': 'cpp', React: 'javascript' }[language] ?? language.toLowerCase();
 
   return (
@@ -200,7 +259,7 @@ export default function CodeGenerator() {
               </div>
               <div className="flex items-start gap-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-neon-purple mt-1 shrink-0 animate-pulse" />
-                <p>For HTML/CSS/JS: Live Preview will become active automatically.</p>
+                <p>For HTML/CSS/JS: separate blocks are combined into one live, sandboxed Preview tab.</p>
               </div>
               <div className="flex items-start gap-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-neon-pink mt-1 shrink-0 animate-pulse" />
@@ -228,8 +287,8 @@ export default function CodeGenerator() {
             <div className="flex items-center gap-3">
               {result && (
                 <div className="flex items-center gap-2">
-                  {canPreview && (
-                    <div className="flex items-center gap-1 p-0.5 rounded-lg bg-white/5 border border-white/5 select-none">
+                  {(
+                    <div className="flex items-center gap-1 p-0.5 rounded-lg bg-white/5 border border-white/5 select-none" role="tablist" aria-label="Generated code views">
                       <button
                         className={`px-2.5 py-1 rounded-md text-[9px] font-orbitron font-bold tracking-wider uppercase transition-all flex items-center gap-1 ${
                           activeTab === 'code'
@@ -242,7 +301,10 @@ export default function CodeGenerator() {
                         Code
                       </button>
                       <button
-                        className={`px-2.5 py-1 rounded-md text-[9px] font-orbitron font-bold tracking-wider uppercase transition-all flex items-center gap-1 ${
+                        disabled={!canPreview}
+                        title={canPreview ? 'Open the live sandboxed preview' : 'Live preview is available for HTML, CSS and JavaScript output'}
+                        aria-selected={activeTab === 'preview'}
+                        className={`px-2.5 py-1 rounded-md text-[9px] font-orbitron font-bold tracking-wider uppercase transition-all flex items-center gap-1 disabled:cursor-not-allowed disabled:opacity-35 ${
                           activeTab === 'preview'
                             ? 'bg-neon-blue/10 border border-neon-blue/20 text-neon-blue'
                             : 'border border-transparent text-muted/40 hover:text-white'
@@ -336,16 +398,38 @@ export default function CodeGenerator() {
                     <div className="w-2.5 h-2.5 rounded-full" style={{ background: '#eab308' }} />
                     <div className="w-2.5 h-2.5 rounded-full" style={{ background: '#22c55e' }} />
                   </div>
-                  <div className="flex-1 h-5 rounded-md bg-black/45 flex items-center justify-center text-gray-500 text-[10px] font-medium font-mono select-none px-3">
+                  <div className="flex-1 h-5 min-w-0 rounded-md bg-black/45 flex items-center justify-center text-gray-500 text-[10px] font-medium font-mono select-none px-3 truncate">
                     preview://harvox.local
                   </div>
+                  <div className="flex items-center gap-1" role="group" aria-label="Preview viewport">
+                    {[['desktop', Monitor, 'Desktop preview'], ['mobile', Smartphone, 'Mobile preview']].map(([value, Icon, label]) => (
+                      <button key={value} type="button" aria-label={label} aria-pressed={previewViewport === value}
+                        onClick={() => setPreviewViewport(value)}
+                        className={`flex h-7 w-7 items-center justify-center rounded-md border transition ${previewViewport === value ? 'border-neon-blue/40 bg-neon-blue/10 text-neon-blue' : 'border-white/10 text-gray-500 hover:text-white'}`}>
+                        <Icon size={13} />
+                      </button>
+                    ))}
+                    <button type="button" aria-label="Reload preview" title="Reload preview"
+                      onClick={() => setPreviewKey(k => k + 1)}
+                      className="flex h-7 w-7 items-center justify-center rounded-md border border-white/10 text-gray-500 transition hover:text-white">
+                      <RefreshCw size={13} />
+                    </button>
+                  </div>
                 </div>
-                <iframe
-                  title="preview"
-                  sandbox="allow-scripts"
-                  className="w-full flex-grow border-none bg-white"
-                  srcDoc={getPreviewHtml()}
-                />
+                <div className="flex flex-grow justify-center overflow-x-auto bg-[#0B1020] p-0 sm:p-3">
+                  <iframe
+                    key={previewKey}
+                    title="Live preview of generated HTML, CSS and JavaScript"
+                    sandbox="allow-scripts"
+                    referrerPolicy="no-referrer"
+                    className={`min-h-[440px] flex-grow border-none bg-white transition-[width] duration-300 ${previewViewport === 'mobile' ? 'w-[390px] max-w-full flex-none rounded-2xl shadow-2xl' : 'w-full'}`}
+                    srcDoc={getPreviewHtml()}
+                  />
+                </div>
+                <p className="flex shrink-0 items-center gap-1.5 border-t border-white/5 bg-[#111827] px-4 py-2 text-[10px] text-gray-500">
+                  <ShieldCheck size={12} className="shrink-0 text-emerald-400" />
+                  Sandboxed preview — scripts run isolated from HARVOX, and edits in the Code tab update here live.
+                </p>
               </div>
             )}
           </div>

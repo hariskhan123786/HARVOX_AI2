@@ -399,9 +399,15 @@ function DemoChat() {
     try {
       const { data } = await demoAPI.ask(q);
       setRemaining(data.remaining ?? remaining - 1);
-      setMsgs(m => [...m, { role: 'assistant', text: data.reply }]);
+      setMsgs(m => [...m, { role: 'assistant', text: data.reply, ms: data.ms }]);
     } catch (e) {
-      setMsgs(m => [...m, { role: 'assistant', text: e.response?.data?.message || 'The demo is not available right now. Please try again shortly.' }]);
+      const timedOut = e.code === 'ECONNABORTED' || e.response?.status === 504;
+      setMsgs(m => [...m, { role: 'assistant', text: e.response?.data?.message
+        || (timedOut
+          ? 'The demo took too long to respond. Your free question was not used, please try again.'
+          : 'The demo is not available right now. Please try again shortly.') }]);
+      // A failed/timed-out question is not counted by the server.
+      if (typeof e.response?.data?.remaining === 'number') setRemaining(e.response.data.remaining);
       if (e.response?.status === 429) setRemaining(0);
     }
     setBusy(false);
@@ -415,7 +421,12 @@ function DemoChat() {
         <div className="space-y-3 max-h-80 overflow-y-auto">
           {msgs.length === 0 && <p className="text-gray-500 text-sm">Example: "Explain useState in React"</p>}
           {msgs.map((m, i) => (
-            <div key={i} className={`rounded-2xl p-4 text-sm whitespace-pre-wrap ${m.role === 'user' ? 'bg-violet-600/15 border border-violet-400/25 ml-8' : 'bg-white/[0.04] border border-white/10 mr-8'}`}>{m.text}</div>
+            <div key={i} className={`rounded-2xl p-4 text-sm whitespace-pre-wrap ${m.role === 'user' ? 'bg-violet-600/15 border border-violet-400/25 ml-8' : 'bg-white/[0.04] border border-white/10 mr-8'}`}>
+              {m.text}
+              {m.role === 'assistant' && typeof m.ms === 'number' && (
+                <span className="mt-2 block text-[11px] font-mono text-cyan-300/80">Answered in {(m.ms / 1000).toFixed(1)}s</span>
+              )}
+            </div>
           ))}
           {busy && <p className="text-gray-400 text-sm">HARVOX is thinking…</p>}
         </div>

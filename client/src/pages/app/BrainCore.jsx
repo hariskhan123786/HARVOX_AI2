@@ -56,6 +56,7 @@ const NeonTextarea = ({ label, rows = 3, ...props }) => (
 export default function BrainCore() {
   const [memories, setMemories] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
   const [activeNode, setActiveNode] = useState(null);
   
   // Stats & Sync
@@ -114,8 +115,19 @@ export default function BrainCore() {
   // Fetch all memories
   const fetchBrainData = async (silent = false) => {
     if (!silent) setLoading(true);
+    setLoadError(null);
+    // Hard stop: the graph spinner must never run forever, even if the
+    // request hangs below the HTTP layer (api timeout is the first guard).
+    let timedOut = false;
+    const watchdog = setTimeout(() => {
+      timedOut = true;
+      setLoading(false);
+      setIsRefreshing(false);
+      setLoadError('Brain Core data took too long to load. Check your connection and try again.');
+    }, 15000);
     try {
       const { data } = await memoryAPI.list();
+      if (timedOut) return;
       const allMemories = data.memories || [];
       setMemories(allMemories);
       setLastSync(new Date());
@@ -138,9 +150,19 @@ export default function BrainCore() {
       }
     } catch (err) {
       console.error('Failed to load memory nodes:', err);
+      if (!timedOut) {
+        setLoadError(
+          err.code === 'ECONNABORTED'
+            ? 'Brain Core data took too long to load. Check your connection and try again.'
+            : (err.response?.data?.message || 'Could not load Brain Core data. Please try again.')
+        );
+      }
     } finally {
-      setLoading(false);
-      setIsRefreshing(false);
+      clearTimeout(watchdog);
+      if (!timedOut) {
+        setLoading(false);
+        setIsRefreshing(false);
+      }
     }
   };
 
@@ -634,6 +656,30 @@ export default function BrainCore() {
                     <div className="absolute inset-1 rounded-full border border-neon-purple/30 animate-ping" />
                   </div>
                   <span className="text-[10px] font-mono text-gray-500 animate-pulse">Syncing node arrays...</span>
+                </div>
+              ) : loadError && memories.length === 0 ? (
+                <div className="flex flex-col items-center gap-3 px-6 text-center relative z-10">
+                  <AlertCircle className="w-8 h-8 text-rose-400" />
+                  <p className="text-xs font-mono text-gray-400 max-w-sm">{loadError}</p>
+                  <button
+                    onClick={() => fetchBrainData()}
+                    className="text-[11px] font-mono text-neon-blue border border-neon-blue/30 hover:border-neon-blue/60 rounded-lg px-3 py-1.5 flex items-center gap-1.5 transition cursor-pointer"
+                  >
+                    <RefreshCw className="w-3 h-3" /> Retry
+                  </button>
+                </div>
+              ) : memories.length === 0 ? (
+                <div className="flex flex-col items-center gap-3 px-6 text-center relative z-10">
+                  <Brain className="w-8 h-8 text-gray-600" />
+                  <p className="text-xs font-mono text-gray-400 max-w-sm">
+                    No memories stored yet. Chat with HARVOX or add a memory node and it will appear in this graph.
+                  </p>
+                  <button
+                    onClick={() => { setFormCategory('preferences'); startCreate(); }}
+                    className="text-[11px] font-mono text-neon-blue border border-neon-blue/30 hover:border-neon-blue/60 rounded-lg px-3 py-1.5 flex items-center gap-1.5 transition cursor-pointer"
+                  >
+                    <Plus className="w-3 h-3" /> Add memory
+                  </button>
                 </div>
               ) : (
                 <div className="w-full h-full relative">

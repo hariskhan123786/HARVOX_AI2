@@ -44,7 +44,9 @@ const buildTree = async (dirPath, relativeRoot = '') => {
       const children = await buildTree(fullPath, relPath);
       tree.push({ id, name: entry.name, type: 'folder', children });
     } else {
-      tree.push({ id, name: entry.name, type: 'file' });
+      let size = 0;
+      try { size = (await fs.stat(fullPath)).size; } catch { /* unreadable file counts as 0 */ }
+      tree.push({ id, name: entry.name, type: 'file', size });
     }
   }
   return tree;
@@ -55,7 +57,14 @@ export const getFileTree = async (req, res) => {
   try {
     await fs.mkdir(userRoot(req), { recursive: true });
     const tree = await buildTree(userRoot(req));
-    res.json({ tree });
+    let totalBytes = 0;
+    let fileCount = 0;
+    const walk = (nodes) => nodes.forEach((n) => {
+      if (n.type === 'folder') walk(n.children || []);
+      else { totalBytes += n.size || 0; fileCount += 1; }
+    });
+    walk(tree);
+    res.json({ tree, totalBytes, fileCount });
   } catch (err) {
     res.status(500).json({ message: 'Error reading workspace', error: err.message });
   }
