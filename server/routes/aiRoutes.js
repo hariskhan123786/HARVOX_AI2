@@ -302,34 +302,74 @@ async function generateImageGemini(prompt) {
 }
 
 async function generateImagePollinations(prompt) {
-  const seed = Math.floor(Math.random() * 1_000_000);
-  const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}`
-    + `?width=1024&height=1024&nologo=true&seed=${seed}`;
-  const r = await fetchWithTimeout(url, { headers: { Accept: 'image/*' } });
-  if (!r.ok) throw new Error(`Pollinations image HTTP ${r.status}`);
-  const mime = String(r.headers.get('content-type') || '').split(';')[0].trim();
-  if (!mime.startsWith('image/')) throw new Error('Pollinations did not return an image');
-  const buf = Buffer.from(await r.arrayBuffer());
-  if (!buf.length) throw new Error('Pollinations returned an empty image');
-  return { image: `data:${mime};base64,${buf.toString('base64')}`, provider: 'pollinations', model: 'pollinations-free' };
+  // Free anonymous tier: 768px works, 1024px and rapid repeats return 402.
+  // One retry after a short wait covers the per-network rate limit.
+  let lastStatus = 0;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    if (attempt) await new Promise((resolve) => setTimeout(resolve, 12000));
+    const seed = Math.floor(Math.random() * 1_000_000);
+    const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}`
+      + `?width=768&height=768&nologo=true&seed=${seed}&referrer=harvox`;
+    const r = await fetchWithTimeout(url, { headers: { Accept: 'image/*' } });
+    lastStatus = r.status;
+    if (!r.ok) continue;
+    const mime = String(r.headers.get('content-type') || '').split(';')[0].trim();
+    if (!mime.startsWith('image/')) continue;
+    const buf = Buffer.from(await r.arrayBuffer());
+    if (!buf.length) continue;
+    return { image: `data:${mime};base64,${buf.toString('base64')}`, provider: 'pollinations', model: 'pollinations-free' };
+  }
+  throw new Error(`Pollinations image HTTP ${lastStatus}`);
+}
+
+async function generateImageHorde(prompt) {
+  // AI Horde anonymous key: free volunteer GPUs, slower, 512px cap.
+  const submit = await fetchWithTimeout('https://aihorde.net/api/v2/generate/async', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', apikey: '0000000000' },
+    body: JSON.stringify({ prompt, params: { width: 512, height: 512, steps: 20, n: 1 }, models: ['Deliberate'] }),
+  }, 30000);
+  const job = await submit.json().catch(() => ({}));
+  if (!submit.ok || !job.id) throw new Error(`AI Horde HTTP ${submit.status}`);
+  const deadline = Date.now() + 50000;
+  while (Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 5000));
+    const check = await fetchWithTimeout(`https://aihorde.net/api/v2/generate/check/${job.id}`, {}, 15000);
+    const status = await check.json().catch(() => ({}));
+    if (status.faulted) throw new Error('AI Horde job faulted');
+    if (!status.done) continue;
+    const result = await fetchWithTimeout(`https://aihorde.net/api/v2/generate/status/${job.id}`, {}, 15000);
+    const done = await result.json().catch(() => ({}));
+    const img = done.generations?.[0]?.img;
+    if (!img) throw new Error('AI Horde returned no image');
+    if (img.startsWith('http')) {
+      const file = await fetchWithTimeout(img, { headers: { Accept: 'image/*' } }, 30000);
+      const mime = String(file.headers.get('content-type') || 'image/webp').split(';')[0].trim();
+      const buf = Buffer.from(await file.arrayBuffer());
+      if (!file.ok || !buf.length) throw new Error('AI Horde image download failed');
+      return { image: `data:${mime};base64,${buf.toString('base64')}`, provider: 'ai-horde', model: 'Deliberate' };
+    }
+    return { image: `data:image/webp;base64,${img}`, provider: 'ai-horde', model: 'Deliberate' };
+  }
+  throw new Error('AI Horde timed out');
 }
 
 router.post('/image', checkSubscriptionQuota('chats'), async (req, res) => {
   const prompt = String(req.body?.prompt || '').trim().slice(0, 500);
   if (!prompt) return res.status(400).json({ message: 'Prompt is required.' });
-  const errors = [];
-  for (const generate of [generateImageGemini, generateImagePollinations]) {
+  // Free provider first (Gemini image quota is exhausted on the free key),
+  // then Gemini, then the free AI Horde queue. Raw upstream errors stay in
+  // server logs only; the user sees one short, clear message.
+  for (const generate of [generateImagePollinations, generateImageGemini, generateImageHorde]) {
     try {
       const result = await generate(prompt);
-      return res.json({ ...result, ...(errors.length ? { fallbackFrom: errors[0] } : {}) });
+      return res.json(result);
     } catch (e) {
-      errors.push(e?.message || 'unknown error');
+      console.error('[image]', generate.name, e?.message || e);
     }
   }
-  const timedOut = errors.some((m) => m.includes('timed out'));
-  return res.status(timedOut ? 504 : 502).json({
-    message: `Image generation failed. ${errors.join(' | ')}`,
-    errors,
+  return res.status(502).json({
+    message: 'Image generation is busy right now. Please try again in a minute.',
   });
 });
 
