@@ -10,18 +10,28 @@ import path from 'path';
 const IMAGE_EXTS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif']);
 const VISION_TIMEOUT_MS = 55000;
 
-// Image branch: OCR + describe via Groq vision (llama-4-scout, same model
-// as /api/devices/vision/locate). The OCR/description becomes extractedText
+// Image branch: OCR + describe via vision. Groq shut down llama-4-scout
+// (404), so use qwen/qwen3.8-27b on Groq, falling back to qwen-3.8-27b on
+// Cerebras. The OCR/description becomes extractedText
 // so document-chat follow-ups work on images too; the analysis section
 // answers the requested action/question in the same single call.
 async function analyzeImageWithVision({ buffer, mimetype, action, question }) {
-  const key = process.env.GROQ_API_KEY;
-  if (!key) {
-    const err = new Error('Image analysis is not configured on the server (GROQ_API_KEY missing).');
-    err.status = 503;
-    throw err;
+  const envModel = process.env.GROQ_VISION_MODEL;
+  const providers = [
+    process.env.GROQ_API_KEY && {
+      name: 'Groq', url: 'https://api.groq.com/openai/v1/chat/completions',
+      key: process.env.GROQ_API_KEY,
+      model: envModel && !envModel.includes('llama-4-scout') ? envModel : 'qwen/qwen3.8-27b',
+    },
+    process.env.CEREBRAS_API_KEY && {
+      name: 'Cerebras', url: 'https://api.cerebras.ai/v1/chat/completions',
+      key: process.env.CEREBRAS_API_KEY, model: 'qwen-3.8-27b',
+    },
+  ].filter(Boolean);
+  if (!providers.length) {
+    const err = new Error('Image analysis is not configured on the server.');
+    err.status = 503; throw err;
   }
-  const model = process.env.GROQ_VISION_MODEL || 'meta-llama/llama-4-scout-17b-16e-instruct';
   const task = action === 'notes'
     ? 'Generate study notes from this image.'
     : action === 'question' && question
@@ -33,56 +43,37 @@ async function analyzeImageWithVision({ buffer, mimetype, action, question }) {
     'Transcribe ALL visible text exactly (OCR), preserving line breaks. If there is no text, write "(no text in image)".',
     '---DESCRIPTION---',
     'Describe the image in detail: subject, layout, charts/tables and their values, colors, and anything important.',
-    '---ANALYSIS---',
-    task,
+    '---ANALYSIS---', task,
   ].join('\n');
-
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), VISION_TIMEOUT_MS);
-  let upstream;
-  try {
-    upstream = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-      method: 'POST',
-      signal: controller.signal,
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${key}`,
-      },
-      body: JSON.stringify({
-        model,
-        temperature: 0.2,
-        max_tokens: 2000,
-        messages: [{
-          role: 'user',
-          content: [
+  const dataUrl = `data:${mimetype};base64,${buffer.toString('base64')}`;
+  let text = ''; let lastStatus = 0;
+  for (const provider of providers) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), VISION_TIMEOUT_MS);
+    try {
+      const upstream = await fetch(provider.url, {
+        method: 'POST', signal: controller.signal,
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${provider.key}` },
+        body: JSON.stringify({
+          model: provider.model, temperature: 0.2, max_tokens: 2000,
+          messages: [{ role: 'user', content: [
             { type: 'text', text: prompt },
-            { type: 'image_url', image_url: { url: `data:${mimetype};base64,${buffer.toString('base64')}` } },
-          ],
-        }],
-      }),
-    });
-  } catch (e) {
-    const err = new Error(e?.name === 'AbortError'
-      ? 'Image analysis timed out. Please try again with a smaller image.'
-      : `Image analysis failed: ${e?.message || 'vision request failed'}`);
-    err.status = e?.name === 'AbortError' ? 504 : 502;
-    throw err;
-  } finally {
-    clearTimeout(timer);
+            { type: 'image_url', image_url: { url: dataUrl } },
+          ] }],
+        }),
+      });
+      const data = await upstream.json().catch(() => ({}));
+      if (!upstream.ok) { lastStatus = upstream.status; console.warn(`[Vision] ${provider.name} HTTP ${upstream.status}`); continue; }
+      text = String(data?.choices?.[0]?.message?.content || '')
+        .replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+      if (text) break;
+    } catch (e) {
+      console.warn(`[Vision] ${provider.name} failed:`, e?.name || e?.message);
+    } finally { clearTimeout(timer); }
   }
-
-  const data = await upstream.json().catch(() => ({}));
-  if (!upstream.ok) {
-    const detail = String(data?.error?.message || '').slice(0, 300);
-    const err = new Error(`Image analysis failed (vision HTTP ${upstream.status})${detail ? `: ${detail}` : ''}`);
-    err.status = 502;
-    throw err;
-  }
-  const text = String(data?.choices?.[0]?.message?.content || '').trim();
   if (!text) {
-    const err = new Error('The vision model returned no result for this image. Please try again.');
-    err.status = 502;
-    throw err;
+    const err = new Error('Image analysis is busy right now. Please try again in a minute.');
+    err.status = 502; throw err;
   }
 
   const section = (name, next) => {

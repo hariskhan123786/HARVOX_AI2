@@ -1006,24 +1006,30 @@ app.post('/api/devices/vision/locate', visionLimiter, deviceAuth, async (req, re
     return res.status(400).json({ found: false, message: 'Send image_base64 (JPEG/PNG under ~1.8MB).', error: 'image_base64 required' });
   }
   if (!target) return res.status(400).json({ found: false, message: 'Describe the target element.', error: 'target required' });
-  if (!process.env.GROQ_API_KEY) {
+  if (!process.env.GROQ_API_KEY && !process.env.CEREBRAS_API_KEY) {
     return res.status(503).json({ found: false, message: 'Vision is not configured on the server.', error: 'Vision not configured' });
   }
   await store.touchDevice(req.device);
   const mime = cleanText(req.body?.image_mime, 40) || 'image/jpeg';
-  const model = process.env.GROQ_VISION_MODEL || 'meta-llama/llama-4-scout-17b-16e-instruct';
+  const model = (process.env.GROQ_VISION_MODEL && !process.env.GROQ_VISION_MODEL.includes('llama-4-scout') ? process.env.GROQ_VISION_MODEL : 'qwen/qwen3.8-27b');
   try {
+    const visionProviders = [
+      process.env.GROQ_API_KEY && { url: 'https://api.groq.com/openai/v1/chat/completions', key: process.env.GROQ_API_KEY, model },
+      process.env.CEREBRAS_API_KEY && { url: 'https://api.cerebras.ai/v1/chat/completions', key: process.env.CEREBRAS_API_KEY, model: 'qwen-3.8-27b' },
+    ].filter(Boolean);
+    let upstream = null; let data = {};
+    for (const vp of visionProviders) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 45000);
-    const upstream = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    upstream = await fetch(vp.url, {
       method: 'POST',
       signal: controller.signal,
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${process.env.GROQ_API_KEY}`,
+        Authorization: `Bearer ${vp.key}`,
       },
       body: JSON.stringify({
-        model,
+        model: vp.model,
         temperature: 0,
         max_tokens: 200,
         messages: [{
@@ -1035,10 +1041,12 @@ app.post('/api/devices/vision/locate', visionLimiter, deviceAuth, async (req, re
         }],
       }),
     }).finally(() => clearTimeout(timer));
-    if (!upstream.ok) {
-      return res.status(502).json({ found: false, message: 'Vision provider error. Try again.', error: `Vision provider HTTP ${upstream.status}` });
+    data = await upstream.clone().json().catch(() => ({}));
+    if (upstream.ok && data?.choices?.[0]?.message?.content) break;
     }
-    const data = await upstream.json();
+    if (!upstream?.ok) {
+      return res.status(502).json({ found: false, message: 'Vision provider error. Try again.', error: `Vision provider HTTP ${upstream?.status || 0}` });
+    }
     const text = data?.choices?.[0]?.message?.content || '';
     const match = text.match(/\{[\s\S]*\}/);
     const parsed = match ? JSON.parse(match[0]) : null;
