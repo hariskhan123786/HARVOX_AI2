@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useAuthStore } from './store/authStore';
@@ -47,6 +47,32 @@ import { PerformanceProvider, usePerformanceMode } from './components/performanc
 
 import { useThemeStore } from './store/themeStore';
 
+// Opening counter splash: 1 2 3 4 5 (replaces the old purple spinning ring).
+function CounterSplash({ onDone }) {
+  const [n, setN] = useState(1);
+  useEffect(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { onDone?.(); return; }
+    const t = setInterval(() => setN((v) => {
+      if (v >= 5) { clearInterval(t); setTimeout(() => onDone?.(), 260); return 5; }
+      return v + 1;
+    }), 230);
+    return () => clearInterval(t);
+  }, []);
+  return (
+    <div className="fixed inset-0 z-[90] flex h-screen w-screen flex-col items-center justify-center overflow-hidden bg-[#05070D]" role="status" aria-label="HARVOX is loading">
+      <div aria-hidden className="pointer-events-none absolute -left-24 top-1/4 h-80 w-80 rounded-full bg-[#7C3AED]/25 blur-[110px]" />
+      <div aria-hidden className="pointer-events-none absolute -right-24 bottom-1/4 h-80 w-80 rounded-full bg-[#22D3EE]/20 blur-[110px]" />
+      <p className="relative font-mono text-xs uppercase tracking-[0.35em] text-cyan-300">HARVOX</p>
+      <AnimatePresence mode="wait">
+        <motion.span key={n} initial={{ opacity: 0, y: 34, scale: 0.92 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -34, scale: 0.96 }} transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+          className="relative bg-gradient-to-br from-[#A78BFA] via-white to-[#22D3EE] bg-clip-text font-hero text-[9rem] font-bold leading-none text-transparent drop-shadow-[0_0_45px_rgba(124,58,237,0.45)]">{n}</motion.span>
+      </AnimatePresence>
+      <div className="relative mt-8 flex gap-2.5">{[1,2,3,4,5].map((i)=>(<span key={i} className={`h-1.5 rounded-full transition-all duration-300 ${i<=n?'w-10 bg-gradient-to-r from-[#7C3AED] to-[#22D3EE]':'w-4 bg-white/15'}`} />))}</div>
+      <p className="relative mt-6 text-sm text-slate-400">Opening your AI workspace…</p>
+    </div>
+  );
+}
+
 function PageTransition({ children }) {
   // Osmo-style double wipe: violet then cyan panels sweep away on page enter.
   return (
@@ -75,6 +101,7 @@ export default function App() {
   const navigate = useNavigate();
   const location = useLocation();
   const themeStore = useThemeStore();
+  const [booting, setBooting] = useState(true);
 
   useEffect(() => {
     themeStore.applyTheme();
@@ -129,17 +156,11 @@ export default function App() {
 
   return (
     <PerformanceProvider>
+      {booting && <CounterSplash onDone={() => setBooting(false)} />}
       <AdaptiveCustomCursor />
       <BackgroundEffects />
       <CommandPalette />
-      <Suspense fallback={
-        <div className="flex h-screen w-screen items-center justify-center bg-[#05070D]">
-          <div className="relative h-16 w-16">
-            <div className="absolute inset-0 rounded-full border-4 border-white/5"></div>
-            <div className="absolute inset-0 rounded-full border-4 border-t-neon-purple animate-spin"></div>
-          </div>
-        </div>
-      }>
+      <Suspense fallback={<CounterSplash />}>
         <AnimatePresence mode="wait">
         <Routes location={location} key={location.pathname}>
           <Route path="/" element={<PageTransition><Landing /></PageTransition>} />
