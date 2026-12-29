@@ -12,7 +12,7 @@ router.get('/settings', async (_req, res) => {
   try {
     const { data: settings } = await supabase
       .from('system_settings')
-      .select('*')
+      .select('jazz_cash_number, jazz_cash_name, easy_paisa_number, easy_paisa_name, pro_price_monthly, pro_price_yearly')
       .limit(1)
       .maybeSingle();
 

@@ -18,6 +18,10 @@ export function initializeTerminalSocket(io) {
         console.warn(`[Socket Auth] Connection rejected for ${socket.id}: Invalid or expired token`);
         return next(new Error('Authentication error: Invalid token'));
       }
+      // A real shell on the server is admin-only; normal users use the
+      // in-browser workspace terminal instead.
+      const { data: profile } = await supabase.from('users').select('role').eq('id', user.id).maybeSingle();
+      if (profile?.role !== 'admin') return next(new Error('Authentication error: Admin access required'));
       socket.userId = user.id;
       next();
     } catch (err) {

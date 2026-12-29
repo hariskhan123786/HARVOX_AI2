@@ -1,5 +1,5 @@
 import express from 'express';
-import { protect } from '../middleware/auth.js';
+import { protect, requireAdmin } from '../middleware/auth.js';
 import {
   executeStep,
   getDashboardInfo,
@@ -33,7 +33,7 @@ const router = express.Router();
 router.use(protect); // Ensure secure automation requests
 
 // Legacy endpoints
-router.post('/execute-step', executeStep);
+router.post('/execute-step', requireAdmin, executeStep);
 router.get('/dashboard', getDashboardInfo);
 router.post('/tasks', createTask);
 router.put('/tasks/:id', updateTask);
@@ -44,7 +44,7 @@ router.get('/learning', getStudyProgress);
 // ─── Phase 10: Automation Engine ─────────────────────────────────────────────
 router.get('/modules', getModules);
 router.get('/history', getHistory);
-router.post('/quick-action', quickAction);
+router.post('/quick-action', requireAdmin, quickAction);
 router.get('/memory/preferences', getPreferences);
 router.post('/memory/preferences', savePreferences);
 router.get('/workflows', getWorkflows);
@@ -52,14 +52,14 @@ router.post('/workflows', saveWorkflow);
 
 // ─── Phase 13.2: Intent Detection + Planning Pipeline ────────────────────────
 router.post('/intent', detectAndPlan);           // Detect intent → generate plan
-router.post('/plan/execute', executePlan);        // Execute confirmed plan
+router.post('/plan/execute', requireAdmin, executePlan);        // Execute confirmed plan
 router.get('/workflows/builtin', getBuiltinWorkflows);                        // List templates
-router.post('/workflows/builtin/:id/execute', executeBuiltinWorkflow);        // Run template
+router.post('/workflows/builtin/:id/execute', requireAdmin, executeBuiltinWorkflow);        // Run template
 router.get('/skills/top', getTopSkills);         // Most-used skills analytics
-router.post('/rollback', rollback);              // Undo last action
+router.post('/rollback', requireAdmin, rollback);              // Undo last action
 
 // ─── Phase 13.4: Smart Workflows ─────────────────────────────────────────────
-router.post('/workflows/custom/:id/execute', executeCustomWorkflow);  // Run custom saved workflow
+router.post('/workflows/custom/:id/execute', requireAdmin, executeCustomWorkflow);  // Run custom saved workflow
 router.get('/workflows/active', getActiveRuns);                       // Monitor running workflows
 router.get('/workflows/runs/:runId', getRunStatus);                    // Check specific run status
 

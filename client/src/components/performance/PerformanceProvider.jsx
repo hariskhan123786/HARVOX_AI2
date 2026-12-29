@@ -18,7 +18,9 @@ function getInitialProfile() {
   const navigatorInfo = window.navigator;
   const connection = navigatorInfo.connection || navigatorInfo.mozConnection || navigatorInfo.webkitConnection;
   const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  const lowPower = reducedMotion
+  const isPhone = window.innerWidth <= 820 || window.matchMedia?.('(pointer: coarse)').matches;
+  const lowPower = isPhone
+    || reducedMotion
     || navigatorInfo.hardwareConcurrency <= 4
     || navigatorInfo.deviceMemory <= 4
     || connection?.saveData
@@ -61,10 +63,10 @@ export function PerformanceProvider({ children }) {
       if (now - sampleStartedAt >= 2000) {
         const nextFps = Math.round((frames * 1000) / (now - sampleStartedAt));
         setFps(nextFps);
-        lowSamples = nextFps < 38 ? lowSamples + 1 : 0;
+        lowSamples = nextFps < 45 ? lowSamples + 1 : 0;
 
         // Degrade only after sustained frame drops to avoid visual mode flicker.
-        if (graphicsMode === 'auto' && lowSamples >= 2) {
+        if (graphicsMode === 'auto' && lowSamples >= 1) {
           setProfile(current => current.mode === 'lite'
             ? current
             : { mode: 'lite', reason: 'Sustained low frame rate detected' });

@@ -16,7 +16,7 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (res) => res,
   (error) => {
-    if (error.response?.status === 401) {
+    if (error.response?.status === 401 && !error.config?.skipAuthRedirect) {
       localStorage.removeItem('harvox_token');
       import('../store/authStore')
         .then(({ useAuthStore }) => {
@@ -201,6 +201,7 @@ export const paymentsAPI = {
 };
 
 export const adminAPI = {
+  verifyPasscode: (passcode) => api.post('/admin/verify-passcode', { passcode }, { skipAuthRedirect: true }),
   getUsers: (params) => api.get('/admin/users', { params }),
   updateRole: (id, role) => api.put(`/admin/users/${id}/role`, { role }),
   updateSubscription: (id, subscription) => api.put(`/admin/users/${id}/subscription`, { subscription }),

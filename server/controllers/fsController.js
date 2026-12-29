@@ -19,11 +19,13 @@ const ensureWorkspace = async () => {
 };
 ensureWorkspace();
 
-// Helper to safely resolve paths and prevent directory traversal
-const getSafePath = (relativePath) => {
-  if (!relativePath) return WORKSPACE_DIR;
-  const safePath = path.resolve(WORKSPACE_DIR, relativePath.replace(/^(\.\.(\/|\\|$))+/, ''));
-  if (!safePath.startsWith(WORKSPACE_DIR)) {
+// Each user gets an isolated workspace folder; paths can never escape it.
+const userRoot = (req) => path.join(WORKSPACE_DIR, String(req.user.id).replace(/[^a-zA-Z0-9-]/g, ''));
+const getSafePath = (req, relativePath) => {
+  const root = userRoot(req);
+  if (!relativePath) return root;
+  const safePath = path.resolve(root, String(relativePath).replace(/^[/\\]+/, ''));
+  if (safePath !== root && !safePath.startsWith(root + path.sep)) {
     throw new Error('Access denied: Invalid path');
   }
   return safePath;
@@ -51,8 +53,8 @@ const buildTree = async (dirPath, relativeRoot = '') => {
 // GET /api/fs/tree
 export const getFileTree = async (req, res) => {
   try {
-    await ensureWorkspace();
-    const tree = await buildTree(WORKSPACE_DIR);
+    await fs.mkdir(userRoot(req), { recursive: true });
+    const tree = await buildTree(userRoot(req));
     res.json({ tree });
   } catch (err) {
     res.status(500).json({ message: 'Error reading workspace', error: err.message });
@@ -62,7 +64,7 @@ export const getFileTree = async (req, res) => {
 // GET /api/fs/file?path=...
 export const getFileContent = async (req, res) => {
   try {
-    const filePath = getSafePath(req.query.path);
+    const filePath = getSafePath(req, req.query.path);
     const content = await fs.readFile(filePath, 'utf-8');
     res.json({ content });
   } catch (err) {
@@ -74,7 +76,9 @@ export const getFileContent = async (req, res) => {
 export const saveFileContent = async (req, res) => {
   try {
     const { path: relPath, content } = req.body;
-    const filePath = getSafePath(relPath);
+    const filePath = getSafePath(req, relPath);
+    if (String(content || '').length > 2 * 1024 * 1024) return res.status(413).json({ message: 'File too large' });
+    await fs.mkdir(path.dirname(filePath), { recursive: true });
     await fs.writeFile(filePath, content || '', 'utf-8');
     res.json({ message: 'File saved successfully' });
   } catch (err) {
@@ -86,7 +90,7 @@ export const saveFileContent = async (req, res) => {
 export const createFileOrFolder = async (req, res) => {
   try {
     const { path: relPath, type, content = '' } = req.body;
-    const targetPath = getSafePath(relPath);
+    const targetPath = getSafePath(req, relPath);
     
     if (type === 'folder') {
       await fs.mkdir(targetPath, { recursive: true });

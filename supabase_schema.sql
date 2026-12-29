@@ -426,6 +426,8 @@ END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
 -- Enable RLS on user-scoped tables
+ALTER TABLE public.system_settings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.system_logs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.subscriptions ENABLE ROW LEVEL SECURITY;
@@ -449,13 +451,13 @@ ALTER TABLE public.tasks ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.ai_call_logs ENABLE ROW LEVEL SECURITY;
 
 -- Policies for public.users
-CREATE POLICY users_all_policy ON public.users FOR ALL USING (auth.uid() = id OR public.is_admin(auth.uid()));
+CREATE POLICY users_all_policy ON public.users FOR ALL USING (auth.uid() = id OR public.is_admin(auth.uid())) WITH CHECK (public.is_admin(auth.uid()) OR (auth.uid() = id AND role = 'free' AND subscription = 'free' AND is_banned = false));
 
 -- Policies for public.profiles
 CREATE POLICY profiles_all_policy ON public.profiles FOR ALL USING (auth.uid() = id OR public.is_admin(auth.uid()));
 
 -- Policies for public.subscriptions
-CREATE POLICY subscriptions_all_policy ON public.subscriptions FOR ALL USING (auth.uid() = user_id OR public.is_admin(auth.uid()));
+CREATE POLICY subscriptions_all_policy ON public.subscriptions FOR ALL USING (auth.uid() = user_id OR public.is_admin(auth.uid())) WITH CHECK (public.is_admin(auth.uid()) OR (auth.uid() = user_id AND plan = 'free'));
 
 -- Policies for public.settings
 CREATE POLICY settings_all_policy ON public.settings FOR ALL USING (auth.uid() = user_id OR public.is_admin(auth.uid()));
@@ -533,6 +535,8 @@ VALUES
 ON CONFLICT (id) DO NOTHING;
 
 -- Storage policies (bucket security)
+CREATE POLICY system_settings_admin_policy ON public.system_settings FOR ALL USING (public.is_admin(auth.uid())) WITH CHECK (public.is_admin(auth.uid()));
+CREATE POLICY system_logs_admin_policy ON public.system_logs FOR ALL USING (public.is_admin(auth.uid())) WITH CHECK (public.is_admin(auth.uid()));
 CREATE POLICY "Avatars Public Read" ON storage.objects FOR SELECT USING (bucket_id = 'avatars');
 CREATE POLICY "Avatars User All" ON storage.objects FOR ALL USING (bucket_id = 'avatars' AND auth.uid()::text = (storage.foldername(name))[1]);
 CREATE POLICY "Documents User All" ON storage.objects FOR ALL USING (bucket_id = 'documents' AND auth.uid()::text = (storage.foldername(name))[1]);

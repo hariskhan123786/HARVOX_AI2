@@ -3,6 +3,7 @@ import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
 import { LayoutDashboard, Users, CreditCard, Settings, LogOut, ArrowLeft, ShieldAlert, X } from 'lucide-react';
 import GlassCard from '../ui/GlassCard';
+import { adminAPI } from '../../services/api';
 
 export default function AdminLayout() {
   const { logout } = useAuthStore();
@@ -21,12 +22,16 @@ export default function AdminLayout() {
       const nextPasscode = passcode + num;
       setPasscode(nextPasscode);
 
-      if (nextPasscode === '223356') {
-        sessionStorage.setItem('admin_passcode_verified', 'true');
-        setIsVerified(true);
-      } else if (nextPasscode.length === 6) {
-        setError('ACCESS DENIED: INVALID PASSCODE');
-        setTimeout(() => setPasscode(''), 500);
+      if (nextPasscode.length === 6) {
+        adminAPI.verifyPasscode(nextPasscode)
+          .then(() => {
+            sessionStorage.setItem('admin_passcode_verified', 'true');
+            setIsVerified(true);
+          })
+          .catch((err) => {
+            setError(err.response?.data?.message || 'ACCESS DENIED: INVALID PASSCODE');
+            setTimeout(() => setPasscode(''), 500);
+          });
       }
     }
   };

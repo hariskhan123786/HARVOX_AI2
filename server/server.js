@@ -67,7 +67,8 @@ const startServer = async () => {
     // Seed admin user via Supabase Auth + public tables
     try {
       const adminEmail = 'admin@harvox.ai';
-      const adminPassword = process.env.ADMIN_PASSWORD || 'HarvoxAdmin2025!';
+      const adminPassword = process.env.ADMIN_PASSWORD;
+      if (!adminPassword) { console.warn('[Seed] ADMIN_PASSWORD not set, admin seed skipped.'); return; }
 
       const { data: adminUser } = await supabase
         .from('users')
@@ -91,7 +92,7 @@ const startServer = async () => {
           await supabase.from('settings').insert({ user_id: uid });
           await supabase.from('subscriptions').insert({ user_id: uid, plan: 'pro', status: 'active' });
           await supabase.from('user_preferences').insert({ user_id: uid });
-          console.log(`[Seed] Admin user seeded: ${adminEmail} / ${adminPassword}`);
+          console.log('[Seed] Admin user seeded.');
         }
       }
     } catch (err) {
@@ -110,7 +111,7 @@ app.use(
         styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
         fontSrc: ["'self'", "https://fonts.gstatic.com"],
         imgSrc: ["'self'", "data:", "blob:", "https:"],
-        connectSrc: ["'self'", "ws:", "wss:", "http:", "https:"],
+        connectSrc: ["'self'", "wss:", "https:"],
         frameSrc: ["'self'"],
       },
     },
@@ -130,13 +131,7 @@ app.use(
   cors({
     origin(origin, callback) {
       if (corsWildcard || !origin) return callback(null, true);
-      if (
-        origin.endsWith('.railway.app') ||
-        origin.endsWith('.up.railway.app') ||
-        origin.endsWith('.vercel.app')
-      ) {
-        return callback(null, true);
-      }
+      if (origin === 'https://harvox-ai-2.vercel.app') return callback(null, true);
       if (allowedOrigins.includes(origin)) return callback(null, true);
       callback(new Error('Not allowed by CORS'));
     },
@@ -166,8 +161,8 @@ const limiter = rateLimit({
 app.use('/api', limiter);
 
 // ── Health Check ───────────────────────────────────────────────────────────────
-app.get('/api/health', (_, res) => {
-  const dbHealth = getDBHealth();
+app.get('/api/health', async (_, res) => {
+  const dbHealth = await getDBHealth();
   res.json({
     status: dbHealth.status === 'ok' ? 'ok' : 'degraded',
     database: dbHealth,
@@ -216,13 +211,7 @@ if (!process.env.VERCEL) {
     cors: {
       origin(origin, callback) {
         if (corsWildcard || !origin) return callback(null, true);
-        if (
-          origin.endsWith('.railway.app') ||
-          origin.endsWith('.up.railway.app') ||
-          origin.endsWith('.vercel.app')
-        ) {
-          return callback(null, true);
-        }
+        if (origin === 'https://harvox-ai-2.vercel.app') return callback(null, true);
         if (allowedOrigins.includes(origin)) return callback(null, true);
         callback(new Error('Not allowed by CORS'));
       },

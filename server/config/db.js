@@ -16,15 +16,19 @@ export const connectDB = async () => {
   }
 };
 
-export const getDBHealth = () => {
+let lastCheck = 0;
+export const getDBHealth = async () => {
+  // Re-check at most every 30s so a paused/recovered Supabase is reflected
+  // instead of reporting the cold-start result forever.
+  if (Date.now() - lastCheck > 30000) {
+    lastCheck = Date.now();
+    try {
+      const { error } = await supabase.from('system_settings').select('id').limit(1);
+      isConnected = !error;
+    } catch { isConnected = false; }
+  }
   return {
     status: isConnected ? 'ok' : 'degraded',
     state: isConnected ? 'connected' : 'disconnected',
-    details: {
-      readyState: isConnected ? 1 : 0,
-      poolSize: 10,
-      host: process.env.SUPABASE_URL || 'unknown',
-      dbName: 'Supabase PostgreSQL',
-    }
   };
 };

@@ -1,10 +1,45 @@
 import express from 'express';
 import { protect, requireAdmin } from '../middleware/auth.js';
 import { supabase } from '../config/supabase.js';
+import crypto from 'crypto';
 
 const router = express.Router();
 router.use(protect);
 router.use(requireAdmin);
+
+// Server-side admin passcode check. Passcode lives only in server env
+// (ADMIN_PASSCODE, or ADMIN_PASSWORD as fallback), never in client code.
+const passcodeAttempts = new Map();
+router.post('/verify-passcode', (req, res) => {
+  const expected = process.env.ADMIN_PASSCODE || process.env.ADMIN_PASSWORD;
+  if (!expected) {
+    return res.status(503).json({ configured: false, message: 'Admin passcode is not set on the server. Set ADMIN_PASSCODE in Vercel environment variables and redeploy.' });
+  }
+  const key = req.user.id;
+  const now = Date.now();
+  const rec = passcodeAttempts.get(key) || { count: 0, until: 0 };
+  if (rec.until > now) return res.status(429).json({ message: 'Too many attempts. Try again in a few minutes.' });
+  const given = String(req.body?.passcode || '');
+  const a = Buffer.from(given); const b = Buffer.from(expected);
+  const ok = a.length === b.length && crypto.timingSafeEqual(a, b);
+  if (!ok) {
+    rec.count += 1;
+    if (rec.count >= 5) { rec.until = now + 5 * 60 * 1000; rec.count = 0; }
+    passcodeAttempts.set(key, rec);
+    return res.status(401).json({ message: 'Invalid passcode' });
+  }
+  passcodeAttempts.delete(key);
+  res.json({ verified: true });
+});
+
+const maskSettings = (settings) => {
+  if (!settings) return settings;
+  const safe = { ...settings };
+  for (const k of ['groq_key','gemini_key','cerebras_key','openrouter_key','groq_api_key','gemini_api_key','cerebras_api_key','openrouter_api_key']) {
+    if (safe[k]) safe[k] = '********';
+  }
+  return safe;
+};
 
 // Get all users
 router.get('/users', async (req, res) => {
@@ -20,7 +55,8 @@ router.get('/users', async (req, res) => {
 
     if (role) query = query.eq('role', role);
     if (search) {
-      query = query.or(`email.ilike.%${search}%`);
+      const safeSearch = String(search).replace(/[%_,()\\]/g, '');
+      if (safeSearch) query = query.ilike('email', `%${safeSearch}%`);
     }
 
     const { data: users, error, count } = await query;
@@ -51,6 +87,7 @@ router.get('/users', async (req, res) => {
 // Update user role
 router.put('/users/:id/role', async (req, res) => {
   try {
+    if (!['admin', 'pro', 'free'].includes(req.body.role)) return res.status(400).json({ message: 'Invalid role' });
     const { data: user, error } = await supabase
       .from('users')
       .update({ role: req.body.role })
@@ -69,6 +106,7 @@ router.put('/users/:id/role', async (req, res) => {
 router.put('/users/:id/subscription', async (req, res) => {
   try {
     const { subscription } = req.body;
+    if (!['free', 'pro'].includes(subscription)) return res.status(400).json({ message: 'Invalid subscription' });
     const { data: user, error } = await supabase
       .from('users')
       .update({ subscription })
@@ -341,7 +379,7 @@ router.get('/settings', async (_req, res) => {
         .single();
       settings = newSettings;
     }
-    res.json({ settings });
+    res.json({ settings: maskSettings(settings) });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -365,6 +403,7 @@ router.put('/settings', async (req, res) => {
       if (req.body[camelKey] !== undefined) updates[key] = req.body[camelKey];
     }
 
+    for (const k of Object.keys(updates)) if (updates[k] === '********') delete updates[k];
     let settings;
     if (existing) {
       const { data } = await supabase
@@ -379,7 +418,7 @@ router.put('/settings', async (req, res) => {
       settings = data;
     }
 
-    res.json({ settings });
+    res.json({ settings: maskSettings(settings) });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

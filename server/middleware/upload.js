@@ -15,7 +15,8 @@ const fileFilter = (_req, file, cb) => {
     'application/xml',
   ];
 
-  if (allowed.includes(file.mimetype) || file.mimetype.startsWith('text/') || file.mimetype.startsWith('image/')) {
+  const images = ['image/png','image/jpeg','image/webp','image/gif'];
+  if (allowed.includes(file.mimetype) || images.includes(file.mimetype)) {
     cb(null, true);
   } else {
     cb(new Error('File type not supported'), false);
@@ -29,7 +30,7 @@ export const upload = multer({
 });
 
 const audioFilter = (_req, file, cb) => {
-  if (file.mimetype.startsWith('audio/') || file.mimetype.startsWith('video/') || file.originalname.endsWith('.webm') || file.originalname.endsWith('.wav') || file.originalname.endsWith('.mp3')) {
+  if (['audio/mpeg','audio/wav','audio/x-wav','audio/webm','audio/ogg','audio/mp4'].includes(file.mimetype)) {
     cb(null, true);
   } else {
     cb(new Error('Only audio files are supported.'), false);

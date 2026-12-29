@@ -36,20 +36,33 @@ export default function SplineComponent({
   className = '',
   fallbackToOrb = true,
 }) {
-  const [isMobile, setIsMobile] = useState(false);
+  const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && window.innerWidth < 1024);
+  const [nearViewport, setNearViewport] = useState(false);
+  const wrapRef = React.useRef(null);
   const [hasError, setHasError] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     const checkScreen = () => {
       // Disable heavy 3D rendering on small screens (mobile) for supreme fluid performance
-      setIsMobile(window.innerWidth < 768);
+      setIsMobile(window.innerWidth < 1024);
     };
 
     checkScreen();
     window.addEventListener('resize', checkScreen);
     return () => window.removeEventListener('resize', checkScreen);
   }, []);
+
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el || isMobile) return;
+    const io = new IntersectionObserver(
+      ([entry]) => { if (entry.isIntersecting) { setNearViewport(true); io.disconnect(); } },
+      { rootMargin: '400px' }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [isMobile]);
 
   const handleLoad = () => {
     setIsLoading(false);
@@ -70,7 +83,7 @@ export default function SplineComponent({
   }
 
   return (
-    <div className={`relative w-full h-full min-h-[300px] overflow-hidden ${className}`}>
+    <div ref={wrapRef} className={`relative w-full h-full min-h-[300px] overflow-hidden ${className}`}>
       {/* Loading Overlay */}
       {isLoading && (
         <div className="absolute inset-0 z-20 flex items-center justify-center bg-transparent">
@@ -97,12 +110,12 @@ export default function SplineComponent({
         onError={handleError}
       >
         <Suspense fallback={<div className="flex items-center justify-center w-full h-full"><LoadingOrb text="Activating Hologram..." /></div>}>
-          <SplineReact
+          {nearViewport ? <SplineReact
             scene={scene}
             onLoad={handleLoad}
             onError={handleError}
             className="w-full h-full object-cover"
-          />
+          /> : <div className="flex items-center justify-center w-full h-full"><HologramOrb className="h-64 w-64 opacity-80 md:h-96 md:w-96" /></div>}
         </Suspense>
       </SplineErrorBoundary>
     </div>

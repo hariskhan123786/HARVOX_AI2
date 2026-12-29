@@ -469,7 +469,7 @@ export default function Landing() {
             </motion.div>
             <motion.div initial={{ opacity: 0, y: 36, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.85, delay: 0.12, ease: [0.22, 1, 0.36, 1] }} style={{ y: heroVisualY, scale: heroVisualScale, rotateY: calm3d ? 0 : heroVisualRotateY, transformPerspective: 1200 }} className="relative min-w-0 space-y-5">
               <div className="glass-look group relative aspect-[768/388] overflow-hidden rounded-[1.4rem] shadow-[0_35px_110px_rgba(34,211,238,0.22),0_30px_90px_rgba(0,0,0,0.6)] ring-1 ring-cyan-200/20">
-                <img src="/holo-brain.png" alt="HARVOX neural core" className="brain-parallax h-[112%] w-full object-cover object-center" />
+                <img src="/holo-brain.png" alt="HARVOX neural core" loading="eager" decoding="async" fetchPriority="high" className="brain-parallax h-[112%] w-full object-cover object-center" />
                 <div aria-hidden className="pointer-events-none absolute inset-0 rounded-[1.4rem] shadow-[inset_0_1px_0_rgba(255,255,255,0.22),inset_0_-40px_70px_rgba(5,7,13,0.35)]" />
                 <span className="absolute bottom-4 right-4 flex items-center gap-1.5 rounded-full border border-white/15 bg-black/40 px-2.5 py-1 font-mono text-[10px] text-slate-100 backdrop-blur-md"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#22D3EE]" /> live</span>
               </div>
@@ -843,7 +843,7 @@ $ harvox "deploy checklist banao"
           <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-6 py-20 lg:grid-cols-[0.9fr_1.1fr] lg:px-10 lg:py-24">
             <motion.div {...reveal} className="tilt-wrap relative mx-auto w-full max-w-md">
               <div aria-hidden className="absolute -inset-3 rounded-[2rem] bg-gradient-to-br from-[#7C3AED]/50 via-transparent to-[#22D3EE]/40 blur-xl" />
-              <img src="/creator.jpg" alt="Muhammad Haris Khan, creator of HARVOX"
+              <img src="/creator.jpg" alt="Muhammad Haris Khan, creator of HARVOX" loading="lazy" decoding="async"
                 onMouseMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - 0.5; const y = (e.clientY - r.top) / r.height - 0.5; e.currentTarget.style.transform = `rotateY(${x * 7}deg) rotateX(${-y * 7}deg)`; }}
                 onMouseLeave={(e) => { e.currentTarget.style.transform = ''; }}
                 className="tilt-card relative aspect-[4/5] w-full rounded-[1.8rem] border border-white/15 object-cover shadow-[0_30px_80px_rgba(0,0,0,0.5)]" />
