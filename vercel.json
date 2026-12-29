@@ -6,6 +6,14 @@
   "installCommand": "npm install",
   "rewrites": [
     {
+      "source": "/manifest.webmanifest",
+      "destination": "/api/health?path=manifest.webmanifest"
+    },
+    {
+      "source": "/sw.js",
+      "destination": "/api/health?path=sw.js"
+    },
+    {
       "source": "/api/:path*",
       "destination": "/api/health?path=:path*"
     },

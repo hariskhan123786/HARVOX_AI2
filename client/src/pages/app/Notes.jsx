@@ -1,12 +1,167 @@
 import { useState, useEffect } from 'react';
-import { noteAPI, aiAPI } from '../../services/api';
+import { noteAPI, aiAPI, chatAPI } from '../../services/api';
+import { useParams, Link } from 'react-router-dom';
 import GlassCard from '../../components/ui/GlassCard';
 import NeonButton from '../../components/ui/NeonButton';
 import { FileText, Search, Plus, Trash2, Edit2, Check, X, Copy, Sparkles, BookOpen, Eye, Columns } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import { formatDistanceToNow } from 'date-fns';
 
-export default function Notes() {
+
+// Study page: flashcards, MCQs and a focus timer.
+function StudyPage() {
+  const [subject, setSubject] = useState('Data Structures');
+  const [cards, setCards] = useState([]);
+  const [mcqs, setMcqs] = useState([]);
+  const [idx, setIdx] = useState(0);
+  const [flipped, setFlipped] = useState(false);
+  const [picked, setPicked] = useState({});
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [preset, setPreset] = useState(25);
+  const [seconds, setSeconds] = useState(25 * 60);
+  const [running, setRunning] = useState(false);
+  useEffect(() => {
+    if (!running) return;
+    const id = setInterval(() => setSeconds(v => Math.max(0, v - 1)), 1000);
+    return () => clearInterval(id);
+  }, [running]);
+  useEffect(() => { if (seconds === 0) setRunning(false); }, [seconds]);
+  const mm = String(Math.floor(seconds / 60)).padStart(2, '0');
+  const ss = String(seconds % 60).padStart(2, '0');
+  const progress = preset ? Math.round(((preset * 60 - seconds) / (preset * 60)) * 100) : 0;
+  const generate = async () => {
+    if (!subject.trim()) { setError('Enter a subject first, for example "Operating Systems".'); return; }
+    setLoading(true); setError('');
+    try {
+      const { data } = await aiAPI.chat({ message: `Create study material for "${subject}". Reply ONLY valid JSON: {"flashcards":[{"front":"...","back":"..."}],"mcqs":[{"q":"...","options":["a","b","c","d"],"answer":0}]} with 6 flashcards and 5 MCQs.`, provider: 'groq', model: 'llama-3.1-8b-instant' });
+      const text = data.reply || data.response || data.message || data.content || '';
+      const json = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
+      setCards(json.flashcards || []); setMcqs(json.mcqs || []); setIdx(0); setFlipped(false); setPicked({});
+      if (!json.flashcards?.length) setError('No study material was generated. Please try again.');
+    } catch { setError('Study material could not be generated right now. The model may be busy — please try again.'); }
+    setLoading(false);
+  };
+  const answered = Object.keys(picked).length;
+  const score = mcqs.filter((m, i) => picked[i] === m.answer).length;
+  return (
+    <div className="min-h-screen bg-transparent text-white p-4 sm:p-8 max-w-6xl mx-auto w-full">
+      <p className="text-xs font-black tracking-[0.25em] text-cyan-300">HARVOX STUDY</p>
+      <h1 className="text-3xl sm:text-4xl font-black mt-2">Study smarter, one topic at a time</h1>
+      <p className="text-slate-400 mt-2 max-w-2xl">Generate flashcards and MCQs for any subject, then practise with a focused timer.</p>
+
+      <div className="grid lg:grid-cols-[1fr_320px] gap-4 mt-8">
+        <section className="rounded-3xl border border-violet-400/25 bg-[#0B1020]/90 p-5 sm:p-6 shadow-[0_20px_60px_rgba(0,0,0,0.35)]">
+          <label className="text-xs font-bold tracking-wider text-slate-400">SUBJECT</label>
+          <div className="flex flex-wrap gap-3 mt-2">
+            <input value={subject} onChange={e => setSubject(e.target.value)} onKeyDown={e => e.key === 'Enter' && generate()} placeholder="e.g. Operating Systems, React, Physics"
+              className="flex-1 min-w-[220px] px-4 py-3 rounded-xl bg-white/5 border border-white/10 outline-none focus:border-cyan-400/60 placeholder:text-slate-500" />
+            <button onClick={generate} disabled={loading} className="px-5 py-3 rounded-xl font-bold bg-gradient-to-r from-violet-600 to-cyan-500 disabled:opacity-50 hover:brightness-110 transition">
+              {loading ? 'Generating…' : 'Generate flashcards + MCQs'}</button>
+          </div>
+          <div className="flex flex-wrap gap-2 mt-4">
+            {['Data Structures','Operating Systems','Database Systems','React','Computer Networks'].map(x => (
+              <button key={x} onClick={() => setSubject(x)} className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition ${subject === x ? 'border-cyan-400/60 bg-cyan-400/10 text-cyan-200' : 'border-white/10 bg-white/5 text-slate-400 hover:text-white'}`}>{x}</button>
+            ))}
+          </div>
+          {error && <p className="mt-4 rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm text-amber-200">{error}</p>}
+          {cards.length === 0 && !loading && (
+            <div className="mt-6 rounded-2xl border border-dashed border-white/15 bg-white/[0.03] p-6 text-center">
+              <p className="font-bold">Your study set will appear here</p>
+              <p className="text-sm text-slate-400 mt-1">Choose a subject and generate 6 flashcards with 5 practice MCQs.</p>
+            </div>
+          )}
+        </section>
+
+        <section className="rounded-3xl border border-cyan-400/25 bg-[#0B1020]/90 p-5 sm:p-6">
+          <p className="text-xs font-bold tracking-wider text-slate-400">FOCUS TIMER</p>
+          <p className="font-mono text-5xl font-black mt-3 tabular-nums">{mm}:{ss}</p>
+          <div className="h-2 rounded-full bg-white/10 mt-4 overflow-hidden"><div className="h-full rounded-full bg-gradient-to-r from-violet-500 to-cyan-400 transition-all duration-500" style={{ width: `${progress}%` }} /></div>
+          <div className="flex gap-2 mt-4">
+            {[15,25,50].map(m => (
+              <button key={m} onClick={() => { setPreset(m); setSeconds(m * 60); setRunning(false); }} className={`px-3 py-1.5 rounded-full text-xs font-bold border ${preset === m ? 'border-violet-400/60 bg-violet-500/15 text-violet-200' : 'border-white/10 bg-white/5 text-slate-400'}`}>{m} min</button>
+            ))}
+          </div>
+          <div className="flex gap-2 mt-4">
+            <button onClick={() => setRunning(r => !r)} className="flex-1 px-4 py-2.5 rounded-xl font-bold bg-gradient-to-r from-violet-600 to-cyan-500">{running ? 'Pause' : seconds === 0 ? 'Restart' : 'Start focus'}</button>
+            <button onClick={() => { setSeconds(preset * 60); setRunning(false); }} className="px-4 py-2.5 rounded-xl border border-white/10 bg-white/5 text-slate-300">Reset</button>
+          </div>
+          {seconds === 0 && <p className="text-sm text-emerald-300 mt-3">Session complete. Take a short break.</p>}
+        </section>
+      </div>
+
+      {cards.length > 0 && (
+        <section className="mt-8">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-xl font-black">Flashcards</h2>
+            <span className="text-sm text-slate-400">{idx + 1} of {cards.length}</span>
+          </div>
+          <div className="h-1.5 rounded-full bg-white/10 mt-3 overflow-hidden"><div className="h-full bg-gradient-to-r from-violet-500 to-cyan-400 transition-all" style={{ width: `${((idx + 1) / cards.length) * 100}%` }} /></div>
+          <button onClick={() => setFlipped(f => !f)} className="w-full min-h-[220px] rounded-3xl border border-violet-400/30 bg-gradient-to-br from-violet-600/20 via-[#0B1020] to-cyan-500/10 p-8 text-left mt-4 hover:border-cyan-400/50 transition">
+            <span className="text-xs text-cyan-300 font-black tracking-wider">{flipped ? 'ANSWER' : 'QUESTION'} · Click to flip</span>
+            <p className="text-2xl sm:text-3xl font-bold mt-4 leading-snug">{flipped ? cards[idx].back : cards[idx].front}</p>
+          </button>
+          <div className="flex gap-3 mt-3">
+            <button onClick={() => { setIdx(i => Math.max(0, i - 1)); setFlipped(false); }} disabled={idx === 0} className="px-4 py-2 rounded-lg bg-white/5 border border-white/10 disabled:opacity-40">Previous</button>
+            <button onClick={() => { setIdx(i => Math.min(cards.length - 1, i + 1)); setFlipped(false); }} disabled={idx === cards.length - 1} className="px-4 py-2 rounded-lg bg-white/5 border border-white/10 disabled:opacity-40">Next card</button>
+          </div>
+        </section>
+      )}
+
+      {mcqs.length > 0 && (
+        <section className="mt-10">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-xl font-black">MCQ practice</h2>
+            <span className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1 text-sm font-bold text-emerald-300">Score {score}/{mcqs.length} · Answered {answered}</span>
+          </div>
+          <div className="space-y-4 mt-4">
+            {mcqs.map((m, i) => (
+              <div key={i} className="rounded-2xl border border-white/10 bg-[#0B1020]/80 p-5">
+                <p className="font-bold">{i + 1}. {m.q}</p>
+                <div className="grid sm:grid-cols-2 gap-2 mt-3">
+                  {m.options.map((o, j) => {
+                    const state = picked[i] === undefined ? 'hover:border-cyan-400/50' : j === m.answer ? 'border-emerald-400/70 bg-emerald-400/10' : picked[i] === j ? 'border-rose-400/70 bg-rose-400/10' : 'opacity-60';
+                    return <button key={j} onClick={() => setPicked(p => ({ ...p, [i]: j }))} className={`text-left px-4 py-3 rounded-xl border border-white/10 bg-white/5 transition ${state}`}><span className="font-black text-cyan-300 mr-2">{'ABCD'[j]}.</span>{o}</button>;
+                  })}
+                </div>
+                {picked[i] !== undefined && <p className={`text-sm mt-3 font-semibold ${picked[i] === m.answer ? 'text-emerald-300' : 'text-rose-300'}`}>{picked[i] === m.answer ? 'Correct.' : `Not quite — the correct answer is ${'ABCD'[m.answer]}.`}</p>}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
+
+// Shared chat (public link)
+function SharedChatPage() {
+  const { token } = useParams();
+  const [chat, setChat] = useState(null);
+  const [error, setError] = useState('');
+  useEffect(() => { chatAPI.shared(token).then(({ data }) => setChat(data.chat)).catch(() => setError('This share link has expired or is invalid.')); }, [token]);
+  return (
+    <div className="min-h-screen text-white p-4 sm:p-8 max-w-3xl mx-auto w-full">
+      <p className="text-cyan-300 font-black tracking-widest text-xs">HARVOX AI · SHARED CHAT</p>
+      <h1 className="text-3xl font-black mt-2">{chat?.title || 'Shared chat'}</h1>
+      {error && <p className="mt-6 text-amber-300">{error}</p>}
+      <div className="space-y-4 mt-8">
+        {(chat?.messages || []).map((m, i) => (
+          <div key={i} className={`rounded-2xl p-5 border ${m.role === 'user' ? 'border-violet-400/30 bg-violet-600/10' : 'border-white/10 bg-white/[0.03]'}`}>
+            <p className="text-xs font-bold text-gray-400 mb-2">{m.role === 'user' ? 'USER' : 'HARVOX'}</p>
+            <div className="prose prose-invert max-w-none"><ReactMarkdown>{m.content}</ReactMarkdown></div>
+          </div>
+        ))}
+      </div>
+      <Link to="/register" className="inline-block mt-10 px-6 py-3 rounded-xl font-bold bg-gradient-to-r from-violet-600 to-cyan-500">Create a free account</Link>
+    </div>
+  );
+}
+
+export default function Notes({ study, shared } = {}) {
+  if (shared) return <SharedChatPage />;
+  if (study) return <StudyPage />;
+
   const [notes, setNotes] = useState([]);
   const [search, setSearch] = useState('');
   const [activeNote, setActiveNote] = useState(null);

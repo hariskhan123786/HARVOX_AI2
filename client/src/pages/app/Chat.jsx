@@ -8,7 +8,7 @@ import {
   FileText, Lightbulb, Briefcase, Bot, User, Menu, ChevronLeft, ChevronRight,
   Search, Trash2, LogOut, RotateCcw, History, Zap, AlertTriangle
 } from 'lucide-react';
-import { aiAPI, chatAPI } from '../../services/api';
+import { aiAPI, chatAPI, compareAPI, webSearchAPI, imageAPI } from '../../services/api';
 import Sidebar from '../../components/layout/Sidebar';
 import { useAuthStore } from '../../store/authStore';
 import { useSidebarStore } from '../../store/sidebarStore';
@@ -416,6 +416,16 @@ export default function Chat() {
   const [personalityMode,   setPersonalityMode]   = useState('professional');
   const [metrics, setMetrics]           = useState(null);
   const [failoverNotice, setFailoverNotice] = useState(null);
+  // Comparison stays hidden by default. Normal chat shows one answer;
+  // the side-by-side panel opens only when the user clicks Compare.
+  const [toolPanel, setToolPanel] = useState(null); // compare | web | image
+  const [toolBusy, setToolBusy] = useState(false);
+  const [compareAnswers, setCompareAnswers] = useState([]);
+  const [chosenAnswer, setChosenAnswer] = useState(null);
+  const [webResult, setWebResult] = useState(null);
+  const [genImage, setGenImage] = useState('');
+  const [toolError, setToolError] = useState('');
+  const [shareMsg, setShareMsg] = useState('');
   const modelBtnRef = useRef(null);
   const modeBtnRef  = useRef(null);
 
@@ -423,6 +433,17 @@ export default function Chat() {
   useEffect(() => {
     chatAPI.list().then(({ data }) => setChats(data.chats || []));
   }, []);
+
+  useEffect(() => {
+    if (!searchQuery.trim()) return;
+    const id = setTimeout(() => {
+      chatAPI.search(searchQuery).then(({ data }) => { if (data.chats?.length) setChats(prev => {
+        const ids = new Set(prev.map(c => c._id));
+        return [...data.chats, ...prev.filter(c => !data.chats.some(x => x._id === c._id))];
+      }); }).catch(() => {});
+    }, 400);
+    return () => clearTimeout(id);
+  }, [searchQuery]);
 
   // ── Load AI Metrics ──
   useEffect(() => {
@@ -457,6 +478,7 @@ export default function Chat() {
       const { data } = await chatAPI.get(id);
       setActiveChat(data.chat);
       setMessages(data.chat.messages || []);
+      setToolPanel(null); setCompareAnswers([]); setChosenAnswer(null); setToolError('');
       setShowSidebar(false);
     } catch (err) {
       console.error('Load chat error:', err);
@@ -470,6 +492,7 @@ export default function Chat() {
     }
     setActiveChat(null);
     setMessages([]);
+    setToolPanel(null); setCompareAnswers([]); setChosenAnswer(null); setToolError(''); setShareMsg('');
     setInput('');
     setLoading(false);
     setShowSidebar(false);
@@ -492,6 +515,7 @@ export default function Chat() {
   const handleSend = async (text) => {
     const msg = (text || input).trim();
     if (!msg || loading) return;
+    setToolPanel(null); setCompareAnswers([]); setChosenAnswer(null); setToolError('');
     setInput('');
 
     // Reset textarea height
@@ -615,6 +639,35 @@ export default function Chat() {
       new Blob([text], { type: 'text/markdown' }),
       `harvox-chat-${Date.now()}.md`
     );
+  };
+
+
+  const runTool = async (kind) => {
+    const q = input.trim();
+    if (!q || toolBusy) { setToolPanel(kind); setToolError('Type your question in the message box first, then choose Compare, Web search, or Image.'); return; }
+    setToolPanel(kind); setToolBusy(true); setToolError('');
+    try {
+      if (kind === 'compare') { const { data } = await compareAPI.ask(q); setCompareAnswers(data.answers || []); setChosenAnswer(null); }
+      if (kind === 'web') { const { data } = await webSearchAPI.ask(q); setWebResult(data); }
+      if (kind === 'image') { const { data } = await imageAPI.generate(q); setGenImage(data.image || ''); }
+    } catch (e) { setToolError(e.response?.data?.message || 'This tool could not run right now. Please try again.'); }
+    setToolBusy(false);
+  };
+  const shareChat = async () => {
+    if (!activeChat?._id) { setShareMsg('Send a message first so this chat is saved, then share it.'); return; }
+    try {
+      const { data } = await chatAPI.share(activeChat._id);
+      const url = `${window.location.origin}/shared/${data.token}`;
+      await navigator.clipboard.writeText(url).catch(() => {});
+      setShareMsg(`Share link copied (valid for 30 days): ${url}`);
+    } catch (e) { setShareMsg(e.response?.data?.message || 'Could not create a share link. Please try again.'); }
+  };
+  const exportPdf = () => {
+    const esc = (t) => String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const w = window.open('', '_blank');
+    if (!w) return;
+    w.document.write(`<html><head><title>HARVOX Chat</title><style>body{font-family:Arial;padding:32px;color:#111}h1{color:#7C3AED}.m{margin:18px 0;padding:14px;border:1px solid #ddd;border-radius:12px;white-space:pre-wrap}.r{font-weight:bold;color:#7C3AED}</style></head><body><h1>HARVOX AI Chat</h1>${messages.map(m => `<div class="m"><div class="r">${esc(m.role.toUpperCase())}</div>${esc(m.content)}</div>`).join('')}</body></html>`);
+    w.document.close(); w.focus(); w.print();
   };
 
   const filteredChats = chats.filter((c) =>
@@ -757,6 +810,16 @@ export default function Chat() {
               </button>
             )}
 
+            {[['compare','Compare models'],['web','Web search'],['image','Image']].map(([k,label]) => (
+              <button key={k} onClick={() => runTool(k)} className="flex items-center gap-1.5 px-3 py-1.5 text-[10px] font-semibold text-gray-400 hover:text-white bg-white/5 hover:bg-white/10 border border-white/5 rounded-lg transition-all" title={label === 'Compare' ? 'Compare two models side by side' : label}>
+                <span>{label}</span>
+              </button>
+            ))}
+            {messages.length > 0 && (<>
+              <button onClick={shareChat} className="px-3 py-1.5 text-[10px] font-semibold text-gray-400 hover:text-white bg-white/5 border border-white/5 rounded-lg">Share</button>
+              <button onClick={exportPdf} className="px-3 py-1.5 text-[10px] font-semibold text-gray-400 hover:text-white bg-white/5 border border-white/5 rounded-lg">PDF</button>
+            </>)}
+
             {/* History Toggle */}
             <button
               onClick={() => setShowHistory(!showHistory)}
@@ -804,6 +867,45 @@ export default function Chat() {
             </button>
           </div>
         </header>
+
+
+        {(toolPanel || shareMsg) && (
+          <div className="mx-4 mt-3 rounded-2xl border border-violet-400/25 bg-[#0B1020]/90 backdrop-blur p-4 z-20 max-h-[45vh] overflow-y-auto">
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-black tracking-wider text-cyan-300">{toolPanel === 'compare' ? 'TWO-MODEL COMPARISON' : toolPanel === 'web' ? 'WEB SEARCH · SOURCES' : toolPanel === 'image' ? 'IMAGE GENERATION' : 'SHARE'}</p>
+              <button onClick={() => { setToolPanel(null); setCompareAnswers([]); setChosenAnswer(null); setToolError(''); setShareMsg(''); }} aria-label="Close panel" className="text-gray-400 hover:text-white"><X size={14} /></button>
+            </div>
+            {shareMsg && <p className="text-sm text-emerald-300 mt-2 break-all">{shareMsg}</p>}
+            {toolBusy && <p className="text-sm text-gray-300 mt-3">Working…</p>}
+            {toolError && <p className="text-sm text-amber-300 mt-3">{toolError}</p>}
+            {toolPanel === 'compare' && compareAnswers.length > 0 && (
+              <div className="grid md:grid-cols-2 gap-3 mt-3">
+                {compareAnswers.map((a, i) => (
+                  <div key={i} className={`rounded-xl border p-4 ${chosenAnswer === i ? 'border-emerald-400/70 bg-emerald-400/5' : 'border-white/10 bg-white/[0.03]'}`}>
+                    <p className="text-xs font-bold text-violet-300">{a.label} · {(a.ms/1000).toFixed(1)}s</p>
+                    <p className="text-sm text-gray-200 whitespace-pre-wrap mt-2">{a.text}</p>
+                    <button onClick={() => setChosenAnswer(i)} className="mt-3 px-3 py-1.5 rounded-lg text-xs font-bold bg-gradient-to-r from-violet-600 to-cyan-500">{chosenAnswer === i ? '✓ Selected as best' : 'Choose this answer'}</button>
+                  </div>
+                ))}
+              </div>
+            )}
+            {toolPanel === 'web' && webResult && (
+              <div className="mt-3">
+                {webResult.answer && <p className="text-sm text-gray-200 whitespace-pre-wrap">{webResult.answer}</p>}
+                {webResult.note && <p className="text-sm text-amber-300">{webResult.note}</p>}
+                <div className="mt-3 space-y-2">
+                  {(webResult.sources || []).map((x, i) => (
+                    <a key={i} href={x.url} target="_blank" rel="noreferrer" className="block rounded-xl border border-white/10 bg-white/[0.03] p-3 hover:border-cyan-400/40">
+                      <p className="text-sm font-bold text-cyan-300">[{i + 1}] {x.title}</p>
+                      <p className="text-xs text-gray-400 mt-1">{x.snippet}</p>
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
+            {toolPanel === 'image' && genImage && <img src={genImage} alt="Generated" className="mt-3 rounded-2xl max-w-full sm:max-w-md border border-white/10" />}
+          </div>
+        )}
 
         {/* Messages Body */}
         {messages.length === 0 ? (

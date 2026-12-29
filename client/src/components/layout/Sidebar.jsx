@@ -2,7 +2,7 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   LayoutDashboard, MessageSquare, Code2, Bug, FolderKanban,
-  FileText, Mic, Settings, Crown, Upload, CreditCard, User,
+  FileText, BookOpen, Mic, Settings, Crown, Upload, CreditCard, User,
   MonitorPlay, LogOut, ChevronLeft, ChevronRight, Brain, Zap,
   ChevronDown,
 } from 'lucide-react';
@@ -37,6 +37,7 @@ const NAV_GROUPS = [
     label: 'Personal',
     items: [
       { to: '/app/notes',            icon: FileText,        label: 'Notes',             neon: '#34d399' },
+      { to: '/app/study',            icon: BookOpen,        label: 'Study',             neon: '#22D3EE' },
       { to: '/app/voice',            icon: Mic,             label: 'Voice Assistant',   neon: '#A78BFA' },
       { to: '/app/profile',          icon: User,            label: 'Profile',           neon: '#7C3AED' },
       { to: '/app/settings',         icon: Settings,        label: 'Settings',          neon: '#6b7280' },

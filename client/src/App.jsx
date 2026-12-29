@@ -143,6 +143,7 @@ export default function App() {
           <Route path="/" element={<PageTransition><Landing /></PageTransition>} />
           <Route path="/about" element={<PageTransition><About /></PageTransition>} />
           <Route path="/pricing" element={<PageTransition><Pricing /></PageTransition>} />
+          <Route path="/shared/:token" element={<PageTransition><Notes shared /></PageTransition>} />
           <Route path="/login" element={<PageTransition><Login /></PageTransition>} />
           <Route path="/register" element={<PageTransition><Register /></PageTransition>} />
           <Route path="/forgot-password" element={<PageTransition><ForgotPassword /></PageTransition>} />
@@ -164,6 +165,7 @@ export default function App() {
             <Route path="project-generator" element={<ProjectGenerator />} />
             <Route path="file-analyzer" element={<FileAnalyzer />} />
             <Route path="notes" element={<Notes />} />
+            <Route path="study" element={<Notes study />} />
             <Route path="voice" element={<VoiceAssistant />} />
             <Route path="brain" element={<BrainCore />} />
             <Route path="profile" element={<Profile />} />

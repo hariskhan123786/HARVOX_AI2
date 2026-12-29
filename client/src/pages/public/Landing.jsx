@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useInView, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion';
 import { ArrowRight, ArrowUp, Brain, Check, ChevronDown, FileText, FolderOpen, GraduationCap, Mic, Paperclip, Plus, RefreshCw, Terminal, Waves, Github, Linkedin, Menu, X, Code2, BookOpen, Palette, Globe2, UserPlus, MousePointerClick, Sparkles } from 'lucide-react';
 import SplineComponent from '../../components/ui/spline';
+import { demoAPI } from '../../services/api';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
@@ -379,6 +380,61 @@ const faqs = [
   ['Do I need to install anything?', 'No. HARVOX runs in the browser — chat, voice, files and the terminal included.'],
 ];
 
+
+// Demo chat (3 questions, no login) + PWA install
+function DemoChat() {
+  const [msgs, setMsgs] = useState([]);
+  const [input, setInput] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [remaining, setRemaining] = useState(3);
+  const [installEvt, setInstallEvt] = useState(null);
+  useEffect(() => {
+    const h = (e) => { e.preventDefault(); setInstallEvt(e); };
+    window.addEventListener('beforeinstallprompt', h);
+    return () => window.removeEventListener('beforeinstallprompt', h);
+  }, []);
+  const ask = async () => {
+    const q = input.trim(); if (!q || busy) return;
+    setInput(''); setBusy(true); setMsgs(m => [...m, { role: 'user', text: q }]);
+    try {
+      const { data } = await demoAPI.ask(q);
+      setRemaining(data.remaining ?? remaining - 1);
+      setMsgs(m => [...m, { role: 'assistant', text: data.reply }]);
+    } catch (e) {
+      setMsgs(m => [...m, { role: 'assistant', text: e.response?.data?.message || 'The demo is not available right now. Please try again shortly.' }]);
+      if (e.response?.status === 429) setRemaining(0);
+    }
+    setBusy(false);
+  };
+  return (
+    <section className="mx-auto max-w-4xl px-6 py-16 lg:px-10">
+      <p className="text-xs font-black tracking-[0.25em] text-cyan-300">TRY WITHOUT LOGIN</p>
+      <h2 className="gsap-reveal text-3xl sm:text-4xl font-black mt-3">Try HARVOX before you create an account</h2>
+      <p className="text-gray-400 mt-2">Ask 3 questions free, no login needed. {remaining} remaining.</p>
+      <div className="mt-6 rounded-3xl border border-violet-400/25 bg-[#0B1020]/90 p-4 sm:p-6">
+        <div className="space-y-3 max-h-80 overflow-y-auto">
+          {msgs.length === 0 && <p className="text-gray-500 text-sm">Example: "Explain useState in React"</p>}
+          {msgs.map((m, i) => (
+            <div key={i} className={`rounded-2xl p-4 text-sm whitespace-pre-wrap ${m.role === 'user' ? 'bg-violet-600/15 border border-violet-400/25 ml-8' : 'bg-white/[0.04] border border-white/10 mr-8'}`}>{m.text}</div>
+          ))}
+          {busy && <p className="text-gray-400 text-sm">HARVOX is thinking…</p>}
+        </div>
+        <div className="flex gap-2 mt-4">
+          <input value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && ask()}
+            placeholder="Type your question…" maxLength={500}
+            className="flex-1 px-4 py-3 rounded-xl bg-white/5 border border-white/10 outline-none focus:border-cyan-400/60 text-white" />
+          <button onClick={ask} disabled={busy || remaining <= 0} className="px-5 py-3 rounded-xl font-bold bg-gradient-to-r from-violet-600 to-cyan-500 disabled:opacity-50">Ask</button>
+        </div>
+        {remaining <= 0 && <Link to="/register" className="inline-block mt-4 font-bold text-cyan-300">Create a free account to continue →</Link>}
+      </div>
+      <button onClick={async () => { if (installEvt) { installEvt.prompt(); } else alert('Open your phone browser menu and choose "Add to Home Screen" or "Install app".'); }}
+        className="mt-6 px-6 py-3 rounded-xl font-bold border border-cyan-400/40 bg-cyan-400/10 hover:bg-cyan-400/20">
+        Install HARVOX on your phone
+      </button>
+    </section>
+  );
+}
+
 export default function Landing() {
   const [openFaq, setOpenFaq] = useState(0);
   const heroRef = useRef(null);
@@ -479,6 +535,7 @@ export default function Landing() {
         </section>
 
         {/* Haris ka Spline 3D model — hero ke neeche */}
+        <DemoChat />
         <section ref={splineRef} className="scene-3d relative overflow-hidden">
           <motion.div aria-hidden style={{ opacity: splineGlow }} className="pointer-events-none absolute inset-0">
             <div className="blur-orb absolute left-1/2 top-0 h-96 w-[42rem] -translate-x-1/2 rounded-full bg-[#7C3AED]/25 blur-[130px]" />
@@ -698,7 +755,7 @@ api/  client/  notes/  README.md
 $ npm run dev
   VITE ready in 412 ms
   Local: http://localhost:5173/
-$ harvox "deploy checklist banao"
+$ harvox "create a deploy checklist"
   ✓ build passes   ✓ env vars set
   ✓ routes tested  → ready to ship`}</pre>
               <div className="flex items-center gap-5 border-t border-white/[0.07] px-5 py-3.5 text-xs text-slate-500">

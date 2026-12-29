@@ -161,14 +161,47 @@ const limiter = rateLimit({
 app.use('/api', limiter);
 
 // ── Health Check ───────────────────────────────────────────────────────────────
+const bootAt = Date.now();
 app.get('/api/health', async (_, res) => {
+  const t0 = Date.now();
   const dbHealth = await getDBHealth();
   res.json({
     status: dbHealth.status === 'ok' ? 'ok' : 'degraded',
-    database: dbHealth,
+    database: { ...dbHealth, latencyMs: Date.now() - t0 },
     ai: isAIConfigured(),
+    providers: {
+      gemini: !!process.env.GEMINI_API_KEY, groq: !!process.env.GROQ_API_KEY,
+      cerebras: !!process.env.CEREBRAS_API_KEY, openrouter: !!process.env.OPENROUTER_API_KEY,
+    },
+    uptimeSec: Math.round((Date.now() - bootAt) / 1000),
+    version: 'v20',
     timestamp: new Date().toISOString(),
   });
+});
+
+// ── PWA manifest + service worker served from existing server file ──
+// (no new files; vercel.json rewrites /manifest.webmanifest and /sw.js here)
+app.get('/api/manifest.webmanifest', (_, res) => {
+  res.type('application/manifest+json').json({
+    name: 'HARVOX AI', short_name: 'HARVOX', start_url: '/', scope: '/',
+    display: 'standalone', background_color: '#05070D', theme_color: '#05070D',
+    description: 'Four AI models, one workspace.',
+    icons: [
+      { src: '/ai-chat-3d.png', sizes: '1024x1024', type: 'image/png', purpose: 'any' },
+      { src: '/workspace_3d.png', sizes: '1024x1024', type: 'image/png', purpose: 'maskable' },
+    ],
+  });
+});
+app.get('/api/sw.js', (_, res) => {
+  res.type('application/javascript').send(`
+const CACHE='harvox-v20';
+self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['/','/ai-chat-3d.png'])).then(()=>self.skipWaiting()))});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
+self.addEventListener('fetch',e=>{
+  const u=new URL(e.request.url);
+  if(e.request.method!=='GET'||u.pathname.startsWith('/api/'))return;
+  e.respondWith(fetch(e.request).then(r=>{const c=r.clone();caches.open(CACHE).then(x=>x.put(e.request,c));return r}).catch(()=>caches.match(e.request).then(r=>r||caches.match('/'))));
+});`);
 });
 
 // ── Routes ─────────────────────────────────────────────────────────────────────

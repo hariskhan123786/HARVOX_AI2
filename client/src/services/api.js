@@ -152,11 +152,19 @@ export const aiAPI = {
   transcribe: (formData) => api.post('/ai/voice/stt', formData, { headers: { 'Content-Type': 'multipart/form-data' } }),
 };
 
+export const demoAPI = { ask: (message) => api.post('/ai/demo', { message }, { skipAuthRedirect: true }) };
+export const compareAPI = { ask: (message) => api.post('/ai/compare', { message }) };
+export const webSearchAPI = { ask: (query) => api.post('/ai/web-search', { query }) };
+export const imageAPI = { generate: (prompt) => api.post('/ai/image', { prompt }) };
+
 export const chatAPI = {
   list: () => api.get('/chats'),
   get: (id) => api.get(`/chats/${id}`),
   delete: (id) => api.delete(`/chats/${id}`),
   bookmark: (data) => api.patch('/chats/bookmark', data),
+  share: (id) => api.post(`/chats/${id}/share`),
+  shared: (token) => api.get(`/chats/shared/${token}`, { skipAuthRedirect: true }),
+  search: (q) => api.get('/chats/search', { params: { q } }),
 };
 
 export const noteAPI = {
