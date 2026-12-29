@@ -28,7 +28,7 @@ export default function FloatingParticles() {
           },
         },
         particles: {
-          color: { value: ['#8A2BE2', '#00F0FF', '#FF00C8'] },
+          color: { value: ['#7C3AED', '#22D3EE', '#A78BFA'] },
           links: {
             color: '#ffffff',
             distance: 150,

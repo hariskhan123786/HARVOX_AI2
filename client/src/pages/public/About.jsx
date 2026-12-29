@@ -11,8 +11,11 @@ function Logo() {
     <Link to="/" className="flex items-center gap-3">
       <svg width="38" height="38" viewBox="0 0 48 48" fill="none" aria-hidden>
         <defs><linearGradient id="hv-logo" x1="4" y1="4" x2="44" y2="44"><stop stopColor="#A78BFA"/><stop offset="1" stopColor="#22D3EE"/></linearGradient></defs>
-        <path d="M24 3 42 13.5v21L24 45 6 34.5v-21L24 3Z" stroke="url(#hv-logo)" strokeWidth="3.5"/>
-        <path d="M24 12 34 18v12L24 36 14 30V18l10-6Z" stroke="url(#hv-logo)" strokeWidth="2.5" opacity=".75"/>
+        <rect x="7" y="5" width="10" height="38" rx="3.5" fill="url(#hv-logo)"/>
+        <rect x="31" y="5" width="10" height="38" rx="3.5" fill="url(#hv-logo)"/>
+        <path d="M17 24h14" stroke="url(#hv-logo)" strokeWidth="5"/>
+        <circle cx="24" cy="24" r="6.5" fill="#05070D" stroke="url(#hv-logo)" strokeWidth="3"/>
+        <circle cx="24" cy="24" r="2.8" fill="#67E8F9"/>
       </svg>
       <span className="font-hero text-[26px] font-semibold tracking-[0.08em] text-white">HARVOX</span>
     </Link>
@@ -59,7 +62,7 @@ function PublicFooter() {
         <div>
           <Logo />
           <p className="mt-5 max-w-sm text-sm leading-relaxed text-slate-500">
-            Gemini, Groq, Cerebras and OpenRouter in one browser workspace — chat, voice, files and a terminal, built by Haris Khan in Quetta.
+            Gemini, Groq, Cerebras and OpenRouter in one browser workspace — chat, voice, files and a terminal, built by Muhammad Haris Khan in Quetta.
           </p>
           <div className="mt-6 flex gap-3">
             <a href="https://github.com/hariskhan123786" target="_blank" rel="noopener noreferrer" aria-label="GitHub" className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 text-slate-400 transition-colors hover:border-white/30 hover:text-slate-50"><Github size={16} /></a>
@@ -86,7 +89,7 @@ function PublicFooter() {
       <div className="border-t border-white/[0.07]">
         <div className="mx-auto flex max-w-7xl flex-col justify-between gap-2 px-6 py-6 text-xs text-slate-600 sm:flex-row lg:px-10">
           <p>© {new Date().getFullYear()} HARVOX AI</p>
-          <p>Built by Haris Khan · Quetta, Pakistan</p>
+          <p>Built by <a href="https://portfolio-new-blush-phi-42.vercel.app" target="_blank" rel="noopener noreferrer" className="text-slate-300 underline decoration-[#22D3EE]/50 underline-offset-4 hover:text-white">Muhammad Haris Khan</a> · Quetta, Pakistan</p>
         </div>
       </div>
     </footer>

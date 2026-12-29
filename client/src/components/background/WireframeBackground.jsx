@@ -110,7 +110,7 @@ export default function WireframeBackground() {
         const avgZ = (z1 + z2) / 2; // -1 to 1
         const alpha = Math.max(0.1, (avgZ + 1) / 2 * 0.25); // mapped to 0.1 - 0.35
 
-        ctx.strokeStyle = `rgba(223, 255, 0, ${alpha})`; // Acid yellow color overlay
+        ctx.strokeStyle = `rgba(34, 211, 238, ${alpha})`; // Acid yellow color overlay
         ctx.beginPath();
         ctx.moveTo(p1[0], p1[1]);
         ctx.lineTo(p2[0], p2[1]);
@@ -123,16 +123,16 @@ export default function WireframeBackground() {
         const size = Math.max(1.5, (z + 1) * 2);
         const alpha = Math.max(0.15, (z + 1) / 2 * 0.4);
 
-        ctx.fillStyle = `rgba(0, 240, 255, ${alpha})`; // Neon blue dots
+        ctx.fillStyle = `rgba(34, 211, 238, ${alpha})`; // Neon blue dots
         ctx.beginPath();
         ctx.arc(p[0], p[1], size, 0, Math.PI * 2);
         ctx.fill();
 
         // Small neon glow around front vertices
         if (z > 0.5) {
-          ctx.shadowColor = '#00F0FF';
+          ctx.shadowColor = '#22D3EE';
           ctx.shadowBlur = 8;
-          ctx.fillStyle = `rgba(0, 240, 255, ${alpha * 0.5})`;
+          ctx.fillStyle = `rgba(34, 211, 238, ${alpha * 0.5})`;
           ctx.beginPath();
           ctx.arc(p[0], p[1], size * 1.5, 0, Math.PI * 2);
           ctx.fill();

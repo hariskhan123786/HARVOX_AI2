@@ -9,20 +9,20 @@ import { motion, AnimatePresence } from 'framer-motion';
 
 const AGENT_BADGES = {
   ceo: { label: 'CEO AGENT', style: 'border-[#fbbf24] text-[#fbbf24] bg-[#fbbf24]/5 shadow-[0_0_8px_rgba(251,191,36,0.15)]' },
-  ui: { label: 'UI AGENT', style: 'border-[#be5cf6] text-[#be5cf6] bg-[#be5cf6]/5 shadow-[0_0_8px_rgba(190,92,246,0.15)]' },
-  dev: { label: 'DEVELOPER AGENT', style: 'border-[#00f0ff] text-[#00f0ff] bg-[#00f0ff]/5 shadow-[0_0_8px_rgba(0,240,255,0.15)]' },
+  ui: { label: 'UI AGENT', style: 'border-[#A78BFA] text-[#A78BFA] bg-[#A78BFA]/5 shadow-[0_0_8px_rgba(190,92,246,0.15)]' },
+  dev: { label: 'DEVELOPER AGENT', style: 'border-[#22D3EE] text-[#22D3EE] bg-[#22D3EE]/5 shadow-[0_0_8px_rgba(0,240,255,0.15)]' },
   research: { label: 'RESEARCH AGENT', style: 'border-[#34d399] text-[#34d399] bg-[#34d399]/5 shadow-[0_0_8px_rgba(52,211,153,0.15)]' },
   deploy: { label: 'DEPLOYMENT AGENT', style: 'border-[#f87171] text-[#f87171] bg-[#f87171]/5 shadow-[0_0_8px_rgba(248,113,113,0.15)]' },
   // Phase 10 Engines
-  media: { label: 'MEDIA ENGINE', style: 'border-[#be5cf6] text-[#be5cf6] bg-[#be5cf6]/5 shadow-[0_0_8px_rgba(190,92,246,0.15)]' },
-  browser: { label: 'BROWSER ENGINE', style: 'border-[#00f0ff] text-[#00f0ff] bg-[#00f0ff]/5 shadow-[0_0_8px_rgba(0,240,255,0.15)]' },
+  media: { label: 'MEDIA ENGINE', style: 'border-[#A78BFA] text-[#A78BFA] bg-[#A78BFA]/5 shadow-[0_0_8px_rgba(190,92,246,0.15)]' },
+  browser: { label: 'BROWSER ENGINE', style: 'border-[#22D3EE] text-[#22D3EE] bg-[#22D3EE]/5 shadow-[0_0_8px_rgba(0,240,255,0.15)]' },
   whatsapp: { label: 'COMMUNICATIONS', style: 'border-[#25D366] text-[#25D366] bg-[#25D366]/5 shadow-[0_0_8px_rgba(37,211,102,0.15)]' },
   email: { label: 'EMAIL AGENT', style: 'border-[#ea4335] text-[#ea4335] bg-[#ea4335]/5 shadow-[0_0_8px_rgba(234,67,53,0.15)]' },
   file: { label: 'FILE AGENT', style: 'border-[#f59e0b] text-[#f59e0b] bg-[#f59e0b]/5 shadow-[0_0_8px_rgba(245,158,11,0.15)]' },
-  developer: { label: 'DEV ENGINE', style: 'border-[#00f0ff] text-[#00f0ff] bg-[#00f0ff]/5 shadow-[0_0_8px_rgba(0,240,255,0.15)]' },
+  developer: { label: 'DEV ENGINE', style: 'border-[#22D3EE] text-[#22D3EE] bg-[#22D3EE]/5 shadow-[0_0_8px_rgba(0,240,255,0.15)]' },
   productivity: { label: 'PRODUCTIVITY', style: 'border-[#34d399] text-[#34d399] bg-[#34d399]/5 shadow-[0_0_8px_rgba(52,211,153,0.15)]' },
-  smart_workflow: { label: 'SMART PLANNER', style: 'border-[#8b5cf6] text-[#8b5cf6] bg-[#8b5cf6]/5 shadow-[0_0_8px_rgba(139,92,246,0.15)]' },
-  smart_planner: { label: 'SMART PLANNER', style: 'border-[#8b5cf6] text-[#8b5cf6] bg-[#8b5cf6]/5 shadow-[0_0_8px_rgba(139,92,246,0.15)]' },
+  smart_workflow: { label: 'SMART PLANNER', style: 'border-[#7C3AED] text-[#7C3AED] bg-[#7C3AED]/5 shadow-[0_0_8px_rgba(139,92,246,0.15)]' },
+  smart_planner: { label: 'SMART PLANNER', style: 'border-[#7C3AED] text-[#7C3AED] bg-[#7C3AED]/5 shadow-[0_0_8px_rgba(139,92,246,0.15)]' },
   system: { label: 'SYSTEM ENGINE', style: 'border-[#10b981] text-[#10b981] bg-[#10b981]/5 shadow-[0_0_8px_rgba(16,185,129,0.15)]' },
 };
 
@@ -101,15 +101,15 @@ export default function TaskPlanWidget({ plan }) {
   };
 
   return (
-    <div className="my-4 border border-purple-500/20 bg-[#0e0a1b]/60 backdrop-blur-md rounded-2xl p-5 shadow-[0_0_30px_rgba(138,43,226,0.1)] relative overflow-hidden">
+    <div className="my-4 border border-purple-500/20 bg-[#0B0F1A]/60 backdrop-blur-md rounded-2xl p-5 shadow-[0_0_30px_rgba(138,43,226,0.1)] relative overflow-hidden">
       
       {/* Laser Top Glow Grid */}
-      <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-[#be5cf6] to-transparent" />
+      <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-[#A78BFA] to-transparent" />
 
       {/* Plan Header */}
       <div className="flex items-center justify-between mb-4">
         <div>
-          <span className="text-[9px] font-orbitron font-bold tracking-widest text-[#be5cf6] uppercase block">
+          <span className="text-[9px] font-orbitron font-bold tracking-widest text-[#A78BFA] uppercase block">
             Neural Task Planning Engine
           </span>
           <h4 className="font-orbitron font-black text-sm text-white tracking-wide mt-0.5">

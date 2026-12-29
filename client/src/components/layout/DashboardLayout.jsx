@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Code2, LayoutDashboard, MessageSquare, Mic, MonitorPlay, Settings } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Sidebar from './Sidebar';
 import TopBar from './TopBar';
@@ -7,6 +8,30 @@ import RightPanel from './RightPanel';
 import { useAuthStore } from '../../store/authStore';
 import { useSidebarStore } from '../../store/sidebarStore';
 import { cn } from '../../utils/cn';
+
+
+const DOCK_ITEMS = [
+  { to: '/app/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
+  { to: '/app/chat', icon: MessageSquare, label: 'AI Chat' },
+  { to: '/app/code-generator', icon: Code2, label: 'Code' },
+  { to: '/app/voice', icon: Mic, label: 'Voice' },
+  { to: '/app/workspace/1', icon: MonitorPlay, label: 'Workspace' },
+  { to: '/app/settings', icon: Settings, label: 'Settings' },
+];
+
+// Aceternity FloatingDock / Magic UI Dock style, in existing layout file
+function AppDock() {
+  return (
+    <nav aria-label="Quick navigation" className="app-dock">
+      {DOCK_ITEMS.map(({ to, icon: Icon, label }) => (
+        <NavLink key={to} to={to} aria-label={label} className={({ isActive }) => `app-dock-item${isActive ? ' is-active' : ''}`}>
+          <Icon size={19} />
+          <span className="app-dock-label">{label}</span>
+        </NavLink>
+      ))}
+    </nav>
+  );
+}
 
 export default function DashboardLayout() {
   const location = useLocation();
@@ -22,14 +47,14 @@ export default function DashboardLayout() {
 
   if (isChatPage) {
     return (
-      <div className="flex h-screen w-screen bg-transparent overflow-hidden">
+      <div className="harvox-page flex h-screen w-screen bg-transparent overflow-hidden">
         <Outlet />
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-screen bg-transparent">
+    <div className="harvox-page flex min-h-screen bg-transparent">
       <Sidebar mobileOpen={mobileOpen} onClose={() => setMobileOpen(false)} />
       <div className={cn(
         "flex flex-1 flex-col transition-all duration-300",
@@ -37,7 +62,7 @@ export default function DashboardLayout() {
       )}>
         <TopBar onMenuClick={() => setMobileOpen(true)} />
         <div className="flex flex-1 overflow-hidden">
-          <main className="flex-1 overflow-y-auto p-4 lg:p-6">
+          <main className="flex-1 overflow-y-auto p-4 pb-28 lg:p-6 lg:pb-28">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={location.pathname}
@@ -54,6 +79,7 @@ export default function DashboardLayout() {
           </main>
           <RightPanel />
         </div>
+        <AppDock />
       </div>
     </div>
   );

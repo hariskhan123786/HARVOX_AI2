@@ -151,7 +151,7 @@ const SystemStatusPanel = ({ provider, model, messageCount }) => {
       </p>
 
       {/* AI Engine */}
-      <div className="relative bg-[#050811]/90 border border-white/5 rounded-2xl p-4 overflow-hidden">
+      <div className="relative bg-[rgba(11,15,26,0.55)] border border-white/5 rounded-2xl p-4 overflow-hidden">
         <div className="absolute top-0 right-0 w-16 h-16 bg-gradient-to-bl from-neon-blue/10 to-transparent pointer-events-none" />
         <div className="flex items-center gap-2 mb-3">
           <div className="w-8 h-8 rounded-xl bg-neon-blue/10 border border-neon-blue/20 flex items-center justify-center flex-shrink-0">
@@ -179,7 +179,7 @@ const SystemStatusPanel = ({ provider, model, messageCount }) => {
       </div>
 
       {/* Storage */}
-      <div className="relative bg-[#050811]/90 border border-white/5 rounded-2xl p-4 overflow-hidden">
+      <div className="relative bg-[rgba(11,15,26,0.55)] border border-white/5 rounded-2xl p-4 overflow-hidden">
         <div className="absolute top-0 right-0 w-16 h-16 bg-gradient-to-bl from-neon-purple/10 to-transparent pointer-events-none" />
         <div className="flex items-center gap-2 mb-3">
           <div className="w-8 h-8 rounded-xl bg-neon-purple/10 border border-neon-purple/20 flex items-center justify-center flex-shrink-0">
@@ -200,7 +200,7 @@ const SystemStatusPanel = ({ provider, model, messageCount }) => {
       </div>
 
       {/* Daily Usage */}
-      <div className="relative bg-[#050811]/90 border border-white/5 rounded-2xl p-4 overflow-hidden">
+      <div className="relative bg-[rgba(11,15,26,0.55)] border border-white/5 rounded-2xl p-4 overflow-hidden">
         <div className="absolute top-0 right-0 w-16 h-16 bg-gradient-to-bl from-neon-pink/10 to-transparent pointer-events-none" />
         <div className="flex items-center gap-2 mb-3">
           <div className="w-8 h-8 rounded-xl bg-neon-pink/10 border border-neon-pink/20 flex items-center justify-center flex-shrink-0">
@@ -212,7 +212,7 @@ const SystemStatusPanel = ({ provider, model, messageCount }) => {
           <span className="text-3xl font-black text-white leading-none tracking-tighter">{messageCount}</span>
           <span className="text-xs text-gray-500 mb-1">/ {dailyMax}</span>
         </div>
-        <p className="text-[9px] text-gray-500 tracking-widest font-orbitron mb-2.5">COGNITIVE SYMBOLS</p>
+        <p className="text-[9px] text-gray-500 tracking-widest font-orbitron mb-2.5">Symbols</p>
         <div className="h-1.5 bg-white/5 rounded-full overflow-hidden relative shadow-inner">
           <div
             className="h-full rounded-full bg-gradient-to-r from-neon-pink to-neon-purple transition-all duration-700 shadow-[0_0_10px_rgba(255,0,200,0.4)]"
@@ -222,7 +222,7 @@ const SystemStatusPanel = ({ provider, model, messageCount }) => {
       </div>
 
       {/* Connection */}
-      <div className="bg-[#050811]/90 border border-white/5 rounded-2xl p-4">
+      <div className="bg-[rgba(11,15,26,0.55)] border border-white/5 rounded-2xl p-4">
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center flex-shrink-0">
             <Wifi size={14} className="text-emerald-400" />
@@ -269,7 +269,7 @@ const ChatHistoryItem = ({ chat, isActive, onClick, onDelete }) => {
         </span>
       </div>
       {isActive && (
-        <div className="w-1.5 h-1.5 rounded-full bg-neon-purple flex-shrink-0 shadow-[0_0_6px_#8A2BE2]" />
+        <div className="w-1.5 h-1.5 rounded-full bg-neon-purple flex-shrink-0 shadow-[0_0_6px_#7C3AED]" />
       )}
       <button
         onClick={(e) => { e.stopPropagation(); onDelete?.(chat._id); }}
@@ -291,7 +291,7 @@ const MessageBubble = ({ message, onRetry }) => {
   });
 
   return (
-    <div className={`flex gap-3 py-3.5 ${isUser ? 'justify-end' : 'justify-start'}`}>
+    <div className={`msg-rise flex gap-3 py-3.5 ${isUser ? 'justify-end' : 'justify-start'}`}>
       {/* AI Avatar */}
       {!isUser && (
         <div className="w-8 h-8 rounded-full bg-neon-purple/10 border border-neon-purple/30 flex items-center justify-center flex-shrink-0 mt-1 shadow-[0_0_8px_rgba(138,43,226,0.2)]">
@@ -302,7 +302,7 @@ const MessageBubble = ({ message, onRetry }) => {
       <div className={`flex flex-col min-w-0 ${isUser ? 'items-end' : 'items-start'} max-w-[85%] sm:max-w-[78%] w-full`}>
         {/* Bubble */}
         {isUser ? (
-          <div className="relative bg-gradient-to-br from-neon-blue/10 via-[#070b15]/90 to-transparent border border-neon-blue/30 rounded-2xl rounded-tr-sm px-4.5 py-3 shadow-[0_0_15px_rgba(0,240,255,0.05)]">
+          <div className="relative bg-gradient-to-br from-[#7C3AED]/35 via-[#1B1140]/90 to-[#0B2A3A]/80 border border-[#A78BFA]/35 rounded-3xl rounded-tr-md px-5 py-3.5 shadow-[0_14px_40px_rgba(124,58,237,0.28)] backdrop-blur-xl">
             <div className="absolute top-0 right-0 w-2 h-2 border-t border-r border-neon-blue/60" />
             <div className="absolute bottom-0 left-0 w-2 h-2 border-b border-l border-neon-blue/60" />
             <p className="text-xs sm:text-sm text-white leading-relaxed whitespace-pre-wrap break-words font-poppins">
@@ -310,10 +310,10 @@ const MessageBubble = ({ message, onRetry }) => {
             </p>
           </div>
         ) : (
-          <div className={`relative border rounded-2xl rounded-tl-sm px-4.5 py-3 w-full backdrop-blur-sm ${
+          <div className={`relative border rounded-3xl rounded-tl-md px-5 py-4 w-full backdrop-blur-xl ${
             message.isError 
               ? 'bg-rose-500/5 border-rose-500/20 text-rose-300' 
-              : 'bg-[#040712]/60 border-neon-purple/20 shadow-[0_0_20px_rgba(138,43,226,0.03)]'
+              : 'bg-[#0B0F1A]/70 border-white/10 shadow-[0_18px_50px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.07)]'
           }`}>
             <div className="absolute top-0 left-0 w-2 h-2 border-t border-l border-neon-purple/50" />
             <div className="absolute bottom-0 right-0 w-2 h-2 border-b border-r border-neon-purple/50" />
@@ -322,9 +322,9 @@ const MessageBubble = ({ message, onRetry }) => {
               <div className="flex items-center justify-between mb-2.5 pb-1.5 border-b border-white/5 select-none">
                 <span className="font-orbitron text-[9px] tracking-wider text-neon-purple uppercase font-bold flex items-center gap-1.5">
                   <span className="w-1.5 h-1.5 rounded-full bg-neon-purple animate-ping shrink-0" />
-                  HARVOX COGNITIVE FEED
+                  HARVOX
                 </span>
-                <span className="font-mono text-[8px] text-gray-500 uppercase tracking-widest">
+                <span className="font-mono text-[11px] text-gray-500 uppercase tracking-widest">
                   SYS_LINK_OK
                 </span>
               </div>
@@ -369,7 +369,7 @@ const MessageBubble = ({ message, onRetry }) => {
         )}
 
         {/* Timestamp */}
-        <p className="text-[8px] font-mono text-gray-600 mt-1 px-1">{time}</p>
+        <p className="text-[11px] font-mono text-gray-600 mt-1 px-1">{time}</p>
       </div>
 
       {/* User Avatar */}
@@ -623,11 +623,11 @@ export default function Chat() {
 
   return (
     <div 
-      className="flex h-screen w-screen bg-[#030206] overflow-hidden text-white font-body relative"
+      className="harvox-page flex h-screen w-screen bg-transparent overflow-hidden text-white font-body relative"
       style={{
         backgroundImage: `
-          linear-gradient(rgba(138, 43, 226, 0.04) 1px, transparent 1px),
-          linear-gradient(90deg, rgba(138, 43, 226, 0.04) 1px, transparent 1px)
+          linear-gradient(rgba(124, 58, 237, 0.04) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(124, 58, 237, 0.04) 1px, transparent 1px)
         `,
         backgroundSize: '48px 48px'
       }}
@@ -658,7 +658,7 @@ export default function Chat() {
       )}>
         {/* CHAT HISTORY PANEL (Slides out next to sidebar) */}
         {showHistory && (
-          <aside className="hidden md:flex flex-col w-64 border-r border-white/5 bg-[#06040a]/90 backdrop-blur-md flex-shrink-0 z-20 h-full animate-fade-in">
+          <aside className="hidden md:flex flex-col w-64 border-r border-white/5 bg-[rgba(16,10,38,0.72)] backdrop-blur-2xl flex-shrink-0 z-20 h-full animate-fade-in">
             <div className="flex flex-col h-full p-4 space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-white/5">
                 <span className="text-xs font-orbitron font-black tracking-wider text-gray-500">CHAT HISTORY</span>
@@ -814,7 +814,7 @@ export default function Chat() {
                 HEY, <span className="gradient-text">{userName}</span>
               </h1>
               <p className="text-sm font-semibold text-gray-500 font-mono tracking-widest uppercase">
-                COGNITIVE MATRIX ONLINE. HOW CAN I HELP?
+                What can I help you build today?
               </p>
             </div>
 
@@ -822,7 +822,7 @@ export default function Chat() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 w-full max-w-3xl mb-8">
               <div 
                 onClick={() => setInput("Help me create a Presentation")}
-                className="bg-[#050811]/60 backdrop-blur-md border border-neon-blue/20 rounded-2xl p-4 hover:border-neon-blue hover:shadow-[0_0_20px_rgba(0,240,255,0.15)] hover:-translate-y-1 transition-all duration-300 cursor-pointer flex items-center justify-between"
+                className="bg-[#05070D]/60 backdrop-blur-md border border-neon-blue/20 rounded-2xl p-4 hover:border-neon-blue hover:shadow-[0_0_20px_rgba(0,240,255,0.15)] hover:-translate-y-1 transition-all duration-300 cursor-pointer flex items-center justify-between"
               >
                 <div className="flex items-center gap-3.5">
                   <div className="w-10 h-10 rounded-xl bg-neon-blue/10 flex items-center justify-center text-neon-blue border border-neon-blue/20">
@@ -844,7 +844,7 @@ export default function Chat() {
 
               <div 
                 onClick={() => setInput("Help me ideas")}
-                className="bg-[#050811]/60 backdrop-blur-md border border-neon-purple/20 rounded-2xl p-4 hover:border-neon-purple hover:shadow-[0_0_20px_rgba(138,43,226,0.15)] hover:-translate-y-1 transition-all duration-300 cursor-pointer flex items-center justify-between"
+                className="bg-[#05070D]/60 backdrop-blur-md border border-neon-purple/20 rounded-2xl p-4 hover:border-neon-purple hover:shadow-[0_0_20px_rgba(138,43,226,0.15)] hover:-translate-y-1 transition-all duration-300 cursor-pointer flex items-center justify-between"
               >
                 <div className="flex items-center gap-3.5">
                   <div className="w-10 h-10 rounded-xl bg-neon-purple/10 flex items-center justify-center text-neon-purple border border-neon-purple/20">
@@ -866,7 +866,7 @@ export default function Chat() {
 
               <div 
                 onClick={() => setInput("Help me apply for job application")}
-                className="bg-[#050811]/60 backdrop-blur-md border border-neon-pink/20 rounded-2xl p-4 hover:border-neon-pink hover:shadow-[0_0_20px_rgba(255,0,200,0.15)] hover:-translate-y-1 transition-all duration-300 cursor-pointer flex items-center justify-between"
+                className="bg-[#05070D]/60 backdrop-blur-md border border-neon-pink/20 rounded-2xl p-4 hover:border-neon-pink hover:shadow-[0_0_20px_rgba(255,0,200,0.15)] hover:-translate-y-1 transition-all duration-300 cursor-pointer flex items-center justify-between"
               >
                 <div className="flex items-center gap-3.5">
                   <div className="w-10 h-10 rounded-xl bg-neon-pink/10 flex items-center justify-center text-neon-pink border border-neon-pink/20">
@@ -890,7 +890,7 @@ export default function Chat() {
             {/* Input Box */}
             <div className="w-full max-w-3xl">
               {showSettings && (
-                <div className="grid grid-cols-2 gap-3 mb-3 p-3 bg-[#050811]/90 backdrop-blur-md border border-neon-purple/30 rounded-2xl shadow-lg animate-fade-in">
+                <div className="grid grid-cols-2 gap-3 mb-3 p-3 bg-[rgba(11,15,26,0.55)] backdrop-blur-md border border-neon-purple/30 rounded-2xl shadow-lg animate-fade-in">
                   <div>
                     <label className="text-[9px] font-bold tracking-widest text-gray-500 uppercase mb-1.5 block">
                       Provider
@@ -985,7 +985,7 @@ export default function Chat() {
                 />
               </div>
               
-              <div className="relative bg-[#050811]/80 backdrop-blur-md border border-neon-purple/30 rounded-3xl p-4 shadow-[0_0_30px_rgba(0,0,0,0.6),0_0_20px_rgba(138,43,226,0.15)] focus-within:border-neon-blue focus-within:shadow-[0_0_35px_rgba(0,240,255,0.15)] transition-all duration-300">
+              <div className="hover-border relative bg-[#0B0F1A]/75 backdrop-blur-2xl border border-white/12 rounded-[1.8rem] p-4 shadow-[0_30px_80px_rgba(0,0,0,0.6),0_0_34px_rgba(124,58,237,0.18),inset_0_1px_0_rgba(255,255,255,0.1)] focus-within:border-[#A78BFA]/60 focus-within:shadow-[0_30px_90px_rgba(0,0,0,0.65),0_0_46px_rgba(34,211,238,0.22)] transition-all duration-300">
                 <div className="flex items-center gap-1.5 text-neon-blue mb-2 px-1">
                   <Sparkles size={16} className="animate-pulse" />
                 </div>
@@ -1155,7 +1155,7 @@ export default function Chat() {
                 />
               </div>
 
-              <div className="relative bg-[#050811]/80 backdrop-blur-md border border-neon-purple/30 rounded-2xl p-3 shadow-lg focus-within:border-neon-blue transition-all duration-300">
+              <div className="hover-border relative bg-[#05070D]/80 backdrop-blur-md border border-neon-purple/30 rounded-2xl p-3 shadow-lg focus-within:border-neon-blue transition-all duration-300">
                 <textarea
                   ref={inputRef}
                   value={input}
@@ -1248,11 +1248,11 @@ export default function Chat() {
                   <p className="text-[9px] font-bold font-orbitron tracking-widest text-neon-blue/60 uppercase">AI Telemetry</p>
                   <div className="grid grid-cols-2 gap-2">
                     {[
-                      { label: 'Total Calls', value: metrics.totalCalls, color: '#00F0FF' },
+                      { label: 'Total Calls', value: metrics.totalCalls, color: '#22D3EE' },
                       { label: 'Success Rate', value: `${metrics.successRate}%`, color: '#00ff9d' },
                       { label: 'Avg Latency', value: `${metrics.avgLatency}ms`, color: '#FFD21E' },
-                      { label: 'Est. Cost', value: `$${metrics.totalCost}`, color: '#FF00C8' },
-                      { label: 'Total Tokens', value: (metrics.totalTokens || 0).toLocaleString(), color: '#8A2BE2' },
+                      { label: 'Est. Cost', value: `$${metrics.totalCost}`, color: '#A78BFA' },
+                      { label: 'Total Tokens', value: (metrics.totalTokens || 0).toLocaleString(), color: '#7C3AED' },
                       { label: 'Failovers', value: metrics.failoverCalls, color: '#FF6B35' },
                     ].map(({ label, value, color }) => (
                       <div
@@ -1260,7 +1260,7 @@ export default function Chat() {
                         className="flex flex-col px-2.5 py-2 rounded-xl border bg-secondary/10"
                         style={{ borderColor: `${color}25` }}
                       >
-                        <span className="text-[8px] font-orbitron font-bold tracking-widest text-muted/50 uppercase">{label}</span>
+                        <span className="text-[11px] font-orbitron font-bold tracking-widest text-muted/50 uppercase">{label}</span>
                         <span className="text-sm font-mono font-bold mt-0.5" style={{ color }}>{value}</span>
                       </div>
                     ))}
@@ -1269,7 +1269,7 @@ export default function Chat() {
                   {/* Recent Logs */}
                   {metrics.recentLogs?.length > 0 && (
                     <div className="mt-3">
-                      <p className="text-[8px] font-bold font-orbitron tracking-widest text-muted/40 uppercase mb-1.5">Recent Calls</p>
+                      <p className="text-[11px] font-bold font-orbitron tracking-widest text-muted/40 uppercase mb-1.5">Recent Calls</p>
                       <div className="space-y-1">
                         {metrics.recentLogs.slice(0, 5).map((log, i) => (
                           <div

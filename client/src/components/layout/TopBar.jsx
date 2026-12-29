@@ -6,18 +6,18 @@ import { motion, AnimatePresence } from 'framer-motion';
 
 // ─── Route label map ──────────────────────────────────────────────────────────
 const ROUTE_META = {
-  '/app/dashboard':         { label: 'Command Center',     sub: 'Overview & Metrics' },
+  '/app/dashboard':         { label: 'Dashboard',     sub: 'Overview' },
   '/app/chat':              { label: 'AI Chat',             sub: 'Streaming Intelligence' },
   '/app/code-generator':    { label: 'Code Assistant',      sub: 'AI-Powered Generation' },
   '/app/debug':             { label: 'Debug Assistant',     sub: 'Error Analysis Engine' },
   '/app/project-generator': { label: 'Project Generator',   sub: 'Scaffold & Deploy' },
-  '/app/workspace/1':       { label: 'Workspace IDE',       sub: 'Monaco Neural Editor' },
+  '/app/workspace/1':       { label: 'Workspace IDE',       sub: 'Code editor' },
   '/app/file-analyzer':     { label: 'File Analyzer',       sub: 'Document Intelligence' },
-  '/app/notes':             { label: 'Notes',               sub: 'Neural Notepad' },
+  '/app/notes':             { label: 'Notes',               sub: 'Your notes' },
   '/app/voice':             { label: 'Voice Assistant',     sub: 'Audio Command OS' },
   '/app/brain':             { label: 'Brain Core',          sub: 'Memory & Knowledge' },
   '/app/profile':           { label: 'Profile',             sub: 'Identity & Settings' },
-  '/app/settings':          { label: 'Settings',            sub: 'System Configuration' },
+  '/app/settings':          { label: 'Settings',            sub: 'Preferences' },
   '/app/billing':           { label: 'Billing',             sub: 'Subscription & Plans' },
 };
 
@@ -36,7 +36,7 @@ export default function TopBar({ onMenuClick }) {
     return () => clearInterval(t);
   }, []);
 
-  const routeMeta   = ROUTE_META[location.pathname] || { label: 'HARVOX AI', sub: 'Neural Platform' };
+  const routeMeta   = ROUTE_META[location.pathname] || { label: 'HARVOX AI', sub: 'AI workspace' };
   const isPro       = user?.subscription === 'pro' || user?.role === 'admin';
   const userInitial = user?.name?.charAt(0).toUpperCase() || '?';
 
@@ -81,7 +81,7 @@ export default function TopBar({ onMenuClick }) {
               <p className="text-[13px] font-orbitron font-black text-white truncate leading-tight">
                 {routeMeta.label}
               </p>
-              <p className="text-[8px] font-mono text-gray-600 tracking-widest truncate">
+              <p className="text-[11px] font-mono text-gray-600 tracking-widest truncate">
                 {routeMeta.sub}
               </p>
             </div>
@@ -117,7 +117,7 @@ export default function TopBar({ onMenuClick }) {
               </button>
 
               {/* Dropdown */}
-              <div className="absolute top-full mt-1.5 left-0 right-0 bg-[#07060f]/98 border border-white/8 rounded-xl overflow-hidden shadow-[0_10px_40px_rgba(0,0,0,0.6)] z-50">
+              <div className="absolute top-full mt-1.5 left-0 right-0 bg-[#05070D]/98 border border-white/8 rounded-xl overflow-hidden shadow-[0_10px_40px_rgba(0,0,0,0.6)] z-50">
                 {filtered.map(item => (
                   <button
                     key={item.path}
@@ -141,7 +141,7 @@ export default function TopBar({ onMenuClick }) {
             >
               <Search size={11} className="text-gray-600" />
               <span className="text-[10px] font-mono text-gray-600 hidden sm:block">Quick navigate...</span>
-              <span className="text-[8px] font-mono text-gray-700 hidden md:block border border-white/10 rounded px-1 py-0.5">Ctrl K</span>
+              <span className="text-[11px] font-mono text-gray-700 hidden md:block border border-white/10 rounded px-1 py-0.5">Ctrl K</span>
             </motion.button>
           )}
         </AnimatePresence>
@@ -162,7 +162,7 @@ export default function TopBar({ onMenuClick }) {
         {isPro && (
           <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-500/8 border border-amber-500/20">
             <Zap size={9} className="text-amber-400" />
-            <span className="text-[8px] font-orbitron font-black text-amber-400 tracking-wider">PRO</span>
+            <span className="text-[11px] font-orbitron font-black text-amber-400 tracking-wider">PRO</span>
           </div>
         )}
 
@@ -191,7 +191,7 @@ export default function TopBar({ onMenuClick }) {
         >
           <div className="hidden sm:block text-right">
             <p className="text-[11px] font-bold text-white">{user?.name?.split(' ')[0]}</p>
-            <p className="text-[8px] font-mono text-gray-600 capitalize">{user?.subscription || 'Free'} Plan</p>
+            <p className="text-[11px] font-mono text-gray-600 capitalize">{user?.subscription || 'Free'} Plan</p>
           </div>
           <div className="relative">
             <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-neon-purple/50 to-neon-blue/40 border border-neon-purple/30 flex items-center justify-center font-orbitron font-black text-sm text-white shadow-[0_0_12px_rgba(138,43,226,0.2)] group-hover:shadow-[0_0_20px_rgba(138,43,226,0.4)] transition-shadow">

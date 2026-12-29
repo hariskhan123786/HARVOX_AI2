@@ -11,8 +11,11 @@ function Logo() {
     <Link to="/" className="flex items-center gap-3">
       <svg width="38" height="38" viewBox="0 0 48 48" fill="none" aria-hidden>
         <defs><linearGradient id="hv-logo" x1="4" y1="4" x2="44" y2="44"><stop stopColor="#A78BFA"/><stop offset="1" stopColor="#22D3EE"/></linearGradient></defs>
-        <path d="M24 3 42 13.5v21L24 45 6 34.5v-21L24 3Z" stroke="url(#hv-logo)" strokeWidth="3.5"/>
-        <path d="M24 12 34 18v12L24 36 14 30V18l10-6Z" stroke="url(#hv-logo)" strokeWidth="2.5" opacity=".75"/>
+        <rect x="7" y="5" width="10" height="38" rx="3.5" fill="url(#hv-logo)"/>
+        <rect x="31" y="5" width="10" height="38" rx="3.5" fill="url(#hv-logo)"/>
+        <path d="M17 24h14" stroke="url(#hv-logo)" strokeWidth="5"/>
+        <circle cx="24" cy="24" r="6.5" fill="#05070D" stroke="url(#hv-logo)" strokeWidth="3"/>
+        <circle cx="24" cy="24" r="2.8" fill="#67E8F9"/>
       </svg>
       <span className="font-hero text-[26px] font-semibold tracking-[0.08em] text-white">HARVOX</span>
     </Link>
@@ -59,7 +62,7 @@ function PublicFooter() {
         <div>
           <Logo />
           <p className="mt-5 max-w-sm text-sm leading-relaxed text-slate-500">
-            Gemini, Groq, Cerebras and OpenRouter in one browser workspace — chat, voice, files and a terminal, built by Haris Khan in Quetta.
+            Gemini, Groq, Cerebras and OpenRouter in one browser workspace — chat, voice, files and a terminal, built by Muhammad Haris Khan in Quetta.
           </p>
           <div className="mt-6 flex gap-3">
             <a href="https://github.com/hariskhan123786" target="_blank" rel="noopener noreferrer" aria-label="GitHub" className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 text-slate-400 transition-colors hover:border-white/30 hover:text-slate-50"><Github size={16} /></a>
@@ -86,7 +89,7 @@ function PublicFooter() {
       <div className="border-t border-white/[0.07]">
         <div className="mx-auto flex max-w-7xl flex-col justify-between gap-2 px-6 py-6 text-xs text-slate-600 sm:flex-row lg:px-10">
           <p>© {new Date().getFullYear()} HARVOX AI</p>
-          <p>Built by Haris Khan · Quetta, Pakistan</p>
+          <p>Built by <a href="https://portfolio-new-blush-phi-42.vercel.app" target="_blank" rel="noopener noreferrer" className="text-slate-300 underline decoration-[#22D3EE]/50 underline-offset-4 hover:text-white">Muhammad Haris Khan</a> · Quetta, Pakistan</p>
         </div>
       </div>
     </footer>
@@ -108,6 +111,7 @@ const plans = [
 ];
 
 export default function Pricing() {
+  const [billing, setBilling] = useState('monthly');
   return (
     <div className="relative min-h-screen overflow-hidden bg-[#05070D] font-body text-[#F2F2EF]"><div aria-hidden className="pointer-events-none absolute inset-0"><div className="blur-orb absolute -left-40 -top-40 h-[28rem] w-[28rem] rounded-full bg-[#7C3AED]/30 blur-[120px]" /><div className="blur-orb-slow absolute -right-32 top-24 h-[24rem] w-[24rem] rounded-full bg-[#22D3EE]/20 blur-[120px]" /></div>
       <PublicHeader />
@@ -117,7 +121,18 @@ export default function Pricing() {
           <h1 className="mt-5 font-hero text-5xl font-semibold tracking-tight">Two plans. No surprises.</h1>
           <p className="mt-5 text-lg leading-relaxed text-slate-400">Free covers 20 chats a day. Pro removes the ceiling and adds voice, document analysis and the project architect for PKR 500 a month.</p>
         </motion.div>
-        <div className="mt-14 grid max-w-4xl gap-6 md:grid-cols-2">
+        <div className="mt-10 flex flex-wrap items-center gap-4">
+          <div className="billing-toggle" role="group" aria-label="Billing period">
+            {[['monthly', 'Monthly'], ['yearly', 'Yearly']].map(([value, label]) => (
+              <button key={value} type="button" onClick={() => setBilling(value)} aria-pressed={billing === value} className={billing === value ? 'is-active' : ''}>
+                {billing === value && <motion.span layoutId="pricing-billing-pill" className="billing-pill" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
+                <span className="relative z-10">{label}{value === 'yearly' ? ' · soon' : ''}</span>
+              </button>
+            ))}
+          </div>
+          {billing === 'yearly' && <p className="max-w-xl text-sm text-slate-400">Yearly billing is not live yet, so nothing changes here: Pro stays <span className="text-slate-100">PKR 500/month</span>. No yearly price is being charged or promised.</p>}
+        </div>
+        <div className="mt-8 grid max-w-4xl gap-6 md:grid-cols-2">
           {plans.map((p, i) => (
             <motion.div key={p.name} initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55, delay: i * 0.08 }}
               className={`rounded-xl border p-8 ${p.hot ? 'border-[#22D3EE]/40 bg-[#0D1226]' : 'border-white/10 bg-[#0B0F1A]'}`}>

@@ -61,7 +61,7 @@ export default function CustomCursor() {
         style={{
           width: isHovering ? 52 : 36,
           height: isHovering ? 52 : 36,
-          border: `1.5px solid ${isHovering ? '#00F0FF' : '#8A2BE2'}`,
+          border: `1.5px solid ${isHovering ? '#22D3EE' : '#7C3AED'}`,
           background: isHovering ? 'rgba(0,240,255,0.06)' : 'rgba(138,43,226,0.06)',
           boxShadow: isHovering
             ? '0 0 16px rgba(0,240,255,0.35), inset 0 0 8px rgba(0,240,255,0.1)'
@@ -82,11 +82,11 @@ export default function CustomCursor() {
           width: isClicking ? 14 : isHovering ? 0 : 7,
           height: isClicking ? 14 : isHovering ? 0 : 7,
           background: isClicking
-            ? 'radial-gradient(circle, #FF00C8, #8A2BE2)'
-            : 'radial-gradient(circle, #00F0FF, #8A2BE2)',
+            ? 'radial-gradient(circle, #A78BFA, #7C3AED)'
+            : 'radial-gradient(circle, #22D3EE, #7C3AED)',
           boxShadow: isClicking
-            ? '0 0 18px #FF00C8, 0 0 30px rgba(255,0,200,0.5)'
-            : '0 0 10px #00F0FF, 0 0 20px rgba(0,240,255,0.4)',
+            ? '0 0 18px #A78BFA, 0 0 30px rgba(255,0,200,0.5)'
+            : '0 0 10px #22D3EE, 0 0 20px rgba(0,240,255,0.4)',
           transition: 'width 0.2s ease, height 0.2s ease',
           willChange: 'transform, width, height',
           left: 0,

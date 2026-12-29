@@ -6,7 +6,7 @@ export default function VoiceOrb({ isListening, isSpeaking, isThinking, isError 
     if (isError) return 'from-red-600 via-rose-500/40 to-transparent';
     if (isThinking) return 'from-purple-600 via-fuchsia-500/40 to-transparent';
     if (isSpeaking) return 'from-cyan-400 via-emerald-500/35 to-transparent';
-    if (isListening) return 'from-[#00ffff] via-blue-500/40 to-transparent';
+    if (isListening) return 'from-[#22D3EE] via-blue-500/40 to-transparent';
     return 'from-cyan-500/30 via-blue-600/15 to-transparent'; // Idle
   };
 
@@ -14,8 +14,8 @@ export default function VoiceOrb({ isListening, isSpeaking, isThinking, isError 
     if (isError) return 'border-red-500/40 shadow-red-500/30';
     if (isThinking) return 'border-purple-500/40 shadow-purple-500/30';
     if (isSpeaking) return 'border-emerald-500/40 shadow-emerald-500/30';
-    if (isListening) return 'border-[#00ffff]/40 shadow-[#00ffff]/30';
-    return 'border-white/10 shadow-[#00f0ff]/10'; // Idle
+    if (isListening) return 'border-[#22D3EE]/40 shadow-[#22D3EE]/30';
+    return 'border-white/10 shadow-[#22D3EE]/10'; // Idle
   };
 
   // Define SVG Ring animations based on states
@@ -70,7 +70,7 @@ export default function VoiceOrb({ isListening, isSpeaking, isThinking, isError 
             cy="50"
             r="46"
             fill="none"
-            stroke={isError ? '#ef4444' : isThinking ? '#a855f7' : isSpeaking ? '#34d399' : '#00ffff'}
+            stroke={isError ? '#ef4444' : isThinking ? '#a855f7' : isSpeaking ? '#34d399' : '#22D3EE'}
             strokeWidth="0.75"
             strokeOpacity="0.35"
             strokeDasharray="15 8 5 8 30 10"
@@ -96,7 +96,7 @@ export default function VoiceOrb({ isListening, isSpeaking, isThinking, isError 
             cy="50"
             r="45"
             fill="none"
-            stroke={isError ? '#ef4444' : isThinking ? '#d946ef' : isSpeaking ? '#22d3ee' : '#00f0ff'}
+            stroke={isError ? '#ef4444' : isThinking ? '#d946ef' : isSpeaking ? '#22d3ee' : '#22D3EE'}
             strokeWidth="1.25"
             strokeOpacity="0.45"
             strokeDasharray="2 12"
@@ -192,7 +192,7 @@ export default function VoiceOrb({ isListening, isSpeaking, isThinking, isError 
                   isError ? 'bg-red-500 shadow-[0_0_6px_#ef4444]' : 
                   isThinking ? 'bg-purple-500 shadow-[0_0_6px_#a855f7]' : 
                   isSpeaking ? 'bg-emerald-400 shadow-[0_0_6px_#34d399]' : 
-                  'bg-[#00ffff] shadow-[0_0_6px_#00ffff]'
+                  'bg-[#22D3EE] shadow-[0_0_6px_#22D3EE]'
                 }`}
               />
             ))}

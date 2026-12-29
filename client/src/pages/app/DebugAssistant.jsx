@@ -137,7 +137,7 @@ export default function DebugAssistant() {
         {/* Input Column */}
         <div className="space-y-6">
           {/* Error Message Input */}
-          <div className="rounded-xl border border-white/15 bg-[#03060d]/80 overflow-hidden shadow-xl font-mono text-sm relative">
+          <div className="rounded-xl border border-white/15 bg-[#05070D]/80 overflow-hidden shadow-xl font-mono text-sm relative">
             {/* Window bar */}
             <div className="flex items-center justify-between px-4 py-2 bg-secondary/80 border-b border-white/5 select-none">
               <div className="flex items-center space-x-2">
@@ -153,7 +153,7 @@ export default function DebugAssistant() {
             </div>
             
             {/* Textarea body with line numbers */}
-            <div className="flex bg-[#050911]/50 min-h-[120px]">
+            <div className="flex bg-[#05070D]/50 min-h-[120px]">
               <div className="w-9 text-right pr-2 py-3 bg-black/20 text-muted/20 select-none border-r border-white/5 text-[11px] leading-6 font-mono">
                 {getLineNumbers(errorMsg, 5).map((ln) => (
                   <div key={ln}>{ln}</div>
@@ -169,7 +169,7 @@ export default function DebugAssistant() {
           </div>
 
           {/* Problematic Code Input */}
-          <div className="rounded-xl border border-white/15 bg-[#03060d]/80 overflow-hidden shadow-xl font-mono text-sm relative">
+          <div className="rounded-xl border border-white/15 bg-[#05070D]/80 overflow-hidden shadow-xl font-mono text-sm relative">
             {/* Window bar */}
             <div className="flex items-center justify-between px-4 py-2 bg-secondary/80 border-b border-white/5 select-none">
               <div className="flex items-center space-x-2">
@@ -185,7 +185,7 @@ export default function DebugAssistant() {
             </div>
             
             {/* Textarea body with line numbers */}
-            <div className="flex bg-[#050911]/50 min-h-[240px]">
+            <div className="flex bg-[#05070D]/50 min-h-[240px]">
               <div className="w-9 text-right pr-2 py-3 bg-black/20 text-muted/20 select-none border-r border-white/5 text-[11px] leading-6 font-mono">
                 {getLineNumbers(code, 9).map((ln) => (
                   <div key={ln}>{ln}</div>
@@ -232,7 +232,7 @@ export default function DebugAssistant() {
           <GlassCard hover={false} className="p-6 h-full flex flex-col min-h-[480px] relative border-white/10 overflow-hidden">
             {/* Scanning Laser Overlay when Analyzing */}
             {loading && (
-              <div className="absolute inset-0 bg-[#070b14]/90 z-20 flex flex-col items-center justify-center p-6 border border-neon-blue/20 rounded-2xl overflow-hidden">
+              <div className="absolute inset-0 bg-[#05070D]/90 z-20 flex flex-col items-center justify-center p-6 border border-neon-blue/20 rounded-2xl overflow-hidden">
                 <div className="absolute inset-0 bg-grid opacity-15 pointer-events-none" />
                 <div className="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-transparent via-neon-blue to-transparent animate-scanLine" />
                 <div className="relative w-20 h-20 flex items-center justify-center mb-6">
@@ -250,7 +250,7 @@ export default function DebugAssistant() {
             {/* Output Header */}
             <div className="flex items-center justify-between mb-4 pb-3 border-b border-white/5">
               <h2 className="text-sm font-semibold font-orbitron tracking-widest text-neon-blue flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-neon-blue shadow-[0_0_8px_#00F0FF] animate-pulse" />
+                <span className="w-2 h-2 rounded-full bg-neon-blue shadow-[0_0_8px_#22D3EE] animate-pulse" />
                 AI Analysis & Fix
               </h2>
               
@@ -318,7 +318,7 @@ export default function DebugAssistant() {
                               style={vscDarkPlus}
                               language={match[1]}
                               PreTag="div"
-                              className="rounded-xl !bg-[#03060d] border border-white/15 !p-4 !m-0 font-mono text-[11px] leading-6"
+                              className="rounded-xl !bg-[#05070D] border border-white/15 !p-4 !m-0 font-mono text-[11px] leading-6"
                               {...props}
                             >
                               {String(children).replace(/\n$/, '')}

@@ -4,26 +4,23 @@ import { Shield, UserX, UserCheck, Search, Loader2, Users, ChevronDown } from 'l
 import { format } from 'date-fns';
 import { motion, AnimatePresence } from 'framer-motion';
 
-const AdminCard = ({ children, className = '', glow = '#8A2BE2' }) => (
-  <div
-    className={`relative rounded-2xl border border-white/8 bg-[#07060f]/95 backdrop-blur-xl overflow-hidden ${className}`}
-    style={{ boxShadow: `0 0 30px ${glow}15` }}
-  >
-    <div className="absolute top-0 left-0 right-0 h-px" style={{ background: `linear-gradient(to right, transparent, ${glow}50, transparent)` }} />
+const spot = (e) => { const r = e.currentTarget.getBoundingClientRect(); e.currentTarget.style.setProperty('--mx', `${e.clientX - r.left}px`); e.currentTarget.style.setProperty('--my', `${e.clientY - r.top}px`); };
+const AdminCard = ({ children, className = '' }) => (
+  <section onMouseMove={spot} className={`spotlight-card relative rounded-2xl border border-white/[0.08] bg-white/[0.025] shadow-[0_1px_2px_rgba(0,0,0,0.35)] overflow-hidden ${className}`}>
     {children}
-  </div>
+  </section>
 );
 
 const RoleBadge = ({ role }) => {
   const cfg = {
-    admin: { color: '#f87171', label: 'ADMIN' },
-    pro:   { color: '#F59E0B', label: 'PRO' },
-    free:  { color: '#6b7280', label: 'FREE' },
+    admin: { color: '#A78BFA', label: 'Admin' },
+    pro:   { color: '#FBBF24', label: 'Pro' },
+    free:  { color: '#94A3B8', label: 'Free' },
   };
   const c = cfg[role] || cfg.free;
   return (
     <span
-      className="text-[7px] font-orbitron font-black px-1.5 py-0.5 rounded-md border tracking-wider"
+      className="inline-flex text-[11px] font-semibold px-2 py-0.5 rounded-full border"
       style={{ color: c.color, borderColor: `${c.color}40`, background: `${c.color}12` }}
     >
       {c.label}
@@ -68,17 +65,17 @@ export default function AdminUsers() {
       {/* Header */}
       <div>
         <div className="flex items-center gap-2 mb-1">
-          <div className="w-1.5 h-1.5 rounded-full bg-neon-purple animate-pulse shadow-[0_0_8px_rgba(138,43,226,0.8)]" />
-          <p className="text-[9px] font-orbitron font-black tracking-[0.3em] text-neon-purple/50 uppercase">Admin Control</p>
+          <div className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+          <p className="text-xs font-medium text-gray-500">Admin</p>
         </div>
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-neon-purple/10 border border-neon-purple/25 flex items-center justify-center shadow-[0_0_15px_rgba(138,43,226,0.2)]">
-              <Shield size={16} className="text-neon-purple" />
+            <div className="w-10 h-10 rounded-xl bg-violet-500/10 flex items-center justify-center">
+              <Shield size={16} className="text-violet-300" />
             </div>
             <div>
-              <h1 className="font-orbitron text-xl font-black tracking-wider text-white">User Management</h1>
-              <p className="text-[10px] text-gray-600 font-mono">{users.length} operators indexed</p>
+              <h1 className="text-2xl font-semibold tracking-tight text-white">Users</h1>
+              <p className="text-sm text-gray-500">{users.length} registered users</p>
             </div>
           </div>
  
@@ -87,29 +84,29 @@ export default function AdminUsers() {
             <Search size={13} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-600" />
             <input
               type="text"
-              placeholder="Search operators..."
+              placeholder="Search users by name or email"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full bg-white/4 border border-white/8 rounded-xl pl-9 pr-4 py-2.5 text-xs font-mono text-gray-300 placeholder:text-gray-700 outline-none focus:border-neon-purple/40 focus:shadow-[0_0_10px_rgba(138,43,226,0.15)] transition-all"
+              className="w-full bg-white/[0.04] border border-white/10 rounded-xl pl-9 pr-4 py-2.5 text-sm text-gray-200 placeholder:text-gray-600 outline-none focus:border-violet-400/60 transition-colors"
             />
           </div>
         </div>
       </div>
 
       {/* Table */}
-      <AdminCard glow="#8A2BE2">
+      <AdminCard>
         {loading ? (
           <div className="flex items-center justify-center py-16 gap-3">
-            <Loader2 size={16} className="text-neon-purple animate-spin" />
-            <span className="text-xs font-mono text-gray-600">Loading operators...</span>
+            <Loader2 size={16} className="text-violet-300 animate-spin" />
+            <span className="text-sm text-gray-500">Loading users…</span>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+          <div className="admin-table-wrap overflow-x-auto">
+            <table className="w-full min-w-[760px] text-left text-sm">
               <thead>
                 <tr className="border-b border-white/5">
-                  {['Operator', 'Role', 'Subscription', 'Joined', 'Status', 'Actions'].map(h => (
-                    <th key={h} className="px-5 py-3.5 text-[8px] font-orbitron font-black tracking-[0.2em] text-gray-600 uppercase">{h}</th>
+                  {['User', 'Role', 'Subscription', 'Joined', 'Status', 'Actions'].map(h => (
+                    <th key={h} className="px-5 py-3 text-[11px] font-semibold tracking-wide text-gray-400 uppercase whitespace-nowrap">{h}</th>
                   ))}
                 </tr>
               </thead>
@@ -120,17 +117,17 @@ export default function AdminUsers() {
                     initial={{ opacity: 0, x: -10 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: i * 0.03 }}
-                    className="hover:bg-white/3 transition-colors duration-200 group"
+                    className="hover:bg-white/[0.03] transition-colors duration-200 group"
                   >
                     {/* User */}
                     <td className="px-5 py-3.5">
                       <div className="flex items-center gap-2.5">
-                        <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-neon-purple/30 to-neon-blue/30 border border-white/10 flex items-center justify-center font-black text-[11px] text-white shrink-0">
+                        <div className="w-9 h-9 rounded-xl bg-violet-600/80 flex items-center justify-center font-semibold text-xs text-white shrink-0">
                           {user.name?.charAt(0) ?? '?'}
                         </div>
                         <div>
-                          <p className="text-xs font-bold text-white">{user.name}</p>
-                          <p className="text-[9px] font-mono text-gray-600">{user.email}</p>
+                          <p className="text-sm font-medium text-white">{user.name}</p>
+                          <p className="text-xs text-gray-500">{user.email}</p>
                         </div>
                       </div>
                     </td>
@@ -140,7 +137,7 @@ export default function AdminUsers() {
                         <select
                           value={user.role}
                           onChange={(e) => updateRole(user._id, e.target.value)}
-                          className="bg-white/5 border border-white/10 rounded-lg px-2 py-1.5 pr-6 outline-none text-[10px] font-mono text-gray-300 appearance-none cursor-pointer hover:border-neon-purple/30 transition-colors"
+                          className="bg-white/[0.04] border border-white/10 rounded-lg px-2.5 py-2 pr-7 outline-none text-xs text-gray-200 appearance-none cursor-pointer hover:border-violet-400/40 transition-colors"
                           disabled={user.role === 'admin'}
                         >
                           <option value="free">Free</option>
@@ -155,19 +152,19 @@ export default function AdminUsers() {
                       <RoleBadge role={user.subscription} />
                     </td>
                     {/* Joined */}
-                    <td className="px-5 py-3.5 text-[10px] font-mono text-gray-600">
+                    <td className="px-5 py-3.5 text-xs text-gray-500 whitespace-nowrap">
                       {format(new Date(user.createdAt), 'MMM d, yyyy')}
                     </td>
                     {/* Status */}
                     <td className="px-5 py-3.5">
                       {user.isBanned ? (
-                        <div className="flex items-center gap-1.5 text-rose-400 text-[10px] font-mono">
+                        <div className="flex items-center gap-1.5 text-rose-300 text-xs font-medium">
                           <UserX size={11} />
                           <span>Banned</span>
                         </div>
                       ) : (
-                        <div className="flex items-center gap-1.5 text-emerald-400 text-[10px] font-mono">
-                          <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                        <div className="flex items-center gap-1.5 text-emerald-300 text-xs font-medium">
+                          <div className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                           <span>Active</span>
                         </div>
                       )}
@@ -177,7 +174,7 @@ export default function AdminUsers() {
                       {user.role !== 'admin' && (
                         <button
                           onClick={() => toggleBan(user._id)}
-                          className="text-[9px] font-orbitron font-black px-3 py-1.5 rounded-lg border tracking-wider transition-all duration-200"
+                          className="text-xs font-semibold px-3 py-1.5 rounded-lg border transition-colors duration-200"
                           style={user.isBanned ? {
                             borderColor: 'rgba(52,211,153,0.3)',
                             color: '#34d399',
@@ -199,8 +196,9 @@ export default function AdminUsers() {
 
             {users.length === 0 && !loading && (
               <div className="flex flex-col items-center py-16 gap-3">
-                <Users size={32} className="text-gray-700" />
-                <p className="text-xs text-gray-600 font-mono">No operators found.</p>
+                <Users size={28} className="text-gray-600" />
+                <p className="text-sm text-gray-400">No users found.</p>
+                <p className="text-xs text-gray-600">Try a different search.</p>
               </div>
             )}
           </div>

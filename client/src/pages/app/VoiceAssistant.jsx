@@ -16,8 +16,8 @@ import { VoiceProviderManager, getVoiceConfigStore } from '../../services/voice/
 // ── Constants ──────────────────────────────────────────────────────────────────
 const AGENT_BADGES = {
   ceo:      { label: 'CEO AGENT',        color: '#fbbf24' },
-  ui:       { label: 'UI AGENT',         color: '#be5cf6' },
-  dev:      { label: 'DEVELOPER AGENT',  color: '#00f0ff' },
+  ui:       { label: 'UI AGENT',         color: '#A78BFA' },
+  dev:      { label: 'DEVELOPER AGENT',  color: '#22D3EE' },
   research: { label: 'RESEARCH AGENT',   color: '#34d399' },
   deploy:   { label: 'DEPLOYMENT AGENT', color: '#f87171' },
 };
@@ -84,7 +84,7 @@ function detectModelSwitch(text) {
 // ── Toggle Component ───────────────────────────────────────────────────────────
 function Toggle({ value, onChange, color = 'bg-neon-blue' }) {
   const glowStyle = value
-    ? { boxShadow: color === 'bg-neon-blue' ? '0 0 10px rgba(0, 240, 255, 0.4)' : '0 0 10px rgba(255, 0, 200, 0.4)' }
+    ? { boxShadow: color === 'bg-neon-blue' ? '0 0 10px rgba(34, 211, 238, 0.4)' : '0 0 10px rgba(167, 139, 250, 0.4)' }
     : {};
   return (
     <button
@@ -98,9 +98,9 @@ function Toggle({ value, onChange, color = 'bg-neon-blue' }) {
 }
 
 // ── HUD Card wrapper ───────────────────────────────────────────────────────────
-const HudCard = ({ children, className = '', glow = '#8A2BE2' }) => (
+const HudCard = ({ children, className = '', glow = '#7C3AED' }) => (
   <div
-    className={`relative rounded-2xl border border-white/8 bg-[#07060f]/90 backdrop-blur-xl overflow-hidden ${className}`}
+    className={`relative rounded-2xl border border-white/8 bg-[#05070D]/90 backdrop-blur-xl overflow-hidden ${className}`}
     style={{ boxShadow: `0 0 30px ${glow}18` }}
   >
     <div className="absolute top-0 left-0 right-0 h-px" style={{ background: `linear-gradient(to right, transparent, ${glow}60, transparent)` }} />
@@ -154,8 +154,8 @@ function HistoryItem({ item, onReplay }) {
         <div
           className="w-5 h-5 rounded-lg flex items-center justify-center shrink-0 mt-0.5"
           style={{
-            background: item.isError ? '#f8717120' : '#00f0ff15',
-            border: `1px solid ${item.isError ? '#f8717130' : '#00f0ff20'}`,
+            background: item.isError ? '#f8717120' : '#22D3EE15',
+            border: `1px solid ${item.isError ? '#f8717130' : '#22D3EE20'}`,
           }}
         >
           {item.isError
@@ -165,12 +165,12 @@ function HistoryItem({ item, onReplay }) {
         </div>
         <div className="flex-1 min-w-0">
           <p className="text-[10px] font-mono text-gray-400 truncate">{item.query}</p>
-          <p className="text-[8px] font-mono text-gray-700 mt-0.5">{item.time} · {item.model}</p>
+          <p className="text-[11px] font-mono text-gray-700 mt-0.5">{item.time} · {item.model}</p>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
           <button
             onClick={(e) => { e.stopPropagation(); onReplay(item.query); }}
-            className="text-[8px] font-mono text-cyan-600 hover:text-cyan-400 transition-colors px-1.5 py-0.5 rounded border border-cyan-900/40 hover:border-cyan-600/40"
+            className="text-[11px] font-mono text-cyan-600 hover:text-cyan-400 transition-colors px-1.5 py-0.5 rounded border border-cyan-900/40 hover:border-cyan-600/40"
           >
             Replay
           </button>
@@ -269,7 +269,7 @@ function VoiceTaskRunner({ plan, onDone, speakRef }) {
                     </span>
                   )}
                 </div>
-                {step.status === 'pending'   && <span className="text-[8px] text-gray-600 font-mono shrink-0">QUEUED</span>}
+                {step.status === 'pending'   && <span className="text-[11px] text-gray-600 font-mono shrink-0">QUEUED</span>}
                 {step.status === 'running'   && <Loader2 size={11} className="text-neon-blue animate-spin shrink-0" />}
                 {step.status === 'completed' && <CheckCircle2 size={11} className="text-emerald-400 shrink-0" />}
                 {step.status === 'failed'    && <XCircle size={11} className="text-rose-400 shrink-0" />}
@@ -318,7 +318,7 @@ function BrainCorePanel({ activeModel, sessionStats, listening, thinking, speaki
             className="w-1.5 h-1.5 rounded-full animate-pulse"
             style={{ backgroundColor: coreState.color, boxShadow: `0 0 6px ${coreState.color}` }}
           />
-          <span className="text-[8px] font-mono font-black" style={{ color: coreState.color }}>{coreState.label}</span>
+          <span className="text-[11px] font-mono font-black" style={{ color: coreState.color }}>{coreState.label}</span>
         </div>
       </div>
       <div className="grid grid-cols-3 divide-x divide-white/5">
@@ -330,7 +330,7 @@ function BrainCorePanel({ activeModel, sessionStats, listening, thinking, speaki
           <div key={label} className="flex flex-col items-center py-3 px-1 gap-1">
             <Icon size={10} style={{ color }} className="opacity-60" />
             <span className="text-[11px] font-orbitron font-black" style={{ color }}>{value}</span>
-            <span className="text-[7px] font-mono text-white/25 uppercase tracking-wider">{label}</span>
+            <span className="text-[11px] font-mono text-white/25 uppercase tracking-wider">{label}</span>
           </div>
         ))}
       </div>
@@ -339,7 +339,7 @@ function BrainCorePanel({ activeModel, sessionStats, listening, thinking, speaki
         style={{ background: `linear-gradient(90deg, ${activeModel.color}10, transparent)` }}
       >
         <span className="w-1 h-1 rounded-full animate-pulse" style={{ backgroundColor: activeModel.color }} />
-        <span className="text-[8px] font-mono" style={{ color: `${activeModel.color}bb` }}>
+        <span className="text-[11px] font-mono" style={{ color: `${activeModel.color}bb` }}>
           {activeModel.provider.toUpperCase()} · {activeModel.model}
         </span>
       </div>
@@ -349,7 +349,7 @@ function BrainCorePanel({ activeModel, sessionStats, listening, thinking, speaki
 
 // ── Daily Operator HUD Panel ───────────────────────────────────────────────────
 const BSCS_SUBJECTS = [
-  { key: 'AI',                   label: 'Artificial Intelligence', color: '#00f0ff' },
+  { key: 'AI',                   label: 'Artificial Intelligence', color: '#22D3EE' },
   { key: 'Database',             label: 'Database Systems',         color: '#a78bfa' },
   { key: 'Software Engineering', label: 'Software Engineering',     color: '#34d399' },
   { key: 'Assembly Language',    label: 'Assembly Language',        color: '#fbbf24' },
@@ -415,12 +415,12 @@ function DailyAssistantPanel() {
             exit={{ opacity: 0, height: 0 }}
             className="overflow-hidden"
           >
-            <HudCard glow="#00f0ff" className="mt-2 p-4 space-y-5">
+            <HudCard glow="#22D3EE" className="mt-2 p-4 space-y-5">
               <div className="grid grid-cols-3 gap-2">
                 {[
                   { icon: ListChecks, label: 'Pending', value: pendingTasks, color: '#fbbf24' },
                   { icon: CheckCircle2, label: 'Done',  value: doneTasks,    color: '#34d399' },
-                  { icon: BookOpen,    label: 'Study Hrs', value: `${totalStudyHrs}h`, color: '#00f0ff' },
+                  { icon: BookOpen,    label: 'Study Hrs', value: `${totalStudyHrs}h`, color: '#22D3EE' },
                 ].map(({ icon: Icon, label, value, color }) => (
                   <div
                     key={label}
@@ -429,7 +429,7 @@ function DailyAssistantPanel() {
                   >
                     <Icon size={11} style={{ color }} />
                     <span className="font-orbitron font-black text-sm" style={{ color }}>{value}</span>
-                    <span className="text-[7px] font-mono text-white/25 uppercase tracking-wider">{label}</span>
+                    <span className="text-[11px] font-mono text-white/25 uppercase tracking-wider">{label}</span>
                   </div>
                 ))}
               </div>
@@ -459,7 +459,7 @@ function DailyAssistantPanel() {
                             {task.title}
                           </p>
                           {task.priority && (
-                            <span className="text-[7px] font-orbitron font-black uppercase shrink-0" style={{ color: priColor }}>
+                            <span className="text-[11px] font-orbitron font-black uppercase shrink-0" style={{ color: priColor }}>
                               {task.priority}
                             </span>
                           )}
@@ -482,8 +482,8 @@ function DailyAssistantPanel() {
                     return (
                       <div key={key}>
                         <div className="flex justify-between items-center mb-1">
-                          <span className="text-[8px] font-mono text-white/40">{label}</span>
-                          <span className="text-[8px] font-orbitron font-black" style={{ color }}>{hrs}h</span>
+                          <span className="text-[11px] font-mono text-white/40">{label}</span>
+                          <span className="text-[11px] font-orbitron font-black" style={{ color }}>{hrs}h</span>
                         </div>
                         <div className="h-1.5 rounded-full bg-white/5 overflow-hidden">
                           <motion.div
@@ -509,7 +509,7 @@ function DailyAssistantPanel() {
                     {projects.slice(0, 5).map((proj) => (
                       <span
                         key={proj._id}
-                        className="text-[8px] font-mono px-2 py-1 rounded-lg"
+                        className="text-[11px] font-mono px-2 py-1 rounded-lg"
                         style={{ background: 'rgba(138,43,226,0.08)', border: '1px solid rgba(138,43,226,0.2)', color: '#a78bfa' }}
                       >
                         {proj.name}
@@ -530,7 +530,7 @@ function DailyAssistantPanel() {
                     {activities.slice(0, 8).map((act, i) => (
                       <div key={act._id || i} className="flex items-start gap-2">
                         <span className="w-1 h-1 mt-1.5 rounded-full bg-neon-purple/50 shrink-0" />
-                        <span className="text-[8px] font-mono text-white/35 leading-relaxed">{act.content}</span>
+                        <span className="text-[11px] font-mono text-white/35 leading-relaxed">{act.content}</span>
                       </div>
                     ))}
                   </div>
@@ -541,7 +541,7 @@ function DailyAssistantPanel() {
                 <button
                   onClick={loadDashboard}
                   disabled={loading}
-                  className="w-full flex items-center justify-center gap-1.5 text-[8px] font-mono text-white/20 hover:text-white/40 transition-colors py-1"
+                  className="w-full flex items-center justify-center gap-1.5 text-[11px] font-mono text-white/20 hover:text-white/40 transition-colors py-1"
                 >
                   <RefreshCw size={8} className={loading ? 'animate-spin' : ''} />
                   Last updated {lastFetched.toLocaleTimeString()}
@@ -1420,8 +1420,8 @@ export default function VoiceAssistant() {
           setAudioLevel(Math.min(100, rms * 600));
           if (rms > 0.01) setVoiceConfidence(Math.round(88 + Math.random() * 11));
 
-          ctx.lineWidth = 2; ctx.strokeStyle = '#00F0FF';
-          ctx.shadowBlur = 10; ctx.shadowColor = '#00F0FF';
+          ctx.lineWidth = 2; ctx.strokeStyle = '#22D3EE';
+          ctx.shadowBlur = 10; ctx.shadowColor = '#22D3EE';
           ctx.beginPath();
           const sw = w / bufLen; let x = 0;
           for (let i = 0; i < bufLen; i++) {
@@ -1447,7 +1447,7 @@ export default function VoiceAssistant() {
         t += 0.05;
         ctx.lineWidth = 1.5; ctx.shadowBlur = 5;
         if (speaking) {
-          ctx.strokeStyle = '#be5cf6'; ctx.shadowColor = '#be5cf6';
+          ctx.strokeStyle = '#A78BFA'; ctx.shadowColor = '#A78BFA';
           for (let j = 0; j < 3; j++) {
             ctx.beginPath();
             const amp = (14 - j * 3) * Math.abs(Math.sin(t * 0.5 + j));
@@ -1494,7 +1494,7 @@ export default function VoiceAssistant() {
     'Tap the orb to speak';
 
   const statusColor =
-    listening ? '#00F0FF' : thinking ? '#fbbf24' : speaking ? '#be5cf6' :
+    listening ? '#22D3EE' : thinking ? '#fbbf24' : speaking ? '#A78BFA' :
     hasError ? '#f87171' : executingPlan ? '#fbbf24' : '#6b7280';
 
   // ── Replay ─────────────────────────────────────────────────────────────────
@@ -1590,7 +1590,7 @@ export default function VoiceAssistant() {
           <div className="relative">
             <motion.div animate={{ scale: [1, 1.05, 1], opacity: [0.15, 0.3, 0.15] }}
               transition={{ duration: 3, repeat: Infinity }} className="absolute inset-0 rounded-full"
-              style={{ background: `radial-gradient(circle, ${listening ? '#00F0FF' : thinking ? '#fbbf24' : '#8A2BE2'}20, transparent 70%)`, margin: '-30px' }} />
+              style={{ background: `radial-gradient(circle, ${listening ? '#22D3EE' : thinking ? '#fbbf24' : '#7C3AED'}20, transparent 70%)`, margin: '-30px' }} />
             <button
               onClick={() => {
                 if (speaking) {
@@ -1687,7 +1687,7 @@ export default function VoiceAssistant() {
             whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}
             className="flex-1 relative flex items-center justify-center gap-2.5 py-3.5 rounded-2xl font-orbitron font-black text-sm tracking-widest uppercase overflow-hidden transition-all disabled:opacity-50 group"
             style={{
-              background: listening || thinking ? 'linear-gradient(135deg, #1e0a3c, #0a1e3c)' : 'linear-gradient(135deg, #8A2BE2, #00F0FF)',
+              background: listening || thinking ? 'linear-gradient(135deg, #1e0a3c, #0a1e3c)' : 'linear-gradient(135deg, #7C3AED, #22D3EE)',
               boxShadow: '0 0 30px rgba(138,43,226,0.35)',
             }}
           >
@@ -1730,7 +1730,7 @@ export default function VoiceAssistant() {
             {showControls && (
               <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }}
                 exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
-                <HudCard glow="#8A2BE2" className="mt-2 p-4 space-y-4">
+                <HudCard glow="#7C3AED" className="mt-2 p-4 space-y-4">
                   {/* Language */}
                   <div>
                     <label className="block text-[9px] font-orbitron font-black tracking-widest text-gray-500 uppercase mb-2">Language</label>
@@ -1742,7 +1742,7 @@ export default function VoiceAssistant() {
                             onClick={() => { setVoiceLanguage(lang.id); settingsAPI.update({ voice: { language: lang.id } }).catch(() => {}); }}
                             className="flex-1 py-2 rounded-xl font-orbitron text-[10px] font-black tracking-wider transition-all border"
                             style={isActive
-                              ? { borderColor: 'rgba(255,0,200,0.4)', color: '#FF00C8', background: 'rgba(255,0,200,0.08)', boxShadow: '0 0 12px rgba(255,0,200,0.2)' }
+                              ? { borderColor: 'rgba(255,0,200,0.4)', color: '#A78BFA', background: 'rgba(255,0,200,0.08)', boxShadow: '0 0 12px rgba(255,0,200,0.2)' }
                               : { borderColor: 'rgba(255,255,255,0.06)', color: 'rgba(255,255,255,0.25)' }}>
                             {lang.label}
                           </button>
@@ -1793,7 +1793,7 @@ export default function VoiceAssistant() {
                       </optgroup>
                     </select>
                     {ELEVENLABS_IDS.has(selectedVoice) && (
-                      <p className="text-[8px] font-mono text-amber-400/60 mt-1">Add ELEVENLABS_API_KEY to .env for premium voices</p>
+                      <p className="text-[11px] font-mono text-amber-400/60 mt-1">Add ELEVENLABS_API_KEY to .env for premium voices</p>
                     )}
                   </div>
                   {/* Speed */}
@@ -1810,16 +1810,16 @@ export default function VoiceAssistant() {
                     <div className="flex items-center justify-between">
                       <div>
                         <p className="font-orbitron text-[10px] font-bold text-white tracking-wider">CONTINUOUS MODE</p>
-                        <p className="text-[8px] text-gray-500">Auto-restarts voice detection after speaking</p>
+                        <p className="text-[11px] text-gray-500">Auto-restarts voice detection after speaking</p>
                       </div>
                       <Toggle value={continuousMode} onChange={(v) => { setContinuousMode(v); localStorage.setItem('harvox_voice_continuous', JSON.stringify(v)); }} color="bg-neon-pink" />
                     </div>
                     <div className="flex items-center justify-between">
                       <div>
                         <p className="font-orbitron text-[10px] font-bold text-white tracking-wider">AUTO-APPROVE ACTIONS</p>
-                        <p className="text-[8px] text-gray-500">Autopilot mode is strictly enforced</p>
+                        <p className="text-[11px] text-gray-500">Autopilot mode is strictly enforced</p>
                       </div>
-                      <span className="text-[8px] font-orbitron font-black text-neon-blue bg-neon-blue/10 border border-neon-blue/20 px-2 py-1 rounded">
+                      <span className="text-[11px] font-orbitron font-black text-neon-blue bg-neon-blue/10 border border-neon-blue/20 px-2 py-1 rounded">
                         ACTIVE
                       </span>
                     </div>
@@ -1836,19 +1836,19 @@ export default function VoiceAssistant() {
         <AnimatePresence>
           {response && (
             <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="w-full">
-              <HudCard glow="#8A2BE2" className="p-4">
+              <HudCard glow="#7C3AED" className="p-4">
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-2">
                     <Sparkles size={10} className="text-neon-purple" />
                     <p className="text-[9px] font-orbitron font-black tracking-widest text-neon-purple/60 uppercase">AI Response</p>
                   </div>
-                  <span className="text-[8px] font-mono text-gray-700">{activeModel.label}</span>
+                  <span className="text-[11px] font-mono text-gray-700">{activeModel.label}</span>
                 </div>
                 <ChatMessage role="assistant" content={response} compact />
                 {speaking && (
                   <div className="flex items-center gap-2 mt-3 pt-3 border-t border-white/5">
                     <Volume2 size={9} className="text-purple-400 animate-pulse" />
-                    <span className="text-[8px] font-mono text-purple-400/70">Speaking response…</span>
+                    <span className="text-[11px] font-mono text-purple-400/70">Speaking response…</span>
                     <div className="flex items-end gap-0.5 h-4 ml-auto">
                       {[1,2,3,4].map(i => (
                         <motion.div key={i} animate={{ height: ['30%', '100%', '30%'] }}
@@ -1888,7 +1888,7 @@ export default function VoiceAssistant() {
               <div className="flex items-center gap-2"><Clock size={10} />Session History ({conversationHistory.length})</div>
               <div className="flex items-center gap-2">
                 <button onClick={(e) => { e.stopPropagation(); setConversationHistory([]); }}
-                  className="text-[8px] font-mono text-gray-600 hover:text-rose-400 transition-colors" title="Clear history">
+                  className="text-[11px] font-mono text-gray-600 hover:text-rose-400 transition-colors" title="Clear history">
                   <Trash2 size={8} />
                 </button>
                 <motion.div animate={{ rotate: showHistory ? 180 : 0 }} transition={{ duration: 0.2 }}>
@@ -1917,7 +1917,7 @@ export default function VoiceAssistant() {
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               className="fixed inset-0 z-[999] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
               <motion.div initial={{ scale: 0.95, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.95, y: 20 }}
-                className="w-full max-w-lg overflow-hidden border border-white/10 rounded-2xl bg-[#0b0a14]/95 shadow-2xl p-6 relative" style={{ boxShadow: '0 0 40px rgba(0, 240, 255, 0.2)' }}>
+                className="w-full max-w-lg overflow-hidden border border-white/10 rounded-2xl bg-[#0b0a14]/95 shadow-2xl p-6 relative" style={{ boxShadow: '0 0 40px rgba(34, 211, 238, 0.2)' }}>
                 <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-neon-blue via-neon-purple to-neon-pink" />
                 <h2 className="font-orbitron font-bold text-lg text-white mb-2 tracking-wider flex items-center gap-2">
                   <Shield className="text-neon-blue shrink-0 animate-pulse" size={18} />
@@ -1942,7 +1942,7 @@ export default function VoiceAssistant() {
                           </span>
                         </div>
                         {badge && (
-                          <span className="text-[7px] font-orbitron font-black px-2 py-0.5 rounded border shrink-0"
+                          <span className="text-[11px] font-orbitron font-black px-2 py-0.5 rounded border shrink-0"
                             style={{ color: badge.color, borderColor: `${badge.color}40`, background: `${badge.color}10` }}>
                             {badge.label}
                           </span>

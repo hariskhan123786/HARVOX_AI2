@@ -388,7 +388,7 @@ export default function AutomationCenter() {
   };
 
   return (
-    <div className="min-h-screen bg-[#020617] text-[#F8FAFC] p-6 space-y-6 select-none font-sans relative overflow-hidden pb-16">
+    <div className="harvox-page min-h-screen bg-transparent text-[#F8FAFC] p-6 space-y-6 select-none font-sans relative overflow-hidden pb-16">
       
       {/* Background Neural Grid */}
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-purple-950/10 via-[#020617] to-[#020617] pointer-events-none" />
@@ -396,10 +396,10 @@ export default function AutomationCenter() {
       {/* Page Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/5 pb-4 relative z-10">
         <div>
-          <span className="text-[10px] font-orbitron font-bold tracking-[0.25em] text-[#be5cf6] uppercase block">
+          <span className="text-[10px] font-orbitron font-bold tracking-[0.25em] text-[#A78BFA] uppercase block">
             AI Operating System
           </span>
-          <h1 className="text-2xl font-orbitron font-black tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-[#00f0ff] via-[#be5cf6] to-[#ff007f]">
+          <h1 className="text-2xl font-orbitron font-black tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-[#22D3EE] via-[#A78BFA] to-[#A78BFA]">
             HARVOX Automation Engine
           </h1>
         </div>
@@ -420,7 +420,7 @@ export default function AutomationCenter() {
 
       {/* Main Console Box (Command Input) */}
       <div className="grid grid-cols-1 gap-6 relative z-10">
-        <GlassCard hover={false} className="border-[#be5cf6]/20 bg-[#0e0a1b]/40">
+        <GlassCard hover={false} className="border-[#A78BFA]/20 bg-[#0B0F1A]/40">
           <div className="flex flex-col md:flex-row items-stretch gap-3">
             <div className="relative flex-1">
               <Keyboard size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500" />
@@ -430,7 +430,7 @@ export default function AutomationCenter() {
                 value={command}
                 onChange={(e) => setCommand(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleGeneratePlan()}
-                className="w-full bg-black/50 border border-white/10 rounded-xl pl-10 pr-4 py-3 text-xs font-mono placeholder-gray-700 text-white focus:outline-none focus:border-[#be5cf6]/50 focus:shadow-[0_0_15px_rgba(190,92,246,0.1)] transition-all"
+                className="w-full bg-black/50 border border-white/10 rounded-xl pl-10 pr-4 py-3 text-xs font-mono placeholder-gray-700 text-white focus:outline-none focus:border-[#A78BFA]/50 focus:shadow-[0_0_15px_rgba(190,92,246,0.1)] transition-all"
               />
             </div>
             <NeonButton variant="primary" onClick={handleGeneratePlan} className="font-orbitron font-bold text-[11px] tracking-wider py-3">
@@ -454,7 +454,7 @@ export default function AutomationCenter() {
             onClick={() => setActiveTab(t.id)}
             className={`flex items-center gap-2 px-4 py-2 text-[10px] font-orbitron font-bold tracking-wider rounded-xl transition-all ${
               activeTab === t.id
-                ? 'bg-[#be5cf6]/10 text-[#be5cf6] border border-[#be5cf6]/25'
+                ? 'bg-[#A78BFA]/10 text-[#A78BFA] border border-[#A78BFA]/25'
                 : 'text-gray-500 hover:text-gray-300 hover:bg-white/5 border border-transparent'
             }`}
           >
@@ -493,16 +493,16 @@ export default function AutomationCenter() {
                         <GlassCard 
                           hover 
                           className={`border-white/5 transition-all ${
-                            isSelected ? 'border-[#be5cf6]/40 shadow-[0_0_15px_rgba(190,92,246,0.1)]' : ''
+                            isSelected ? 'border-[#A78BFA]/40 shadow-[0_0_15px_rgba(190,92,246,0.1)]' : ''
                           }`}
                         >
                           <div className="flex items-start gap-4">
                             <div 
                               className="p-3 rounded-xl border shrink-0" 
                               style={{ 
-                                backgroundColor: `${mod.color || '#be5cf6'}0d`, 
-                                borderColor: `${mod.color || '#be5cf6'}25`,
-                                color: mod.color || '#be5cf6'
+                                backgroundColor: `${mod.color || '#A78BFA'}0d`, 
+                                borderColor: `${mod.color || '#A78BFA'}25`,
+                                color: mod.color || '#A78BFA'
                               }}
                             >
                               <Icon size={18} />
@@ -514,7 +514,7 @@ export default function AutomationCenter() {
                               <p className="text-[10px] text-gray-500 leading-normal">
                                 {mod.description}
                               </p>
-                              <span className="text-[8px] font-mono text-gray-600 block uppercase pt-1">
+                              <span className="text-[11px] font-mono text-gray-600 block uppercase pt-1">
                                 {mod.skills.length} skills registered
                               </span>
                             </div>
@@ -527,10 +527,10 @@ export default function AutomationCenter() {
 
                 {/* Selected Module Detail Panel */}
                 {selectedModule && (
-                  <GlassCard hover={false} className="border-white/10 bg-[#0e0a1b]/20">
+                  <GlassCard hover={false} className="border-white/10 bg-[#0B0F1A]/20">
                     <div className="flex items-center justify-between border-b border-white/5 pb-3 mb-4">
                       <div>
-                        <span className="text-[8px] font-mono text-[#be5cf6] block uppercase font-bold">ACTIVE REGISTRY MODULE</span>
+                        <span className="text-[11px] font-mono text-[#A78BFA] block uppercase font-bold">ACTIVE REGISTRY MODULE</span>
                         <h2 className="font-orbitron font-black text-sm text-white">{selectedModule.name} Skills</h2>
                       </div>
                       <button 
@@ -545,22 +545,22 @@ export default function AutomationCenter() {
                       {selectedModule.skills.map(skill => (
                         <div 
                           key={skill.action}
-                          className="flex items-center justify-between p-3 rounded-xl bg-black/40 border border-white/5 hover:border-[#be5cf6]/20 transition-all group"
+                          className="flex items-center justify-between p-3 rounded-xl bg-black/40 border border-white/5 hover:border-[#A78BFA]/20 transition-all group"
                         >
                           <div>
                             <p className="text-[11px] font-bold text-gray-300">{skill.label}</p>
-                            <span className="text-[8px] font-mono text-gray-600 block uppercase">
+                            <span className="text-[11px] font-mono text-gray-600 block uppercase">
                               Action: {skill.action}
                             </span>
                             {skill.sensitive && (
-                              <span className="inline-block text-[7px] font-orbitron font-bold text-red-400 bg-red-400/10 border border-red-400/20 px-1 py-0.5 rounded mt-1">
+                              <span className="inline-block text-[11px] font-orbitron font-bold text-red-400 bg-red-400/10 border border-red-400/20 px-1 py-0.5 rounded mt-1">
                                 ⚠️ GUARD CONFIRMATION
                               </span>
                             )}
                           </div>
                           <button
                             onClick={() => handleQuickAction(skill.action, skill.label)}
-                            className="p-2 bg-[#be5cf6]/10 text-[#be5cf6] border border-[#be5cf6]/20 hover:bg-[#be5cf6] hover:text-black rounded-lg transition-all"
+                            className="p-2 bg-[#A78BFA]/10 text-[#A78BFA] border border-[#A78BFA]/20 hover:bg-[#A78BFA] hover:text-black rounded-lg transition-all"
                             title="Execute Action Directly"
                           >
                             <Play size={10} fill="currentColor" />
@@ -595,7 +595,7 @@ export default function AutomationCenter() {
                           </div>
                           <div>
                             <p className="text-[11px] font-bold text-gray-300">{item.summary}</p>
-                            <span className="text-[8px] font-mono text-gray-600 uppercase block">
+                            <span className="text-[11px] font-mono text-gray-600 uppercase block">
                               Action: {item.action} • {new Date(item.createdAt).toLocaleString()}
                             </span>
                           </div>
@@ -625,17 +625,17 @@ export default function AutomationCenter() {
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {workflows.map(flow => (
-                      <GlassCard key={flow._id} className="border-white/10 bg-[#0e0a1b]/10">
+                      <GlassCard key={flow._id} className="border-white/10 bg-[#0B0F1A]/10">
                         <div className="flex justify-between items-start mb-2">
                           <div>
-                            <h4 className="font-orbitron font-bold text-xs text-[#be5cf6]">{flow.name}</h4>
+                            <h4 className="font-orbitron font-bold text-xs text-[#A78BFA]">{flow.name}</h4>
                             <p className="text-[10px] text-gray-500 leading-normal">{flow.description}</p>
                           </div>
                         </div>
                         <div className="space-y-1 mb-4 border-t border-white/5 pt-2">
                           {flow.steps.map((st, sIdx) => (
                             <div key={sIdx} className="text-[9px] font-mono text-gray-500 flex items-center gap-1.5">
-                              <span className="text-[#00f0ff]">0{sIdx + 1}</span>
+                              <span className="text-[#22D3EE]">0{sIdx + 1}</span>
                               <span className="truncate">{st.description}</span>
                             </div>
                           ))}
@@ -659,7 +659,7 @@ export default function AutomationCenter() {
                     <GlassCard hover className="border-dashed border-white/10 flex flex-col items-center justify-center py-10">
                       <PlusCircle size={24} className="text-gray-600 mb-2" />
                       <span className="text-[10px] font-orbitron text-gray-500">Record Custom Workflow</span>
-                      <p className="text-[8px] text-gray-600 text-center max-w-[160px] leading-normal mt-1">
+                      <p className="text-[11px] text-gray-600 text-center max-w-[160px] leading-normal mt-1">
                         Use chat voice commands to automatically record custom tasks
                       </p>
                     </GlassCard>
@@ -684,7 +684,7 @@ export default function AutomationCenter() {
                   <div className="space-y-6">
                     {/* Guard Policies */}
                     <div className="space-y-3">
-                      <h4 className="text-[9px] font-orbitron font-bold tracking-wider text-[#be5cf6] uppercase">Execution Guards</h4>
+                      <h4 className="text-[9px] font-orbitron font-bold tracking-wider text-[#A78BFA] uppercase">Execution Guards</h4>
                       
                       <div className="flex items-center justify-between p-3 rounded-xl bg-black/40 border border-white/5">
                         <div>
@@ -695,7 +695,7 @@ export default function AutomationCenter() {
                           type="checkbox" 
                           checked={!waPerm} 
                           onChange={(e) => setWaPerm(!e.target.checked)} 
-                          className="w-4 h-4 accent-[#be5cf6]"
+                          className="w-4 h-4 accent-[#A78BFA]"
                         />
                       </div>
 
@@ -708,7 +708,7 @@ export default function AutomationCenter() {
                           type="checkbox" 
                           checked={!delPerm} 
                           onChange={(e) => setDelPerm(!e.target.checked)}
-                          className="w-4 h-4 accent-[#be5cf6]"
+                          className="w-4 h-4 accent-[#A78BFA]"
                         />
                       </div>
 
@@ -721,14 +721,14 @@ export default function AutomationCenter() {
                           type="checkbox" 
                           checked={!gitPerm} 
                           onChange={(e) => setGitPerm(!e.target.checked)}
-                          className="w-4 h-4 accent-[#be5cf6]"
+                          className="w-4 h-4 accent-[#A78BFA]"
                         />
                       </div>
                     </div>
 
                     {/* App Config */}
                     <div className="space-y-3">
-                      <h4 className="text-[9px] font-orbitron font-bold tracking-wider text-[#be5cf6] uppercase">Preference Defaults</h4>
+                      <h4 className="text-[9px] font-orbitron font-bold tracking-wider text-[#A78BFA] uppercase">Preference Defaults</h4>
                       
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="space-y-1">
@@ -736,7 +736,7 @@ export default function AutomationCenter() {
                           <select 
                             value={musicPref} 
                             onChange={(e) => setMusicPref(e.target.value)}
-                            className="w-full bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-white text-xs font-mono focus:outline-none focus:border-[#be5cf6]/50"
+                            className="w-full bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-white text-xs font-mono focus:outline-none focus:border-[#A78BFA]/50"
                           >
                             <option value="auto">Auto-detect Spotify/YouTube</option>
                             <option value="spotify">Spotify Client</option>
@@ -751,7 +751,7 @@ export default function AutomationCenter() {
                               type="number" 
                               value={pomoMin} 
                               onChange={(e) => setPomoMin(Number(e.target.value))}
-                              className="w-full bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-white text-xs font-mono focus:outline-none focus:border-[#be5cf6]/50"
+                              className="w-full bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-white text-xs font-mono focus:outline-none focus:border-[#A78BFA]/50"
                             />
                           </div>
                           <div className="space-y-1">
@@ -760,7 +760,7 @@ export default function AutomationCenter() {
                               type="number" 
                               value={breakMin} 
                               onChange={(e) => setBreakMin(Number(e.target.value))}
-                              className="w-full bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-white text-xs font-mono focus:outline-none focus:border-[#be5cf6]/50"
+                              className="w-full bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-white text-xs font-mono focus:outline-none focus:border-[#A78BFA]/50"
                             />
                           </div>
                         </div>
@@ -784,7 +784,7 @@ export default function AutomationCenter() {
           <GlassCard hover={false} className="border-white/5 bg-black/30">
             <div className="flex items-center justify-between border-b border-white/5 pb-2.5 mb-3">
               <div className="flex items-center gap-2">
-                <Terminal size={14} className="text-[#be5cf6]" />
+                <Terminal size={14} className="text-[#A78BFA]" />
                 <span className="font-orbitron font-bold text-[10px] tracking-wider text-white">Execution Console</span>
               </div>
               {consoleLogs.length > 0 && (
@@ -834,8 +834,8 @@ export default function AutomationCenter() {
 
             {/* Running Step Details */}
             {isExecuting && currentStepIdx !== -1 && executionPlan && (
-              <div className="mt-4 p-3 rounded-xl bg-[#be5cf6]/5 border border-[#be5cf6]/20">
-                <span className="text-[8px] font-orbitron font-bold tracking-wider text-[#be5cf6] uppercase block">
+              <div className="mt-4 p-3 rounded-xl bg-[#A78BFA]/5 border border-[#A78BFA]/20">
+                <span className="text-[11px] font-orbitron font-bold tracking-wider text-[#A78BFA] uppercase block">
                   EXECUTING STEP {currentStepIdx + 1} OF {executionPlan.steps.length}
                 </span>
                 <p className="text-xs font-semibold text-white mt-1">
@@ -843,7 +843,7 @@ export default function AutomationCenter() {
                 </p>
                 <div className="mt-2 bg-white/5 h-1.5 w-full rounded-full overflow-hidden">
                   <div 
-                    className="bg-[#be5cf6] h-full transition-all duration-300"
+                    className="bg-[#A78BFA] h-full transition-all duration-300"
                     style={{ width: `${((currentStepIdx + 1) / executionPlan.steps.length) * 100}%` }}
                   />
                 </div>
@@ -856,9 +856,9 @@ export default function AutomationCenter() {
       {/* Plan Preview Approval Modal */}
       {showPlanModal && executionPlan && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-fade-in">
-          <div className="bg-[#0b0816] border border-[#be5cf6]/35 rounded-2xl p-6 max-w-md w-full shadow-[0_0_50px_rgba(190,92,246,0.15)] relative overflow-hidden">
+          <div className="bg-[#0b0816] border border-[#A78BFA]/35 rounded-2xl p-6 max-w-md w-full shadow-[0_0_50px_rgba(190,92,246,0.15)] relative overflow-hidden">
             
-            <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#be5cf6] to-transparent" />
+            <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#A78BFA] to-transparent" />
             
             <div className="flex items-center gap-2 text-yellow-400 mb-2">
               <ShieldAlert size={16} />
@@ -878,12 +878,12 @@ export default function AutomationCenter() {
                     <div className="flex items-center gap-2 flex-wrap">
                       <p className="text-[11px] font-semibold text-gray-300">{st.description}</p>
                       {st.sensitive && (
-                        <span className="text-[7px] font-orbitron font-bold text-red-400 border border-red-400/25 px-1 py-0.2 rounded bg-red-400/5">
+                        <span className="text-[11px] font-orbitron font-bold text-red-400 border border-red-400/25 px-1 py-0.2 rounded bg-red-400/5">
                           SENSITIVE
                         </span>
                       )}
                     </div>
-                    <span className="text-[8px] font-mono text-gray-600 block uppercase mt-0.5">
+                    <span className="text-[11px] font-mono text-gray-600 block uppercase mt-0.5">
                       Action: {st.action} ({st.args.join(', ') || 'no arguments'})
                     </span>
                   </div>
@@ -900,7 +900,7 @@ export default function AutomationCenter() {
               </button>
               <button
                 onClick={handleRunPlan}
-                className="flex items-center gap-1.5 px-5 py-2 bg-[#be5cf6] hover:bg-[#a844de] text-black font-orbitron font-black text-[10px] tracking-wider rounded-xl shadow-lg shadow-[#be5cf6]/10 transition-all hover:scale-102"
+                className="flex items-center gap-1.5 px-5 py-2 bg-[#A78BFA] hover:bg-[#a844de] text-black font-orbitron font-black text-[10px] tracking-wider rounded-xl shadow-lg shadow-[#A78BFA]/10 transition-all hover:scale-102"
               >
                 <Play size={10} fill="currentColor" />
                 ALLOW UPLINK

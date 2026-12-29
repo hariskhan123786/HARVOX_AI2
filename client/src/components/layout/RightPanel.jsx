@@ -9,7 +9,7 @@ import { useAuthStore } from '../../store/authStore';
 import { motion, AnimatePresence } from 'framer-motion';
 
 // ─── Mini HUD Card ────────────────────────────────────────────────────────────
-const HudCard = ({ children, glow = '#8A2BE2', className = '' }) => (
+const HudCard = ({ children, glow = '#7C3AED', className = '' }) => (
   <div
     className={`relative rounded-2xl border border-white/7 bg-[#06050f]/80 overflow-hidden ${className}`}
     style={{ boxShadow: `0 0 20px ${glow}10` }}
@@ -81,7 +81,7 @@ const QuickTile = ({ icon: Icon, label, to, color, navigate }) => (
     >
       <Icon size={13} style={{ color }} className="group-hover:scale-110 transition-transform" />
     </div>
-    <span className="text-[8px] font-mono text-gray-600 group-hover:text-gray-400 transition-colors text-center leading-tight">
+    <span className="text-[11px] font-mono text-gray-600 group-hover:text-gray-400 transition-colors text-center leading-tight">
       {label}
     </span>
   </motion.button>
@@ -95,7 +95,7 @@ const KbdRow = ({ label, keys }) => (
       {keys.map((k) => (
         <kbd
           key={k}
-          className="text-[8px] font-mono text-gray-400 bg-white/6 border border-white/10 rounded px-1.5 py-0.5"
+          className="text-[11px] font-mono text-gray-400 bg-white/6 border border-white/10 rounded px-1.5 py-0.5"
         >
           {k}
         </kbd>
@@ -137,7 +137,7 @@ export default function RightPanel() {
 
         {/* ── HEADER ── */}
         <div>
-          <p className="text-[8px] font-orbitron font-black tracking-[0.25em] text-gray-700 uppercase mb-0.5">Neural Telemetry</p>
+          <p className="text-[11px] font-orbitron font-black tracking-[0.25em] text-gray-700 uppercase mb-0.5">System</p>
           <h3 className="text-xs font-bold text-white">System Status</h3>
         </div>
 
@@ -150,7 +150,7 @@ export default function RightPanel() {
                 <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
                 <span className="text-[9px] font-orbitron font-black tracking-widest text-emerald-400/80 uppercase">All Systems Go</span>
               </div>
-              <div className="flex items-center gap-1 text-[8px] font-mono text-gray-600">
+              <div className="flex items-center gap-1 text-[11px] font-mono text-gray-600">
                 <Wifi size={9} />
                 {ping ? <span className="text-emerald-400">{ping}ms</span> : <span className="animate-pulse">...</span>}
               </div>
@@ -169,8 +169,8 @@ export default function RightPanel() {
             <div className="space-y-2 pt-1">
               {[
                 { label: 'AI Engine',   status: 'Online', color: '#34d399', dot: true },
-                { label: 'Groq LLM',    status: 'Active', color: '#00F0FF', dot: true },
-                { label: 'Gemini API',  status: 'Active', color: '#be5cf6', dot: true },
+                { label: 'Groq LLM',    status: 'Active', color: '#22D3EE', dot: true },
+                { label: 'Gemini API',  status: 'Active', color: '#A78BFA', dot: true },
                 { label: 'Automation',  status: 'Ready',  color: '#FFBD2E', dot: false },
               ].map(({ label, status, color, dot }) => (
                 <div key={label} className="flex items-center justify-between">
@@ -194,17 +194,17 @@ export default function RightPanel() {
                   <Activity size={11} style={{ color: usageColor }} />
                 </div>
                 <div>
-                  <p className="text-[8px] font-orbitron font-black tracking-widest text-gray-600 uppercase">Daily Usage</p>
+                  <p className="text-[11px] font-orbitron font-black tracking-widest text-gray-600 uppercase">Daily Usage</p>
                   <p className="text-[10px] font-bold text-white">AI Interactions</p>
                 </div>
               </div>
               <div className="text-right">
                 <p className="text-lg font-black font-orbitron" style={{ color: usageColor }}>{dailyUsage}</p>
-                <p className="text-[8px] font-mono text-gray-600">/ {dailyLimit}</p>
+                <p className="text-[11px] font-mono text-gray-600">/ {dailyLimit}</p>
               </div>
             </div>
             <ProgressBar pct={usagePct} color={usageColor} />
-            <div className="flex items-center justify-between text-[8px] font-mono">
+            <div className="flex items-center justify-between text-[11px] font-mono">
               <span className="text-gray-600">{usagePct}% consumed</span>
               <span style={{ color: usageColor }}>{dailyLimit - dailyUsage} remaining</span>
             </div>
@@ -212,19 +212,19 @@ export default function RightPanel() {
         </HudCard>
 
         {/* ── STORAGE CARD ── */}
-        <HudCard glow="#8A2BE2">
+        <HudCard glow="#7C3AED">
           <div className="p-4 space-y-3">
             <div className="flex items-center gap-2 mb-1">
               <div className="w-6 h-6 rounded-lg bg-neon-purple/10 border border-neon-purple/25 flex items-center justify-center">
                 <Database size={11} className="text-neon-purple" />
               </div>
               <div>
-                <p className="text-[8px] font-orbitron font-black tracking-widest text-gray-600 uppercase">Workspace Storage</p>
-                <p className="text-[10px] font-bold text-white">Neural Vault</p>
+                <p className="text-[11px] font-orbitron font-black tracking-widest text-gray-600 uppercase">Workspace Storage</p>
+                <p className="text-[10px] font-bold text-white">Workspace files</p>
               </div>
             </div>
-            <ProgressBar pct={45} color="#8A2BE2" />
-            <div className="flex items-center justify-between text-[8px] font-mono">
+            <ProgressBar pct={45} color="#7C3AED" />
+            <div className="flex items-center justify-between text-[11px] font-mono">
               <span className="text-gray-600">450 MB used</span>
               <span className="text-neon-purple">1 GB total</span>
             </div>
@@ -232,11 +232,11 @@ export default function RightPanel() {
         </HudCard>
 
         {/* ── CPU / MODEL INFO ── */}
-        <HudCard glow="#00F0FF">
+        <HudCard glow="#22D3EE">
           <div className="p-4 space-y-3">
-            <p className="text-[8px] font-orbitron font-black tracking-widest text-gray-600 uppercase mb-3">Active Modules</p>
-            <MetricRow icon={Cpu}        label="Primary Model"   value="Llama 3.3 70B" color="#00F0FF"  sub="GROQ" />
-            <MetricRow icon={Bot}        label="Fallback Model"  value="Gemini 2.0"    color="#be5cf6"  sub="FAST" />
+            <p className="text-[11px] font-orbitron font-black tracking-widest text-gray-600 uppercase mb-3">Active Modules</p>
+            <MetricRow icon={Cpu}        label="Primary Model"   value="Llama 3.3 70B" color="#22D3EE"  sub="GROQ" />
+            <MetricRow icon={Bot}        label="Fallback Model"  value="Gemini 2.0"    color="#A78BFA"  sub="FAST" />
             <MetricRow icon={Shield}     label="Plan Tier"       value={isPro ? 'PRO' : 'Free'}  color={isPro ? '#FFBD2E' : '#6b7280'} />
             <MetricRow icon={TrendingUp} label="Total Sessions"  value={`${user.dailyUsage || 0} today`}  color="#34d399" />
           </div>
@@ -244,17 +244,17 @@ export default function RightPanel() {
 
         {/* ── QUICK ACTIONS ── */}
         <div>
-          <p className="text-[8px] font-orbitron font-black tracking-[0.25em] text-gray-700 uppercase mb-3">Quick Actions</p>
+          <p className="text-[11px] font-orbitron font-black tracking-[0.25em] text-gray-700 uppercase mb-3">Quick Actions</p>
           <div className="grid grid-cols-3 gap-2">
-            <QuickTile icon={MessageSquare} label="AI Chat"   to="/app/chat"           color="#00F0FF" navigate={navigate} />
-            <QuickTile icon={Code2}         label="Code Gen"  to="/app/code-generator" color="#8A2BE2" navigate={navigate} />
-            <QuickTile icon={Mic}           label="Voice"     to="/app/voice"          color="#FF00C8" navigate={navigate} />
+            <QuickTile icon={MessageSquare} label="AI Chat"   to="/app/chat"           color="#22D3EE" navigate={navigate} />
+            <QuickTile icon={Code2}         label="Code Gen"  to="/app/code-generator" color="#7C3AED" navigate={navigate} />
+            <QuickTile icon={Mic}           label="Voice"     to="/app/voice"          color="#A78BFA" navigate={navigate} />
           </div>
         </div>
 
         {/* ── KEYBOARD SHORTCUTS ── */}
         <div>
-          <p className="text-[8px] font-orbitron font-black tracking-[0.25em] text-gray-700 uppercase mb-2">Shortcuts</p>
+          <p className="text-[11px] font-orbitron font-black tracking-[0.25em] text-gray-700 uppercase mb-2">Shortcuts</p>
           <HudCard glow="#ffffff">
             <div className="p-2 space-y-0.5">
               <KbdRow label="Command Palette" keys={['Ctrl', 'K']} />
@@ -272,7 +272,7 @@ export default function RightPanel() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.3 }}
           >
-            <HudCard glow="#FF00C8" className="overflow-hidden">
+            <HudCard glow="#A78BFA" className="overflow-hidden">
               <div
                 className="absolute inset-0 opacity-20"
                 style={{ background: 'radial-gradient(ellipse at top right, rgba(255,0,200,0.3), transparent 70%)' }}
@@ -288,7 +288,7 @@ export default function RightPanel() {
                 <button
                   onClick={() => navigate('/app/billing')}
                   className="w-full flex items-center justify-center gap-1.5 py-2 rounded-xl text-[9px] font-orbitron font-black tracking-wider text-white transition-all group"
-                  style={{ background: 'linear-gradient(135deg, #FF00C8, #8A2BE2)', boxShadow: '0 0 15px rgba(255,0,200,0.25)' }}
+                  style={{ background: 'linear-gradient(135deg, #A78BFA, #7C3AED)', boxShadow: '0 0 15px rgba(255,0,200,0.25)' }}
                 >
                   Upgrade Now <ArrowRight size={10} className="group-hover:translate-x-0.5 transition-transform" />
                 </button>

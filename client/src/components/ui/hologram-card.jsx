@@ -32,8 +32,8 @@ export default function HologramCard({
   const shineBackground = useMotionTemplate`
     radial-gradient(
       280px circle at ${shineX} ${shineY},
-      rgba(0, 240, 255, 0.15) 0%,
-      rgba(138, 43, 226, 0.15) 35%,
+      rgba(34, 211, 238, 0.15) 0%,
+      rgba(124, 58, 237, 0.15) 35%,
       transparent 80%
     )
   `;
@@ -108,7 +108,7 @@ export default function HologramCard({
           className="absolute inset-0 pointer-events-none border border-transparent rounded-2xl z-30"
           style={{
             boxShadow: isHovered
-              ? "inset 0 0 12px rgba(138, 43, 226, 0.2), inset 0 0 4px rgba(0, 240, 255, 0.2)"
+              ? "inset 0 0 12px rgba(124, 58, 237, 0.2), inset 0 0 4px rgba(34, 211, 238, 0.2)"
               : "none",
           }}
           transition={{ duration: 0.3 }}

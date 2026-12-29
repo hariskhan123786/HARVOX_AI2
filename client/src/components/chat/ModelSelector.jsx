@@ -19,7 +19,7 @@ const CATEGORIES = [
 ];
 
 const SPEED_COLORS = {
-  'Very Fast': '#00F0FF',
+  'Very Fast': '#22D3EE',
   'Fast': '#00ff9d',
   'Moderate': '#FFD21E',
   'Slow': '#FF6B6B',
@@ -28,7 +28,7 @@ const SPEED_COLORS = {
 const PROVIDER_BADGES = {
   groq: { label: 'Groq', color: '#FF6B35' },
   gemini: { label: 'Gemini', color: '#4285F4' },
-  openrouter: { label: 'OpenRouter', color: '#8A2BE2' },
+  openrouter: { label: 'OpenRouter', color: '#7C3AED' },
   openai: { label: 'OpenAI', color: '#10A37F' },
   ollama: { label: 'Local', color: '#FF6B35' },
   huggingface: { label: 'HF', color: '#FFD21E' },
@@ -44,7 +44,7 @@ function ModelCard({ model, isSelected, isFavorite, onSelect, onToggleFavorite }
       whileHover={{ scale: 1.01, x: 2 }}
       whileTap={{ scale: 0.99 }}
       onClick={() => onSelect(model)}
-      className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl border transition-all text-left cursor-pointer ${
+      className={`model-pill w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl border transition-all text-left cursor-pointer ${
         isSelected
           ? 'border-neon-blue/50 bg-neon-blue/8 shadow-[0_0_12px_rgba(0,240,255,0.12)]'
           : 'border-white/5 hover:border-white/15 bg-secondary/10 hover:bg-secondary/20'
@@ -104,7 +104,7 @@ function ModelCard({ model, isSelected, isFavorite, onSelect, onToggleFavorite }
 
       {/* Selected Check */}
       {isSelected && (
-        <div className="w-1.5 h-1.5 rounded-full bg-neon-blue shrink-0 shadow-[0_0_5px_#00F0FF]" />
+        <div className="w-1.5 h-1.5 rounded-full bg-neon-blue shrink-0 shadow-[0_0_5px_#22D3EE]" />
       )}
     </motion.button>
   );
@@ -297,7 +297,7 @@ export default function ModelSelector({
                       : 'border-neon-pink/15 hover:border-neon-pink/30 bg-neon-pink/5'
                   }`}
                 >
-                  <div className="w-2 h-2 rounded-full shrink-0 bg-neon-pink shadow-[0_0_6px_#FF00C8]" />
+                  <div className="w-2 h-2 rounded-full shrink-0 bg-neon-pink shadow-[0_0_6px_#A78BFA]" />
                   <div className="flex-1 text-left">
                     <p className={`text-xs font-semibold font-mono ${isAutoSelected ? 'text-neon-pink' : 'text-white/90'}`}>
                       Auto Routing

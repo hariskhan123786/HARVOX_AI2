@@ -120,7 +120,7 @@ export default function Billing() {
       <div className="flex justify-between items-center">
         <div className="relative">
           <div className="absolute -inset-1 bg-gradient-to-r from-neon-purple/15 via-neon-blue/8 to-transparent rounded-xl blur-xl pointer-events-none" />
-          <h1 className="relative font-orbitron text-2xl font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-[#BE5CF6] via-[#00F0FF] to-[#BE5CF6]">
+          <h1 className="relative font-orbitron text-2xl font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-[#A78BFA] via-[#22D3EE] to-[#A78BFA]">
             SUBSCRIPTION &amp; BILLING
           </h1>
           <p className="text-[11px] text-gray-500 font-mono mt-0.5">
@@ -266,7 +266,7 @@ export default function Billing() {
 
               <GlassCard hover={false} className="border-neon-purple/50 bg-gradient-to-b from-neon-purple/8 to-transparent relative overflow-hidden flex flex-col justify-between h-full z-10">
                 {/* Recommended badge */}
-                <div className="absolute top-0 right-0 bg-gradient-to-l from-neon-purple to-[#be5cf6] text-white text-[8px] font-black font-orbitron px-5 py-1.5 rounded-bl-2xl tracking-[0.2em] flex items-center gap-1">
+                <div className="absolute top-0 right-0 bg-gradient-to-l from-neon-purple to-[#A78BFA] text-white text-[11px] font-black font-orbitron px-5 py-1.5 rounded-bl-2xl tracking-[0.2em] flex items-center gap-1">
                   <Star className="w-2.5 h-2.5 fill-white" />
                   RECOMMENDED
                 </div>
@@ -332,7 +332,7 @@ export default function Billing() {
             >
               {/* Outer glow ring */}
               <div className="absolute -inset-[1px] rounded-2xl bg-gradient-to-br from-neon-purple/60 via-neon-blue/30 to-neon-purple/60 opacity-50" />
-              <div className="relative bg-[#080611] border border-neon-purple/30 rounded-2xl p-6 overflow-y-auto max-h-[92vh]">
+              <div className="relative bg-[#0B0F1A] border border-neon-purple/30 rounded-2xl p-6 overflow-y-auto max-h-[92vh]">
                 
                 {/* Header */}
                 <div className="flex justify-between items-center pb-4 border-b border-white/8 mb-5">
@@ -350,7 +350,7 @@ export default function Billing() {
                   {/* Step 1: Plan Selector */}
                   <div className="space-y-2">
                     <label className="text-[9px] uppercase font-orbitron tracking-widest text-gray-500 flex items-center gap-2">
-                      <span className="w-4 h-4 rounded-full bg-neon-purple/20 border border-neon-purple/40 flex items-center justify-center text-[8px] text-neon-purple font-bold">1</span>
+                      <span className="w-4 h-4 rounded-full bg-neon-purple/20 border border-neon-purple/40 flex items-center justify-center text-[11px] text-neon-purple font-bold">1</span>
                       Choose Subscription Cycle
                     </label>
                     <div className="grid grid-cols-2 gap-3">
@@ -377,7 +377,7 @@ export default function Billing() {
                   {/* Step 2: Payment Provider */}
                   <div className="space-y-2">
                     <label className="text-[9px] uppercase font-orbitron tracking-widest text-gray-500 flex items-center gap-2">
-                      <span className="w-4 h-4 rounded-full bg-neon-purple/20 border border-neon-purple/40 flex items-center justify-center text-[8px] text-neon-purple font-bold">2</span>
+                      <span className="w-4 h-4 rounded-full bg-neon-purple/20 border border-neon-purple/40 flex items-center justify-center text-[11px] text-neon-purple font-bold">2</span>
                       Select Payment Node
                     </label>
                     <div className="grid grid-cols-2 gap-3">
@@ -401,7 +401,7 @@ export default function Billing() {
                   {/* Step 3: Holographic Credit Card Details */}
                   <div className="space-y-2">
                     <label className="text-[9px] uppercase font-orbitron tracking-widest text-gray-500 flex items-center gap-2">
-                      <span className="w-4 h-4 rounded-full bg-neon-purple/20 border border-neon-purple/40 flex items-center justify-center text-[8px] text-neon-purple font-bold">3</span>
+                      <span className="w-4 h-4 rounded-full bg-neon-purple/20 border border-neon-purple/40 flex items-center justify-center text-[11px] text-neon-purple font-bold">3</span>
                       Transfer to This Account
                     </label>
                     {/* Credit card visual */}
@@ -419,21 +419,21 @@ export default function Billing() {
                         {/* Card top */}
                         <div className="flex justify-between items-start mb-5">
                           <div className="flex items-center gap-2">
-                            <Smartphone className="w-5 h-5" style={{ color: paymentMethod === 'JazzCash' ? '#be5cf6' : '#00F0FF' }} />
-                            <span className="font-orbitron font-bold text-sm tracking-wider" style={{ color: paymentMethod === 'JazzCash' ? '#be5cf6' : '#00F0FF' }}>
+                            <Smartphone className="w-5 h-5" style={{ color: paymentMethod === 'JazzCash' ? '#A78BFA' : '#22D3EE' }} />
+                            <span className="font-orbitron font-bold text-sm tracking-wider" style={{ color: paymentMethod === 'JazzCash' ? '#A78BFA' : '#22D3EE' }}>
                               {paymentMethod}
                             </span>
                           </div>
                           <div className="text-right">
-                            <div className="text-[8px] font-mono text-gray-500 uppercase tracking-widest">AMOUNT DUE</div>
+                            <div className="text-[11px] font-mono text-gray-500 uppercase tracking-widest">AMOUNT DUE</div>
                             <div className="font-orbitron font-black text-white text-sm">Rs. {getPlanPrice(selectedPlan).toLocaleString()}</div>
                           </div>
                         </div>
 
                         {/* Card number section */}
                         <div className="mb-4">
-                          <div className="text-[8px] font-mono text-gray-500 uppercase tracking-widest mb-1">Mobile Account</div>
-                          <div className="font-mono text-2xl font-black tracking-[0.2em]" style={{ color: paymentMethod === 'JazzCash' ? '#be5cf6' : '#00F0FF', textShadow: `0 0 15px ${paymentMethod === 'JazzCash' ? 'rgba(190,92,246,0.5)' : 'rgba(0,240,255,0.4)'}` }}>
+                          <div className="text-[11px] font-mono text-gray-500 uppercase tracking-widest mb-1">Mobile Account</div>
+                          <div className="font-mono text-2xl font-black tracking-[0.2em]" style={{ color: paymentMethod === 'JazzCash' ? '#A78BFA' : '#22D3EE', textShadow: `0 0 15px ${paymentMethod === 'JazzCash' ? 'rgba(190,92,246,0.5)' : 'rgba(0,240,255,0.4)'}` }}>
                             {currentAccountNumber.replace(/(\d{4})(\d{3})(\d{4})/, '$1 $2 $3')}
                           </div>
                         </div>
@@ -441,11 +441,11 @@ export default function Billing() {
                         {/* Card holder */}
                         <div className="flex justify-between items-end">
                           <div>
-                            <div className="text-[8px] font-mono text-gray-500 uppercase tracking-widest mb-0.5">Account Holder</div>
+                            <div className="text-[11px] font-mono text-gray-500 uppercase tracking-widest mb-0.5">Account Holder</div>
                             <div className="font-orbitron font-bold text-white uppercase text-xs tracking-widest">{currentAccountName}</div>
                           </div>
                           <div className="text-right">
-                            <div className="text-[8px] font-mono text-gray-500 uppercase tracking-widest mb-0.5">Plan</div>
+                            <div className="text-[11px] font-mono text-gray-500 uppercase tracking-widest mb-0.5">Plan</div>
                             <div className="font-mono text-white text-xs uppercase font-bold">{selectedPlan}</div>
                           </div>
                         </div>
@@ -459,7 +459,7 @@ export default function Billing() {
                   {/* Step 4: Transaction ID */}
                   <div className="space-y-1.5">
                     <label className="text-[9px] uppercase font-orbitron tracking-widest text-gray-500 flex items-center gap-2">
-                      <span className="w-4 h-4 rounded-full bg-neon-purple/20 border border-neon-purple/40 flex items-center justify-center text-[8px] text-neon-purple font-bold">4</span>
+                      <span className="w-4 h-4 rounded-full bg-neon-purple/20 border border-neon-purple/40 flex items-center justify-center text-[11px] text-neon-purple font-bold">4</span>
                       Transaction ID <span className="text-gray-600 normal-case font-sans">(Optional)</span>
                     </label>
                     <input
@@ -474,7 +474,7 @@ export default function Billing() {
                   {/* Step 5: Digital Scanner Upload */}
                   <div className="space-y-2">
                     <label className="text-[9px] uppercase font-orbitron tracking-widest text-gray-500 flex items-center gap-2">
-                      <span className="w-4 h-4 rounded-full bg-neon-purple/20 border border-neon-purple/40 flex items-center justify-center text-[8px] text-neon-purple font-bold">5</span>
+                      <span className="w-4 h-4 rounded-full bg-neon-purple/20 border border-neon-purple/40 flex items-center justify-center text-[11px] text-neon-purple font-bold">5</span>
                       Upload Proof Screenshot
                     </label>
 
@@ -562,7 +562,7 @@ export default function Billing() {
             {/* Column headers */}
             <div className="grid grid-cols-4 bg-black/40 border-b border-white/5 px-4 py-2">
               {['DATE', 'PLAN', 'AMOUNT', 'STATUS'].map((col) => (
-                <span key={col} className="text-[8px] font-orbitron text-gray-600 uppercase tracking-widest">{col}</span>
+                <span key={col} className="text-[11px] font-orbitron text-gray-600 uppercase tracking-widest">{col}</span>
               ))}
             </div>
             {/* Rows */}

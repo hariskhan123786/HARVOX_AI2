@@ -25,10 +25,10 @@ function NeonSelect({ label, value, onChange, options, disabled }) {
           value={value}
           onChange={onChange}
           disabled={disabled}
-          className="w-full bg-[#050911]/80 border border-white/10 rounded-xl text-white font-mono text-xs px-3.5 py-2.5 outline-none transition-all duration-300 focus:border-neon-blue/50 focus:shadow-neon-blue/20 cursor-pointer appearance-none disabled:opacity-50 disabled:cursor-not-allowed"
+          className="w-full bg-[#05070D]/80 border border-white/10 rounded-xl text-white font-mono text-xs px-3.5 py-2.5 outline-none transition-all duration-300 focus:border-neon-blue/50 focus:shadow-neon-blue/20 cursor-pointer appearance-none disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {options.map(o => (
-            <option key={o.value} value={o.value} className="bg-[#070b14] text-white">
+            <option key={o.value} value={o.value} className="bg-[#05070D] text-white">
               {o.label}
             </option>
           ))}
@@ -167,7 +167,7 @@ export default function CodeGenerator() {
             <div className="space-y-1.5">
               <label className="text-[9px] font-orbitron font-bold tracking-widest text-muted/50 uppercase block">Your Prompt</label>
               <textarea
-                className="w-full min-h-[160px] bg-[#050911]/80 border border-white/10 rounded-xl text-white text-xs leading-relaxed p-3.5 resize-none outline-none focus:border-neon-blue/50 focus:shadow-neon-blue/20 transition-all font-poppins placeholder-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full min-h-[160px] bg-[#05070D]/80 border border-white/10 rounded-xl text-white text-xs leading-relaxed p-3.5 resize-none outline-none focus:border-neon-blue/50 focus:shadow-neon-blue/20 transition-all font-poppins placeholder-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
                 value={prompt}
                 onChange={e => setPrompt(e.target.value)}
                 placeholder="e.g. Create a modern login form in React with Tailwind CSS, validation and error states..."
@@ -211,7 +211,7 @@ export default function CodeGenerator() {
         </GlassCard>
 
         {/* Right Output Card */}
-        <div className="rounded-xl border border-white/10 bg-[#03060d]/80 overflow-hidden shadow-2xl font-mono text-sm relative flex flex-col min-h-[500px]">
+        <div className="rounded-xl border border-white/10 bg-[#05070D]/80 overflow-hidden shadow-2xl font-mono text-sm relative flex flex-col min-h-[500px]">
           {/* Mock IDE Window Header */}
           <div className="flex items-center justify-between px-4 py-2.5 bg-secondary/80 border-b border-white/5 select-none">
             <div className="flex items-center space-x-2">
@@ -255,7 +255,7 @@ export default function CodeGenerator() {
                     </div>
                   )}
                   {result && (
-                    <span className="px-2 py-0.5 rounded text-[8px] font-orbitron font-bold uppercase tracking-wider bg-neon-blue/10 border border-neon-blue/20 text-neon-blue">
+                    <span className="px-2 py-0.5 rounded text-[11px] font-orbitron font-bold uppercase tracking-wider bg-neon-blue/10 border border-neon-blue/20 text-neon-blue">
                       {language}
                     </span>
                   )}
@@ -289,7 +289,7 @@ export default function CodeGenerator() {
 
             {/* Scanning / Loading state */}
             {loading && !result && (
-              <div className="absolute inset-0 bg-[#070b14]/90 z-20 flex flex-col items-center justify-center p-6 rounded-b-2xl overflow-hidden">
+              <div className="absolute inset-0 bg-[#05070D]/90 z-20 flex flex-col items-center justify-center p-6 rounded-b-2xl overflow-hidden">
                 <div className="absolute inset-0 bg-grid opacity-15 pointer-events-none" />
                 <div className="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-transparent via-neon-blue to-transparent animate-scanLine" />
                 <div className="relative w-20 h-20 flex items-center justify-center mb-6">

@@ -2,17 +2,17 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { supabase } from '../../config/supabaseClient';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Lock, Eye, EyeOff, Loader2, AlertCircle, CheckCircle2, Zap } from 'lucide-react';
+import { Lock, Eye, EyeOff, Loader2, AlertCircle, CheckCircle2 } from 'lucide-react';
 
 const AuthBg = () => (
   <div className="absolute inset-0 overflow-hidden pointer-events-none">
-    <div className="absolute inset-0 bg-[#04030c]" />
+    <div className="absolute inset-0 bg-[#05070D]" />
     <div className="absolute -top-32 -left-32 w-[500px] h-[500px] bg-neon-purple/10 rounded-full blur-[120px]" />
     <div className="absolute -bottom-32 -right-32 w-[500px] h-[500px] bg-neon-blue/8 rounded-full blur-[120px]" />
     <svg className="absolute inset-0 w-full h-full opacity-[0.04]" xmlns="http://www.w3.org/2000/svg">
       <defs>
         <pattern id="resetGrid" width="48" height="48" patternUnits="userSpaceOnUse">
-          <path d="M 48 0 L 0 0 0 48" fill="none" stroke="#00F0FF" strokeWidth="0.5" />
+          <path d="M 48 0 L 0 0 0 48" fill="none" stroke="#22D3EE" strokeWidth="0.5" />
         </pattern>
       </defs>
       <rect width="100%" height="100%" fill="url(#resetGrid)" />
@@ -106,7 +106,7 @@ export default function ResetPassword() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-6 relative">
+    <div className="harvox-page min-h-screen flex items-center justify-center p-6 relative">
       <AuthBg />
 
       <motion.div
@@ -115,7 +115,7 @@ export default function ResetPassword() {
         transition={{ duration: 0.6 }}
         className="w-full max-w-md relative z-10"
       >
-        <div className="relative rounded-3xl border border-white/8 bg-[#07060f]/90 backdrop-blur-2xl p-8 shadow-[0_0_60px_rgba(0,240,255,0.08)]">
+        <div className="relative rounded-3xl border border-white/8 bg-[#05070D]/90 backdrop-blur-2xl p-8 shadow-[0_0_60px_rgba(0,240,255,0.08)]">
           <div className="absolute top-0 left-0 w-6 h-6 border-t-2 border-l-2 border-neon-blue/40 rounded-tl-3xl" />
           <div className="absolute top-0 right-0 w-6 h-6 border-t-2 border-r-2 border-neon-purple/40 rounded-tr-3xl" />
           <div className="absolute bottom-0 left-0 w-6 h-6 border-b-2 border-l-2 border-neon-pink/30 rounded-bl-3xl" />
@@ -124,7 +124,7 @@ export default function ResetPassword() {
           {/* Logo */}
           <div className="flex items-center justify-center gap-3 mb-6">
             <div className="w-10 h-10 rounded-xl bg-neon-blue/15 border border-neon-blue/30 flex items-center justify-center">
-              <Zap size={18} className="text-neon-blue" />
+              <svg className="w-6 h-6" viewBox="0 0 48 48" fill="none" aria-hidden><defs><linearGradient id="hv-reset" x1="6" y1="4" x2="42" y2="44"><stop stopColor="#A78BFA"/><stop offset="1" stopColor="#22D3EE"/></linearGradient></defs><rect x="7" y="5" width="10" height="38" rx="3.5" fill="url(#hv-reset)"/><rect x="31" y="5" width="10" height="38" rx="3.5" fill="url(#hv-reset)"/><path d="M17 24h14" stroke="url(#hv-reset)" strokeWidth="5"/><circle cx="24" cy="24" r="6.5" fill="#05070D" stroke="url(#hv-reset)" strokeWidth="3"/><circle cx="24" cy="24" r="2.8" fill="#67E8F9"/></svg>
             </div>
             <span className="font-orbitron font-black text-xl tracking-wider gradient-text">HARVOX AI</span>
           </div>
@@ -205,7 +205,7 @@ export default function ResetPassword() {
                 whileTap={{ scale: 0.98 }}
                 className="relative w-full mt-6 py-3.5 rounded-xl font-orbitron font-black text-sm tracking-widest uppercase overflow-hidden transition-all duration-300 disabled:opacity-60 group"
                 style={{
-                  background: 'linear-gradient(135deg, #00F0FF, #8A2BE2)',
+                  background: 'linear-gradient(135deg, #22D3EE, #7C3AED)',
                   boxShadow: '0 0 30px rgba(0,240,255,0.4)',
                 }}
               >

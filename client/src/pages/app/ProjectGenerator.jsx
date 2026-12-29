@@ -151,12 +151,12 @@ export default function ProjectGenerator() {
                 <label className="text-[10px] font-orbitron font-bold tracking-widest text-muted uppercase block">Tech Stack Architecture</label>
                 <div className="relative">
                   <select
-                    className="w-full bg-[#050911]/80 border border-white/10 rounded-xl text-white font-mono text-xs px-3.5 py-2.5 outline-none transition-all duration-300 focus:border-neon-blue/50 focus:shadow-neon-blue/20 cursor-pointer appearance-none"
+                    className="w-full bg-[#05070D]/80 border border-white/10 rounded-xl text-white font-mono text-xs px-3.5 py-2.5 outline-none transition-all duration-300 focus:border-neon-blue/50 focus:shadow-neon-blue/20 cursor-pointer appearance-none"
                     value={type}
                     onChange={(e) => setType(e.target.value)}
                   >
                     {STACKS.map((s) => (
-                      <option key={s} value={s} className="bg-[#070b14] text-white">{s}</option>
+                      <option key={s} value={s} className="bg-[#05070D] text-white">{s}</option>
                     ))}
                   </select>
                   <ChevronDown size={13} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-neon-blue pointer-events-none" />
@@ -188,7 +188,7 @@ export default function ProjectGenerator() {
             <div className="space-y-1.5">
               <label className="text-[10px] font-orbitron font-bold tracking-widest text-muted uppercase block">Project Intent &amp; Functionality</label>
               <textarea
-                className="w-full min-h-[140px] bg-[#050911]/80 border border-white/10 rounded-xl text-white text-xs leading-relaxed p-3.5 resize-none outline-none focus:border-neon-blue/50 focus:shadow-neon-blue/20 transition-all font-poppins placeholder-gray-700 disabled:opacity-50"
+                className="w-full min-h-[140px] bg-[#05070D]/80 border border-white/10 rounded-xl text-white text-xs leading-relaxed p-3.5 resize-none outline-none focus:border-neon-blue/50 focus:shadow-neon-blue/20 transition-all font-poppins placeholder-gray-700 disabled:opacity-50"
                 value={idea}
                 onChange={(e) => setIdea(e.target.value)}
                 placeholder="Describe your FYP idea… e.g., A decentralized mental health tracking app with AI-driven sentiment analysis and encrypted clinician messaging."
@@ -232,7 +232,7 @@ export default function ProjectGenerator() {
       {result && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
           {/* Generated Modules */}
-          <div className="border border-white/10 bg-[#03060d]/85 rounded-xl overflow-hidden shadow-2xl">
+          <div className="border border-white/10 bg-[#05070D]/85 rounded-xl overflow-hidden shadow-2xl">
             <div className="flex items-center justify-between px-4 py-3.5 bg-secondary/80 border-b border-white/5 select-none">
               <span className="font-orbitron text-[10px] font-bold tracking-widest text-neon-blue uppercase">Generated Modules</span>
               <span className="font-mono text-[9px] text-muted">4/12 Computed</span>
@@ -251,9 +251,9 @@ export default function ProjectGenerator() {
                     </div>
                     <div>
                       <div className="text-xs font-semibold text-white">{m.name}</div>
-                      <div className="font-mono text-[8px] text-muted tracking-wider mt-0.5">{m.stack}</div>
+                      <div className="font-mono text-[11px] text-muted tracking-wider mt-0.5">{m.stack}</div>
                     </div>
-                    <div className="ml-auto w-1.5 h-1.5 rounded-full bg-neon-pink shadow-[0_0_6px_#FF00C8]" />
+                    <div className="ml-auto w-1.5 h-1.5 rounded-full bg-neon-pink shadow-[0_0_6px_#A78BFA]" />
                   </div>
                 ))}
               </div>
@@ -261,7 +261,7 @@ export default function ProjectGenerator() {
           </div>
 
           {/* Execution Roadmap */}
-          <div className="border border-white/10 bg-[#03060d]/85 rounded-xl overflow-hidden shadow-2xl">
+          <div className="border border-white/10 bg-[#05070D]/85 rounded-xl overflow-hidden shadow-2xl">
             <div className="flex items-center justify-between px-4 py-3 bg-secondary/80 border-b border-white/5 select-none">
               <span className="font-orbitron text-[10px] font-bold tracking-widest text-neon-purple uppercase">Execution Roadmap</span>
               <button
@@ -283,7 +283,7 @@ export default function ProjectGenerator() {
                     <div className="flex flex-col items-center gap-0">
                       <div className={`w-2.5 h-2.5 rounded-full border-2 ${
                         phase.done 
-                          ? 'bg-neon-blue border-neon-blue shadow-[0_0_8px_#00F0FF]' 
+                          ? 'bg-neon-blue border-neon-blue shadow-[0_0_8px_#22D3EE]' 
                           : 'bg-transparent border-white/20'
                       }`} />
                       {i < arr.length - 1 && <div className="w-px flex-grow bg-white/10 min-h-[16px] mt-1" />}
@@ -299,7 +299,7 @@ export default function ProjectGenerator() {
           </div>
 
           {/* Full AI Output */}
-          <div className="border border-white/10 bg-[#03060d]/85 rounded-xl overflow-hidden shadow-2xl lg:col-span-2 w-full">
+          <div className="border border-white/10 bg-[#05070D]/85 rounded-xl overflow-hidden shadow-2xl lg:col-span-2 w-full">
             <div className="flex items-center justify-between px-4 py-3 bg-secondary/80 border-b border-white/5 select-none">
               <span className="font-orbitron text-[10px] font-bold tracking-widest text-neon-pink uppercase">Full Blueprint</span>
               <button

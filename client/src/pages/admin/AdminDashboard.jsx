@@ -10,17 +10,12 @@ import {
   Eye, EyeOff, Activity, TrendingUp, AlertCircle, Loader2,
 } from 'lucide-react';
 
-// ─── Shared HUD card ─────────────────────────────────────────────────────────
-const AdminCard = ({ children, className = '', glow = '#8A2BE2' }) => (
-  <div
-    className={`relative rounded-2xl border border-white/8 bg-[#07060f]/95 backdrop-blur-xl overflow-hidden ${className}`}
-    style={{ boxShadow: `0 0 30px ${glow}15` }}
-  >
-    <div className="absolute top-0 left-0 right-0 h-px" style={{ background: `linear-gradient(to right, transparent, ${glow}60, transparent)` }} />
-    <div className="absolute top-0 left-0 w-3 h-3 border-t border-l border-white/10 rounded-tl-2xl" />
-    <div className="absolute top-0 right-0 w-3 h-3 border-t border-r border-white/10 rounded-tr-2xl" />
+// ─── Shared panel ────────────────────────────────────────────────────────────
+const spot = (e) => { const r = e.currentTarget.getBoundingClientRect(); e.currentTarget.style.setProperty('--mx', `${e.clientX - r.left}px`); e.currentTarget.style.setProperty('--my', `${e.clientY - r.top}px`); };
+const AdminCard = ({ children, className = '' }) => (
+  <section onMouseMove={spot} className={`spotlight-card relative rounded-2xl border border-white/[0.08] bg-white/[0.025] shadow-[0_1px_2px_rgba(0,0,0,0.35)] overflow-hidden ${className}`}>
     {children}
-  </div>
+  </section>
 );
 
 // ─── Stat Card ────────────────────────────────────────────────────────────────
@@ -30,34 +25,28 @@ const StatCard = ({ title, value, icon: Icon, color, sub, delay = 0 }) => (
     animate={{ opacity: 1, y: 0 }}
     transition={{ delay, duration: 0.5 }}
   >
-    <AdminCard glow={color} className="p-5 relative overflow-hidden group hover:border-white/12 transition-colors duration-300">
-      <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500"
-        style={{ background: `radial-gradient(ellipse at top right, ${color}08, transparent 70%)` }} />
-      <div className="flex justify-between items-start relative z-10">
+    <AdminCard className="p-5 relative overflow-hidden group hover:border-white/[0.16] transition-colors duration-200">      <div className="flex justify-between items-start relative z-10">
         <div>
-          <p className="text-[9px] uppercase tracking-[0.2em] font-orbitron font-bold text-gray-600">{title}</p>
-          <p className="text-3xl font-black mt-2 text-white font-orbitron">{value ?? '—'}</p>
-          {sub && <p className="text-[9px] font-mono text-gray-600 mt-1.5 tracking-wide">{sub}</p>}
+          <p className="text-xs font-medium text-gray-500">{title}</p>
+          <p className="text-[28px] font-semibold mt-2 text-white tabular-nums tracking-tight">{value ?? '—'}</p>
+          {sub && <p className="text-xs text-gray-500 mt-1.5">{sub}</p>}
         </div>
         <div
           className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-          style={{ background: `${color}15`, border: `1px solid ${color}30`, boxShadow: `0 0 15px ${color}20` }}
+          style={{ background: `${color}14` }}
         >
           <Icon size={16} style={{ color }} />
         </div>
-      </div>
-      {/* Bottom accent */}
-      <div className="absolute bottom-0 left-0 right-0 h-px" style={{ background: `linear-gradient(to right, transparent, ${color}30, transparent)` }} />
-    </AdminCard>
+      </div>    </AdminCard>
   </motion.div>
 );
 
-const COLORS = ['#8A2BE2', '#00F0FF', '#FF00C8', '#10B981', '#F59E0B'];
+const COLORS = ['#7C3AED', '#22D3EE', '#A78BFA', '#67E8F9', '#5B21B6'];
 
 const CustomTooltip = ({ active, payload, label }) => {
   if (!active || !payload?.length) return null;
   return (
-    <div className="bg-[#07060f]/95 border border-white/10 rounded-xl px-3 py-2.5 text-xs font-mono shadow-[0_0_20px_rgba(0,0,0,0.5)]">
+    <div className="bg-[rgba(11,15,26,0.60)] border border-white/10 rounded-xl px-3 py-2.5 text-xs font-mono">
       <p className="text-gray-500 mb-1.5">{label}</p>
       {payload.map((p) => (
         <p key={p.name} style={{ color: p.color }} className="font-black">{p.name}: {p.value}</p>
@@ -69,12 +58,12 @@ const CustomTooltip = ({ active, payload, label }) => {
 // ── Admin background particles ─────────────────────────────────────────────
 const AdminBg = () => (
   <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
-    <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-rose-600/4 rounded-full blur-3xl" />
-    <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-amber-600/4 rounded-full blur-3xl" />
+    <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-violet-600/[0.05] rounded-full blur-3xl" />
+    <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-cyan-500/[0.04] rounded-full blur-3xl" />
     <svg className="absolute inset-0 w-full h-full opacity-[0.025]">
       <defs>
         <pattern id="adminGrid" width="48" height="48" patternUnits="userSpaceOnUse">
-          <path d="M 48 0 L 0 0 0 48" fill="none" stroke="#f87171" strokeWidth="0.5" />
+          <path d="M 48 0 L 0 0 0 48" fill="none" stroke="#A78BFA" strokeWidth="0.5" />
         </pattern>
       </defs>
       <rect width="100%" height="100%" fill="url(#adminGrid)" />
@@ -153,17 +142,17 @@ export default function AdminDashboard() {
           animate={{ opacity: 1, scale: 1 }}
           className="relative z-10 w-full max-w-md"
         >
-          <AdminCard glow="#f87171" className="p-10 text-center">
+          <AdminCard className="p-8 sm:p-10 text-center">
             {/* Lock icon */}
-            <div className="mx-auto mb-6 w-16 h-16 rounded-2xl bg-rose-500/10 border border-rose-500/30 flex items-center justify-center shadow-[0_0_30px_rgba(248,113,113,0.2)]">
-              <Lock size={28} className="text-rose-400" />
+            <div className="mx-auto mb-6 w-14 h-14 rounded-2xl bg-violet-500/10 flex items-center justify-center">
+              <Lock size={24} className="text-violet-300" />
             </div>
-            <p className="text-[9px] font-orbitron font-black tracking-[0.3em] text-rose-500/60 uppercase mb-3">Restricted Access</p>
-            <h2 className="font-orbitron text-2xl font-black tracking-widest text-white mb-2">
-              NEURAL ADMIN CORE
+            <p className="text-xs font-medium text-gray-500 mb-2">Admin access</p>
+            <h2 className="text-2xl font-semibold tracking-tight text-white mb-2">
+              Admin dashboard
             </h2>
-            <p className="text-xs text-gray-500 mb-8 font-mono leading-relaxed">
-              Enter the administrative passcode to access neural telemetry and platform controls.
+            <p className="text-sm text-gray-400 mb-8 leading-relaxed">
+              Enter the admin passcode to view platform analytics.
             </p>
 
             <div className="space-y-3">
@@ -174,7 +163,7 @@ export default function AdminDashboard() {
                   onChange={(e) => { setPasscode(e.target.value); setAuthError(''); }}
                   onKeyDown={(e) => e.key === 'Enter' && handleUnlock()}
                   placeholder="· · · · · · ·"
-                  className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3.5 pr-12 text-center text-white font-mono text-xl tracking-[0.5em] outline-none focus:border-rose-500/40 focus:shadow-[0_0_15px_rgba(248,113,113,0.15)] transition-all"
+                  className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3.5 pr-12 text-center text-white text-xl tracking-[0.5em] outline-none focus:border-violet-400/60 transition-all"
                   autoFocus
                 />
                 <button
@@ -202,15 +191,10 @@ export default function AdminDashboard() {
 
               <motion.button
                 onClick={handleUnlock}
-                whileHover={{ scale: 1.02 }}
+                
                 whileTap={{ scale: 0.98 }}
-                className="w-full flex items-center justify-center gap-2.5 py-3.5 rounded-xl font-orbitron font-black text-sm tracking-widest uppercase transition-all group relative overflow-hidden"
-                style={{ background: 'linear-gradient(135deg, #7f1d1d, #991b1b)', border: '1px solid rgba(248,113,113,0.4)', boxShadow: '0 0 20px rgba(248,113,113,0.2)' }}
-              >
-                <div className="absolute inset-0 opacity-0 group-hover:opacity-100 overflow-hidden transition-opacity duration-300">
-                  <div className="absolute inset-y-0 w-1/2 bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full group-hover:translate-x-[200%] transition-transform duration-700" />
-                </div>
-                <Unlock size={15} /> Unlock Dashboard
+                className="w-full flex items-center justify-center gap-2.5 py-3.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-semibold text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400/70"
+              >                <Unlock size={15} /> Unlock
               </motion.button>
             </div>
           </AdminCard>
@@ -225,10 +209,10 @@ export default function AdminDashboard() {
       <div className="relative min-h-screen flex items-center justify-center flex-col gap-4">
         <AdminBg />
         <div className="relative z-10 flex flex-col items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl border border-rose-500/30 flex items-center justify-center">
-            <Loader2 size={20} className="text-rose-400 animate-spin" />
+          <div className="w-12 h-12 rounded-2xl border border-violet-400/30 flex items-center justify-center">
+            <Loader2 size={20} className="text-violet-300 animate-spin" />
           </div>
-          <p className="font-mono text-sm text-gray-500 tracking-widest">LOADING TELEMETRY DATA...</p>
+          <p className="text-sm text-gray-500">Loading analytics…</p>
         </div>
       </div>
     );
@@ -239,12 +223,12 @@ export default function AdminDashboard() {
     return (
       <div className="relative min-h-screen flex items-center justify-center">
         <AdminBg />
-        <AdminCard glow="#f87171" className="p-8 text-center max-w-md relative z-10">
+        <AdminCard className="p-8 text-center max-w-md relative z-10">
           <AlertCircle size={32} className="text-rose-400 mx-auto mb-4" />
-          <p className="font-mono text-sm text-rose-400 mb-4">⚠ API Error: {fetchError}</p>
+          <p className="text-sm text-rose-300 mb-4">Could not load analytics. {fetchError}</p>
           <button
             onClick={() => { setIsAuthenticated(false); setFetchError(''); }}
-            className="text-[10px] font-mono text-gray-500 hover:text-gray-300 transition-colors border border-white/10 rounded-lg px-4 py-2"
+            className="text-xs text-gray-500 hover:text-gray-300 transition-colors border border-white/10 rounded-lg px-4 py-2"
           >
             Go back
           </button>
@@ -261,68 +245,68 @@ export default function AdminDashboard() {
       {/* Header */}
       <div className="relative z-10">
         <div className="flex items-center gap-2 mb-1">
-          <div className="w-1.5 h-1.5 rounded-full bg-rose-400 animate-pulse shadow-[0_0_8px_rgba(248,113,113,0.8)]" />
-          <p className="text-[9px] font-orbitron font-black tracking-[0.3em] text-rose-500/60 uppercase">Admin Control Panel</p>
+          <div className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+          <p className="text-xs font-medium text-gray-500">Admin</p>
         </div>
-        <h1 className="font-orbitron text-2xl font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-rose-400 to-amber-400">
-          NEURAL ANALYTICS CORE
+        <h1 className="text-2xl lg:text-[28px] font-semibold tracking-tight text-white">
+          Analytics
         </h1>
-        <p className="text-xs text-gray-600 mt-1 font-mono">Real-time HARVOX AI platform telemetry and cognitive usage metrics</p>
+        <p className="text-sm text-gray-500 mt-1.5">Users, revenue and AI usage across HARVOX.</p>
       </div>
 
       {/* Stat cards */}
       <div className="relative z-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard title="Total Operators"  value={totalUsers}                       icon={Users}      color="#8A2BE2" sub="Registered accounts"       delay={0.05} />
-        <StatCard title="PRO Subscribers"  value={proUsers}                         icon={Crown}      color="#F59E0B" sub="Active PRO sessions"        delay={0.1} />
-        <StatCard title="PKR Revenue"      value={`Rs. ${revenue.toLocaleString()}`} icon={CreditCard} color="#10B981" sub="Total approved payments"    delay={0.15} />
-        <StatCard title="Active Operators" value={activeUsers}                       icon={Zap}        color="#00F0FF" sub="Non-suspended nodes"         delay={0.2} />
+        <StatCard title="Total users"  value={totalUsers}                       icon={Users}      color="#7C3AED" sub="Registered accounts"       delay={0.05} />
+        <StatCard title="Pro subscribers"  value={proUsers}                         icon={Crown}      color="#FBBF24" sub="Active Pro accounts"        delay={0.1} />
+        <StatCard title="PKR Revenue"      value={`Rs. ${revenue.toLocaleString()}`} icon={CreditCard} color="#34D399" sub="Total approved payments"    delay={0.15} />
+        <StatCard title="Active users" value={activeUsers}                       icon={Zap}        color="#22D3EE" sub="Accounts not suspended"         delay={0.2} />
       </div>
 
       {/* Charts Row 1 */}
       <div className="relative z-10 grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <AdminCard glow="#00F0FF" className="lg:col-span-2 p-5">
+        <AdminCard className="lg:col-span-2 p-5 sm:p-6">
           <div className="flex items-center gap-2 mb-4">
-            <div className="w-7 h-7 rounded-lg bg-neon-blue/10 border border-neon-blue/20 flex items-center justify-center">
-              <TrendingUp size={12} className="text-neon-blue" />
+            <div className="w-7 h-7 rounded-lg bg-cyan-500/10 flex items-center justify-center">
+              <TrendingUp size={12} className="text-cyan-300" />
             </div>
             <div>
-              <p className="text-[8px] font-orbitron font-black tracking-[0.2em] text-gray-600 uppercase">Growth Telemetry</p>
-              <p className="text-xs font-bold text-white">User Acquisition (7 Days)</p>
+              <p className="text-[11px] font-medium text-gray-500">Growth</p>
+              <p className="text-[15px] font-semibold text-white">New users — last 7 days</p>
             </div>
           </div>
           {growthData.length === 0 ? (
-            <div className="h-[200px] flex items-center justify-center text-gray-700 font-mono text-xs border border-dashed border-white/5 rounded-xl">No growth data yet</div>
+            <div className="h-[200px] flex items-center justify-center text-gray-500 text-sm border border-dashed border-white/[0.08] rounded-xl">No growth data yet</div>
           ) : (
             <ResponsiveContainer width="100%" height={200}>
               <AreaChart data={growthData}>
                 <defs>
                   <linearGradient id="adminGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#00F0FF" stopOpacity={0.25} />
-                    <stop offset="95%" stopColor="#00F0FF" stopOpacity={0} />
+                    <stop offset="5%" stopColor="#22D3EE" stopOpacity={0.25} />
+                    <stop offset="95%" stopColor="#22D3EE" stopOpacity={0} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.03)" />
-                <XAxis dataKey="date" tick={{ fontSize: 9, fill: '#6B7280', fontFamily: 'monospace' }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 9, fill: '#6B7280', fontFamily: 'monospace' }} axisLine={false} tickLine={false} />
+                <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#9CA3AF' }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 11, fill: '#9CA3AF' }} axisLine={false} tickLine={false} />
                 <Tooltip content={<CustomTooltip />} />
-                <Area type="monotone" dataKey="users" stroke="#00F0FF" strokeWidth={2} fill="url(#adminGrad)" />
+                <Area type="monotone" dataKey="users" stroke="#22D3EE" strokeWidth={2} fill="url(#adminGrad)" />
               </AreaChart>
             </ResponsiveContainer>
           )}
         </AdminCard>
 
-        <AdminCard glow="#FF00C8" className="p-5">
+        <AdminCard className="p-5 sm:p-6">
           <div className="flex items-center gap-2 mb-4">
-            <div className="w-7 h-7 rounded-lg bg-neon-pink/10 border border-neon-pink/20 flex items-center justify-center">
-              <Activity size={12} className="text-neon-pink" />
+            <div className="w-7 h-7 rounded-lg bg-violet-500/10 flex items-center justify-center">
+              <Activity size={12} className="text-violet-300" />
             </div>
             <div>
-              <p className="text-[8px] font-orbitron font-black tracking-[0.2em] text-gray-600 uppercase">Usage Split</p>
-              <p className="text-xs font-bold text-white">AI Module Breakdown</p>
+              <p className="text-[11px] font-medium text-gray-500">Usage</p>
+              <p className="text-[15px] font-semibold text-white">Usage by feature</p>
             </div>
           </div>
           {aiUsagePie.every(p => p.value === 0) ? (
-            <div className="h-[200px] flex items-center justify-center text-gray-700 font-mono text-xs border border-dashed border-white/5 rounded-xl">No usage data yet</div>
+            <div className="h-[200px] flex items-center justify-center text-gray-500 text-sm border border-dashed border-white/[0.08] rounded-xl">No usage data yet</div>
           ) : (
             <ResponsiveContainer width="100%" height={200}>
               <PieChart>
@@ -332,7 +316,7 @@ export default function AdminDashboard() {
                   ))}
                 </Pie>
                 <Tooltip content={<CustomTooltip />} />
-                <Legend iconType="circle" iconSize={7} wrapperStyle={{ fontSize: '9px', fontFamily: 'monospace', color: '#9CA3AF' }} />
+                <Legend iconType="circle" iconSize={7} wrapperStyle={{ fontSize: '12px', color: '#D1D5DB' }} />
               </PieChart>
             </ResponsiveContainer>
           )}
@@ -341,21 +325,21 @@ export default function AdminDashboard() {
 
       {/* Charts Row 2 */}
       <div className="relative z-10 grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <AdminCard glow="#8A2BE2" className="p-5">
+        <AdminCard className="p-5 sm:p-6">
           <div className="flex items-center gap-2 mb-4">
-            <div className="w-7 h-7 rounded-lg bg-neon-purple/10 border border-neon-purple/20 flex items-center justify-center">
-              <Code2 size={12} className="text-neon-purple" />
+            <div className="w-7 h-7 rounded-lg bg-violet-500/10 flex items-center justify-center">
+              <Code2 size={12} className="text-violet-300" />
             </div>
             <div>
-              <p className="text-[8px] font-orbitron font-black tracking-[0.2em] text-gray-600 uppercase">Module Analytics</p>
-              <p className="text-xs font-bold text-white">AI Module Usage</p>
+              <p className="text-[11px] font-medium text-gray-500">Usage</p>
+              <p className="text-[15px] font-semibold text-white">Feature usage</p>
             </div>
           </div>
           <ResponsiveContainer width="100%" height={200}>
             <BarChart data={barData} barSize={28}>
               <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.03)" />
-              <XAxis dataKey="name" tick={{ fontSize: 9, fill: '#6B7280', fontFamily: 'monospace' }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fontSize: 9, fill: '#6B7280', fontFamily: 'monospace' }} axisLine={false} tickLine={false} />
+              <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#9CA3AF' }} axisLine={false} tickLine={false} />
+              <YAxis tick={{ fontSize: 11, fill: '#9CA3AF' }} axisLine={false} tickLine={false} />
               <Tooltip content={<CustomTooltip />} />
               <Bar dataKey="value" radius={[6, 6, 0, 0]}>
                 {COLORS.map((color, i) => <Cell key={i} fill={color} />)}
@@ -364,37 +348,37 @@ export default function AdminDashboard() {
           </ResponsiveContainer>
         </AdminCard>
 
-        <AdminCard glow="#F59E0B" className="p-5">
+        <AdminCard className="p-5 sm:p-6">
           <div className="flex items-center gap-2 mb-4">
-            <div className="w-7 h-7 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center">
-              <Crown size={12} className="text-amber-400" />
+            <div className="w-7 h-7 rounded-lg bg-amber-500/10 flex items-center justify-center">
+              <Crown size={12} className="text-amber-300" />
             </div>
             <div>
-              <p className="text-[8px] font-orbitron font-black tracking-[0.2em] text-gray-600 uppercase">Leaderboard</p>
-              <p className="text-xs font-bold text-white">Top Operators</p>
+              <p className="text-[11px] font-medium text-gray-500">Users</p>
+              <p className="text-[15px] font-semibold text-white">Most active users</p>
             </div>
           </div>
           <div className="space-y-2">
             {topUsers.length > 0 ? topUsers.map((u, i) => (
-              <div key={u.email} className="flex items-center gap-3 py-2.5 px-3 rounded-xl border border-white/5 bg-white/2 hover:bg-white/4 transition-colors">
-                <span className="font-orbitron text-[9px] font-black text-gray-600 w-4 shrink-0">{i + 1}</span>
-                <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-neon-purple to-neon-blue flex items-center justify-center font-black text-[11px] text-white shrink-0">
+              <div key={u.email} className="flex items-center gap-3 py-2.5 px-3 rounded-xl border border-white/[0.06] bg-white/[0.02] hover:bg-white/[0.04] transition-colors">
+                <span className="text-xs font-semibold text-gray-500 w-4 shrink-0 tabular-nums">{i + 1}</span>
+                <div className="w-9 h-9 rounded-xl bg-violet-600/80 flex items-center justify-center font-semibold text-xs text-white shrink-0">
                   {u.name?.charAt(0) ?? '?'}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs font-bold text-white truncate">{u.name}</p>
-                  <p className="text-[9px] font-mono text-gray-600 truncate">{u.email}</p>
+                  <p className="text-sm font-medium text-white truncate">{u.name}</p>
+                  <p className="text-xs text-gray-500 truncate">{u.email}</p>
                 </div>
                 <div className="text-right shrink-0">
-                  <span className={`text-[8px] px-2 py-0.5 rounded-full font-black uppercase tracking-wide ${u.subscription === 'pro' ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20' : 'bg-white/5 text-gray-500 border border-white/8'}`}>
+                  <span className={`text-[11px] px-2 py-0.5 rounded-full font-semibold capitalize ${u.subscription === 'pro' ? 'bg-amber-500/10 text-amber-300 border border-amber-500/20' : 'bg-white/[0.04] text-gray-400 border border-white/10'}`}>
                     {u.subscription}
                   </span>
-                  <p className="text-[9px] font-mono text-neon-blue mt-0.5">{u.chats} chats</p>
+                  <p className="text-xs text-cyan-300 mt-1 tabular-nums">{u.chats} chats</p>
                 </div>
               </div>
             )) : (
-              <div className="text-center py-8 border border-dashed border-white/5 rounded-xl">
-                <p className="text-xs text-gray-700 font-mono">No operator data yet.</p>
+              <div className="text-center py-8 border border-dashed border-white/[0.08] rounded-xl">
+                <p className="text-sm text-gray-500">No user data yet.</p>
               </div>
             )}
           </div>

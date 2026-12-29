@@ -6,16 +6,11 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
-const AdminCard = ({ children, className = '', glow = '#8A2BE2' }) => (
-  <div
-    className={`relative rounded-2xl border border-white/8 bg-[#07060f]/95 backdrop-blur-xl overflow-hidden ${className}`}
-    style={{ boxShadow: `0 0 30px ${glow}15` }}
-  >
-    <div className="absolute top-0 left-0 right-0 h-px" style={{ background: `linear-gradient(to right, transparent, ${glow}50, transparent)` }} />
-    <div className="absolute top-0 left-0 w-3 h-3 border-t border-l border-white/10 rounded-tl-2xl" />
-    <div className="absolute top-0 right-0 w-3 h-3 border-t border-r border-white/10 rounded-tr-2xl" />
+const spot = (e) => { const r = e.currentTarget.getBoundingClientRect(); e.currentTarget.style.setProperty('--mx', `${e.clientX - r.left}px`); e.currentTarget.style.setProperty('--my', `${e.clientY - r.top}px`); };
+const AdminCard = ({ children, className = '' }) => (
+  <section onMouseMove={spot} className={`spotlight-card relative rounded-2xl border border-white/[0.08] bg-white/[0.025] shadow-[0_1px_2px_rgba(0,0,0,0.35)] overflow-hidden ${className}`}>
     {children}
-  </div>
+  </section>
 );
 
 const SectionHeader = ({ icon: Icon, label, title, color }) => (
@@ -27,21 +22,21 @@ const SectionHeader = ({ icon: Icon, label, title, color }) => (
       <Icon size={14} style={{ color }} />
     </div>
     <div>
-      <p className="text-[8px] font-orbitron font-black tracking-[0.2em] text-gray-600 uppercase">{label}</p>
-      <p className="text-sm font-bold text-white">{title}</p>
+      <p className="text-[11px] font-medium text-gray-500">{label}</p>
+      <p className="text-[15px] font-semibold text-white">{title}</p>
     </div>
   </div>
 );
 
 const NeonField = ({ label, hint, children }) => (
   <div className="space-y-1.5">
-    <label className="block text-[9px] font-orbitron font-black tracking-widest text-gray-500 uppercase">{label}</label>
+    <label className="block text-xs font-medium text-gray-400">{label}</label>
     {children}
-    {hint && <p className="text-[9px] text-gray-700 font-mono leading-relaxed">{hint}</p>}
+    {hint && <p className="text-xs text-gray-500 leading-relaxed">{hint}</p>}
   </div>
 );
 
-const InputNeon = ({ type = 'text', name, value, onChange, placeholder, accentColor = '#8A2BE2', showToggle = false }) => {
+const InputNeon = ({ type = 'text', name, value, onChange, placeholder, accentColor = '#7C3AED', showToggle = false }) => {
   const [show, setShow] = useState(false);
   const [focused, setFocused] = useState(false);
   return (
@@ -49,7 +44,7 @@ const InputNeon = ({ type = 'text', name, value, onChange, placeholder, accentCo
       className="relative flex items-center rounded-xl overflow-hidden transition-all duration-300"
       style={{
         border: focused ? `1px solid ${accentColor}50` : '1px solid rgba(255,255,255,0.06)',
-        boxShadow: focused ? `0 0 15px ${accentColor}20` : 'none',
+        boxShadow: focused ? `0 0 0 3px ${accentColor}26` : 'none',
       }}
     >
       <input
@@ -60,13 +55,13 @@ const InputNeon = ({ type = 'text', name, value, onChange, placeholder, accentCo
         placeholder={placeholder}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
-        className="flex-1 bg-white/4 px-4 py-2.5 text-xs font-mono text-gray-300 placeholder:text-gray-700 outline-none"
+        className="flex-1 min-w-0 bg-white/[0.04] px-4 py-2.5 text-sm text-gray-200 placeholder:text-gray-600 outline-none"
       />
       {showToggle && (
         <button
           type="button"
           onClick={() => setShow(v => !v)}
-          className="px-3 text-gray-600 hover:text-gray-400 transition-colors bg-white/4 self-stretch flex items-center border-l border-white/5"
+          className="px-3 text-gray-500 hover:text-gray-300 transition-colors bg-white/[0.04] self-stretch flex items-center border-l border-white/5"
         >
           {show ? <EyeOff size={13} /> : <Eye size={13} />}
         </button>
@@ -126,8 +121,8 @@ export default function AdminSettings() {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-24 gap-3">
-        <Loader2 size={16} className="text-neon-pink animate-spin" />
-        <span className="text-xs font-mono text-gray-600 tracking-widest">Loading settings...</span>
+        <Loader2 size={16} className="text-violet-300 animate-spin" />
+        <span className="text-sm text-gray-500">Loading settings…</span>
       </div>
     );
   }
@@ -137,16 +132,16 @@ export default function AdminSettings() {
       {/* Header */}
       <div>
         <div className="flex items-center gap-2 mb-1">
-          <div className="w-1.5 h-1.5 rounded-full bg-neon-pink animate-pulse shadow-[0_0_8px_rgba(255,0,200,0.8)]" />
-          <p className="text-[9px] font-orbitron font-black tracking-[0.3em] text-neon-pink/50 uppercase">System Configuration</p>
+          <div className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+          <p className="text-xs font-medium text-gray-500">Admin</p>
         </div>
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-neon-pink/10 border border-neon-pink/25 flex items-center justify-center shadow-[0_0_15px_rgba(255,0,200,0.2)]">
-            <Settings size={16} className="text-neon-pink" />
+          <div className="w-10 h-10 rounded-xl bg-violet-500/10 flex items-center justify-center">
+            <Settings size={16} className="text-violet-300" />
           </div>
           <div>
-            <h1 className="font-orbitron text-xl font-black tracking-wider text-white">System Settings</h1>
-            <p className="text-[10px] text-gray-600 font-mono">Platform-wide configuration controls</p>
+            <h1 className="text-2xl font-semibold tracking-tight text-white">Settings</h1>
+            <p className="text-sm text-gray-500">Payment details, AI keys and announcement</p>
           </div>
         </div>
       </div>
@@ -158,7 +153,7 @@ export default function AdminSettings() {
             initial={{ opacity: 0, y: -8, height: 0 }}
             animate={{ opacity: 1, y: 0, height: 'auto' }}
             exit={{ opacity: 0, y: -8, height: 0 }}
-            className="flex items-center gap-2.5 px-4 py-3 rounded-xl border text-xs font-mono overflow-hidden"
+            className="flex items-center gap-2.5 px-4 py-3 rounded-xl border text-sm overflow-hidden"
             style={isError ? {
               borderColor: 'rgba(248,113,113,0.3)',
               background: 'rgba(248,113,113,0.06)',
@@ -178,25 +173,25 @@ export default function AdminSettings() {
       {/* Main grid */}
       <div className="grid md:grid-cols-2 gap-5">
         {/* Payment Methods */}
-        <AdminCard glow="#00F0FF" className="p-5">
-          <SectionHeader icon={CreditCard} label="Finance Module" title="Payment Methods" color="#00F0FF" />
+        <AdminCard className="p-5 sm:p-6">
+          <SectionHeader icon={CreditCard} label="Payments" title="Payment methods" color="#22D3EE" />
           <div className="space-y-4">
             <div className="space-y-3">
-              <p className="text-[9px] font-orbitron font-black text-gray-500 tracking-widest">JAZZCASH</p>
+              <p className="text-xs font-semibold text-gray-300">JazzCash</p>
               <NeonField label="Account Number">
-                <InputNeon name="jazzCashNumber" value={settings.jazzCashNumber} onChange={handleChange} placeholder="03XX-XXXXXXX" accentColor="#00F0FF" />
+                <InputNeon name="jazzCashNumber" value={settings.jazzCashNumber} onChange={handleChange} placeholder="03XX-XXXXXXX" accentColor="#22D3EE" />
               </NeonField>
               <NeonField label="Account Name">
-                <InputNeon name="jazzCashName" value={settings.jazzCashName} onChange={handleChange} placeholder="Account holder name" accentColor="#00F0FF" />
+                <InputNeon name="jazzCashName" value={settings.jazzCashName} onChange={handleChange} placeholder="Account holder name" accentColor="#22D3EE" />
               </NeonField>
             </div>
             <div className="pt-4 border-t border-white/5 space-y-3">
-              <p className="text-[9px] font-orbitron font-black text-gray-500 tracking-widest">EASYPAISA</p>
+              <p className="text-xs font-semibold text-gray-300">EasyPaisa</p>
               <NeonField label="Account Number">
-                <InputNeon name="easyPaisaNumber" value={settings.easyPaisaNumber} onChange={handleChange} placeholder="03XX-XXXXXXX" accentColor="#00F0FF" />
+                <InputNeon name="easyPaisaNumber" value={settings.easyPaisaNumber} onChange={handleChange} placeholder="03XX-XXXXXXX" accentColor="#22D3EE" />
               </NeonField>
               <NeonField label="Account Name">
-                <InputNeon name="easyPaisaName" value={settings.easyPaisaName} onChange={handleChange} placeholder="Account holder name" accentColor="#00F0FF" />
+                <InputNeon name="easyPaisaName" value={settings.easyPaisaName} onChange={handleChange} placeholder="Account holder name" accentColor="#22D3EE" />
               </NeonField>
             </div>
           </div>
@@ -205,8 +200,8 @@ export default function AdminSettings() {
         {/* Right col */}
         <div className="space-y-5">
           {/* API Keys */}
-          <AdminCard glow="#8A2BE2" className="p-5">
-            <SectionHeader icon={Key} label="AI Engine" title="Global API Keys" color="#8A2BE2" />
+          <AdminCard className="p-5 sm:p-6">
+            <SectionHeader icon={Key} label="AI providers" title="Fallback API keys" color="#A78BFA" />
             <div className="space-y-4">
               <NeonField
                 label="Groq API Key (Fallback)"
@@ -218,7 +213,7 @@ export default function AdminSettings() {
                   value={settings.groqKey || ''}
                   onChange={handleChange}
                   placeholder="gsk_..."
-                  accentColor="#8A2BE2"
+                  accentColor="#7C3AED"
                   showToggle
                 />
               </NeonField>
@@ -232,7 +227,7 @@ export default function AdminSettings() {
                   value={settings.geminiKey || ''}
                   onChange={handleChange}
                   placeholder="AIzaSy..."
-                  accentColor="#8A2BE2"
+                  accentColor="#7C3AED"
                   showToggle
                 />
               </NeonField>
@@ -240,8 +235,8 @@ export default function AdminSettings() {
           </AdminCard>
 
           {/* Announcement */}
-          <AdminCard glow="#FF00C8" className="p-5">
-            <SectionHeader icon={Megaphone} label="Broadcast" title="Dashboard Announcement" color="#FF00C8" />
+          <AdminCard className="p-5 sm:p-6">
+            <SectionHeader icon={Megaphone} label="Announcement" title="Dashboard message" color="#67E8F9" />
             <NeonField label="Message" hint="This message will be broadcast to all users on their dashboard.">
               <div
                 className="relative rounded-xl overflow-hidden"
@@ -251,11 +246,10 @@ export default function AdminSettings() {
                   name="announcement"
                   value={settings.announcement}
                   onChange={handleChange}
-                  className="w-full h-24 bg-white/4 px-4 py-3 text-xs font-mono text-gray-300 placeholder:text-gray-700 outline-none resize-none"
-                  placeholder="Broadcast message to all users..."
+                  className="w-full h-24 bg-white/[0.04] px-4 py-3 text-sm text-gray-200 placeholder:text-gray-600 outline-none resize-none"
+                  placeholder="Message shown to all users on their dashboard…"
                 />
-                <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-neon-pink/30 to-transparent" />
-              </div>
+                </div>
             </NeonField>
           </AdminCard>
 
@@ -265,10 +259,10 @@ export default function AdminSettings() {
             disabled={saving}
             whileHover={{ scale: saving ? 1 : 1.02 }}
             whileTap={{ scale: saving ? 1 : 0.98 }}
-            className="relative w-full py-3.5 rounded-xl font-orbitron font-black text-sm tracking-widest uppercase overflow-hidden transition-all duration-300 disabled:opacity-60 group"
+            className="shimmer-btn relative w-full py-3.5 rounded-xl font-semibold text-sm text-white overflow-hidden transition-colors duration-300 disabled:opacity-60 group"
             style={{
-              background: 'linear-gradient(135deg, #FF00C8, #8A2BE2)',
-              boxShadow: '0 0 25px rgba(255,0,200,0.3)',
+              background: 'linear-gradient(135deg, #7C3AED, #6D28D9)',
+              boxShadow: '0 8px 24px rgba(124,58,237,0.35)',
             }}
           >
             <div className="absolute inset-0 opacity-0 group-hover:opacity-100 overflow-hidden transition-opacity duration-300">
@@ -276,8 +270,8 @@ export default function AdminSettings() {
             </div>
             <span className="relative flex items-center justify-center gap-2.5">
               {saving
-                ? <><Loader2 size={14} className="animate-spin" /> Saving...</>
-                : <><Save size={14} /> Save All Settings</>
+                ? <><Loader2 size={14} className="animate-spin" /> Saving…</>
+                : <><Save size={14} /> Save settings</>
               }
             </span>
           </motion.button>

@@ -17,17 +17,17 @@ const XTerm = () => {
       fontFamily: '"Fira Code", monospace',
       fontSize: 14,
       theme: {
-        background: '#070B14', // Match our app background
+        background: '#05070D', // Match our app background
         foreground: '#F8F8F8',
-        cursor: '#00F0FF',     // Neon blue
-        selection: 'rgba(0, 240, 255, 0.3)',
+        cursor: '#22D3EE',     // Neon blue
+        selection: 'rgba(34, 211, 238, 0.3)',
         black: '#000000',
         red: '#ff003c',
         green: '#00ffaa',
         yellow: '#fff000',
         blue: '#00d2ff',
-        magenta: '#ff00c8',
-        cyan: '#00ffff',
+        magenta: '#A78BFA',
+        cyan: '#22D3EE',
         white: '#ffffff',
       },
     });
@@ -80,7 +80,7 @@ const XTerm = () => {
     };
   }, []);
 
-  return <div ref={terminalRef} className="h-full w-full overflow-hidden p-2 rounded-xl border border-white/10 bg-[#070B14] shadow-inner" />;
+  return <div ref={terminalRef} className="h-full w-full overflow-hidden p-2 rounded-xl border border-white/10 bg-[#05070D] shadow-inner" />;
 };
 
 export default XTerm;

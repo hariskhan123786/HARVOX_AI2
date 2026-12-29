@@ -143,7 +143,7 @@ export default function Notes() {
             placeholder="Search notes..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full bg-[#050911]/50 border border-white/10 rounded-xl pl-9 pr-4 py-2.5 text-xs focus:border-neon-blue/50 outline-none text-white transition-all focus:ring-1 focus:ring-neon-blue/20"
+            className="w-full bg-[#05070D]/50 border border-white/10 rounded-xl pl-9 pr-4 py-2.5 text-xs focus:border-neon-blue/50 outline-none text-white transition-all focus:ring-1 focus:ring-neon-blue/20"
           />
         </div>
 
@@ -182,12 +182,12 @@ export default function Notes() {
             >
               {/* Selected Glow Left bar */}
               {activeNote?._id === note._id && (
-                <div className="absolute left-0 top-0 bottom-0 w-[3px] bg-neon-blue shadow-[0_0_8px_#00F0FF] rounded-r" />
+                <div className="absolute left-0 top-0 bottom-0 w-[3px] bg-neon-blue shadow-[0_0_8px_#22D3EE] rounded-r" />
               )}
               <h3 className="font-semibold text-xs text-white/90 truncate pr-4">{note.title || 'Untitled Note'}</h3>
               <div className="flex items-center justify-between mt-2.5 text-[10px] text-muted/50 font-mono">
                 <span>{formatDistanceToNow(new Date(note.updatedAt), { addSuffix: true })}</span>
-                <span className={`px-2 py-0.5 rounded text-[8px] font-orbitron font-bold uppercase tracking-wider ${
+                <span className={`px-2 py-0.5 rounded text-[11px] font-orbitron font-bold uppercase tracking-wider ${
                   note.source === 'ai' 
                     ? 'bg-neon-purple/10 border border-neon-purple/20 text-neon-purple' 
                     : 'bg-white/5 border border-white/10 text-muted/70'
@@ -281,7 +281,7 @@ export default function Notes() {
               <div className="flex-1 overflow-hidden min-h-0 flex gap-4">
                 {/* Write Panel */}
                 {(editorMode === 'write' || editorMode === 'split') && (
-                  <div className="flex-1 flex rounded-xl border border-white/10 bg-[#03060d]/50 overflow-hidden relative">
+                  <div className="flex-1 flex rounded-xl border border-white/10 bg-[#05070D]/50 overflow-hidden relative">
                     <div className="w-9 text-right pr-2 py-3.5 bg-black/20 text-muted/20 select-none border-r border-white/5 text-[11px] leading-6 font-mono">
                       {getLineNumbers(editForm.content, 12).map((ln) => (
                         <div key={ln}>{ln}</div>
@@ -299,7 +299,7 @@ export default function Notes() {
 
                 {/* Preview Panel */}
                 {(editorMode === 'preview' || editorMode === 'split') && (
-                  <div className="flex-1 rounded-xl border border-white/10 bg-[#03060d]/30 p-5 overflow-y-auto custom-scrollbar prose prose-invert max-w-none text-xs leading-relaxed text-muted font-poppins">
+                  <div className="flex-1 rounded-xl border border-white/10 bg-[#05070D]/30 p-5 overflow-y-auto custom-scrollbar prose prose-invert max-w-none text-xs leading-relaxed text-muted font-poppins">
                     {editForm.content ? (
                       <ReactMarkdown
                         components={{
@@ -402,7 +402,7 @@ export default function Notes() {
               <div className="absolute inset-2 rounded-full border border-neon-purple/20 border-dotted animate-[spin_10s_linear_infinite_reverse]" />
               
               <div className="w-12 h-12 rounded-full bg-gradient-to-tr from-neon-purple to-neon-blue p-[2px] shadow-[0_0_20px_rgba(0,240,255,0.3)] animate-pulse flex items-center justify-center">
-                <div className="w-full h-full bg-[#070b14] rounded-full flex items-center justify-center">
+                <div className="w-full h-full bg-[#05070D] rounded-full flex items-center justify-center">
                   <FileText className="w-4 h-4 text-neon-blue" />
                 </div>
               </div>

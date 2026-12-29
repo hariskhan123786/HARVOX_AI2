@@ -17,9 +17,9 @@ const NAV_GROUPS = [
   {
     label: 'Core',
     items: [
-      { to: '/app/dashboard',        icon: LayoutDashboard, label: 'Dashboard',        neon: '#8A2BE2' },
-      { to: '/app/chat',             icon: MessageSquare,   label: 'AI Chat',           neon: '#00F0FF' },
-      { to: '/app/brain',            icon: Brain,           label: 'Brain Core',        neon: '#be5cf6' },
+      { to: '/app/dashboard',        icon: LayoutDashboard, label: 'Dashboard',        neon: '#7C3AED' },
+      { to: '/app/chat',             icon: MessageSquare,   label: 'AI Chat',           neon: '#22D3EE' },
+      { to: '/app/brain',            icon: Brain,           label: 'Brain Core',        neon: '#A78BFA' },
       { to: '/app/automation',       icon: Zap,             label: 'Automation Engine',  neon: '#22C55E' },
     ],
   },
@@ -29,7 +29,7 @@ const NAV_GROUPS = [
       { to: '/app/code-generator',   icon: Code2,           label: 'Code Assistant',    neon: '#34d399' },
       { to: '/app/debug',            icon: Bug,             label: 'Debug Assistant',   neon: '#f87171' },
       { to: '/app/project-generator',icon: FolderKanban,    label: 'Project Generator', neon: '#FFBD2E' },
-      { to: '/app/workspace/1',      icon: MonitorPlay,     label: 'Workspace IDE',     neon: '#00F0FF' },
+      { to: '/app/workspace/1',      icon: MonitorPlay,     label: 'Workspace IDE',     neon: '#22D3EE' },
       { to: '/app/file-analyzer',    icon: Upload,          label: 'File Analyzer',     neon: '#a78bfa' },
     ],
   },
@@ -37,8 +37,8 @@ const NAV_GROUPS = [
     label: 'Personal',
     items: [
       { to: '/app/notes',            icon: FileText,        label: 'Notes',             neon: '#34d399' },
-      { to: '/app/voice',            icon: Mic,             label: 'Voice Assistant',   neon: '#FF00C8' },
-      { to: '/app/profile',          icon: User,            label: 'Profile',           neon: '#8A2BE2' },
+      { to: '/app/voice',            icon: Mic,             label: 'Voice Assistant',   neon: '#A78BFA' },
+      { to: '/app/profile',          icon: User,            label: 'Profile',           neon: '#7C3AED' },
       { to: '/app/settings',         icon: Settings,        label: 'Settings',          neon: '#6b7280' },
       { to: '/app/billing',          icon: CreditCard,      label: 'Billing',           neon: '#FFBD2E' },
     ],
@@ -141,7 +141,7 @@ function NavGroup({ group, collapsed, onClose }) {
         onClick={() => setOpen(v => !v)}
         className="w-full flex items-center justify-between px-3 py-1.5 group"
       >
-        <span className="text-[8px] font-orbitron font-black tracking-[0.22em] text-gray-700 uppercase group-hover:text-gray-500 transition-colors">
+        <span className="text-[11px] font-orbitron font-black tracking-[0.22em] text-gray-700 uppercase group-hover:text-gray-500 transition-colors">
           {group.label}
         </span>
         <motion.div animate={{ rotate: open ? 0 : -90 }} transition={{ duration: 0.2 }}>
@@ -197,7 +197,7 @@ export default function Sidebar({ mobileOpen, onClose }) {
       <aside
         className={cn(
           'fixed left-0 top-0 z-50 flex h-full flex-col transition-all duration-300 ease-in-out',
-          'border-r border-white/6 bg-[#040310]/98 backdrop-blur-2xl',
+          'border-r border-white/6 bg-[rgba(16,10,38,0.78)] backdrop-blur-2xl',
           collapsed ? 'w-[68px]' : 'w-64',
           mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         )}
@@ -215,8 +215,8 @@ export default function Sidebar({ mobileOpen, onClose }) {
             {/* Logo mark */}
             <Magnetic range={30} strength={0.25}>
               <div className="relative w-9 h-9 shrink-0 cursor-pointer">
-                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-neon-purple to-neon-blue flex items-center justify-center font-orbitron font-black text-base shadow-[0_0_20px_rgba(138,43,226,0.4)]">
-                  H
+                <div className="w-9 h-9 rounded-xl bg-[#05070D] border border-white/10 flex items-center justify-center shadow-[0_0_20px_rgba(138,43,226,0.4)]">
+                  <svg className="w-6 h-6" viewBox="0 0 48 48" fill="none" aria-hidden><defs><linearGradient id="hv-sidebar" x1="6" y1="4" x2="42" y2="44"><stop stopColor="#A78BFA"/><stop offset="1" stopColor="#22D3EE"/></linearGradient></defs><rect x="7" y="5" width="10" height="38" rx="3.5" fill="url(#hv-sidebar)"/><rect x="31" y="5" width="10" height="38" rx="3.5" fill="url(#hv-sidebar)"/><path d="M17 24h14" stroke="url(#hv-sidebar)" strokeWidth="5"/><circle cx="24" cy="24" r="6.5" fill="#05070D" stroke="url(#hv-sidebar)" strokeWidth="3"/><circle cx="24" cy="24" r="2.8" fill="#67E8F9"/></svg>
                 </div>
                 {/* Pulse ring */}
                 <div className="absolute inset-0 rounded-xl animate-ping opacity-20 bg-neon-purple" style={{ animationDuration: '3s' }} />
@@ -225,7 +225,7 @@ export default function Sidebar({ mobileOpen, onClose }) {
             {!collapsed && (
               <div className="min-w-0 animate-fade-in">
                 <p className="font-orbitron text-sm font-black tracking-widest text-white truncate">HARVOX AI</p>
-                <p className="text-[8px] font-mono text-neon-blue/50 tracking-widest truncate">PHASE 8 ONLINE</p>
+                <p className="text-[11px] font-mono text-neon-blue/50 tracking-widest truncate">AI workspace</p>
               </div>
             )}
           </div>
@@ -248,9 +248,9 @@ export default function Sidebar({ mobileOpen, onClose }) {
         {!collapsed && (
           <div className="mx-3 mt-3 mb-1 flex items-center gap-2 px-3 py-2 rounded-xl bg-white/3 border border-white/5">
             <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_6px_rgba(52,211,153,0.8)]" />
-            <span className="text-[8px] font-mono text-gray-600 tracking-widest">SYSTEM OPERATIONAL</span>
+            <span className="text-[11px] font-mono text-gray-600 tracking-widest">All systems online</span>
             <div className="ml-auto flex gap-1">
-              {['#8A2BE2', '#00F0FF', '#FF00C8'].map((c, i) => (
+              {['#7C3AED', '#22D3EE', '#A78BFA'].map((c, i) => (
                 <div
                   key={i}
                   className="w-1 h-1 rounded-full opacity-60"
@@ -300,7 +300,7 @@ export default function Sidebar({ mobileOpen, onClose }) {
                     <Crown size={14} className="text-neon-pink shrink-0" />
                     <div>
                       <p className="text-[10px] font-orbitron font-black text-white tracking-wider">Upgrade to Pro</p>
-                      <p className="text-[8px] text-gray-600 font-mono">Unlock all features</p>
+                      <p className="text-[11px] text-gray-600 font-mono">Unlock all features</p>
                     </div>
                     <Zap size={10} className="text-yellow-400 ml-auto shrink-0 animate-pulse" />
                   </div>
@@ -338,9 +338,9 @@ export default function Sidebar({ mobileOpen, onClose }) {
                   <p className="text-[11px] font-bold text-white truncate">{userName}</p>
                   <div className="flex items-center gap-1 mt-0.5">
                     {isPro ? (
-                      <span className="text-[8px] font-orbitron font-black text-amber-400 tracking-wide">PRO</span>
+                      <span className="text-[11px] font-orbitron font-black text-amber-400 tracking-wide">PRO</span>
                     ) : (
-                      <span className="text-[8px] font-mono text-gray-600">Free Plan</span>
+                      <span className="text-[11px] font-mono text-gray-600">Free Plan</span>
                     )}
                   </div>
                 </div>

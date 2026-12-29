@@ -72,36 +72,36 @@ export default function AdminLayout() {
 
   if (!isVerified) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#070B14] p-4 relative overflow-hidden font-poppins">
+      <div className="flex min-h-screen items-center justify-center bg-transparent p-4 relative overflow-hidden font-poppins">
         {/* Futuristic grid / glow backgrounds */}
         <div className="absolute inset-0 grid-bg opacity-30 pointer-events-none" />
         <div className="absolute -top-40 -left-40 w-96 h-96 bg-neon-purple/20 rounded-full blur-[120px] pointer-events-none" />
         <div className="absolute -bottom-40 -right-40 w-96 h-96 bg-neon-blue/20 rounded-full blur-[120px] pointer-events-none" />
 
         <div className="w-full max-w-md relative z-10">
-          <GlassCard className="p-8 border border-white/10 relative overflow-hidden group hover:border-neon-pink/40 hover:shadow-neon-pink transition-all duration-300" hover={false}>
+          <GlassCard className="p-8 border border-white/10 relative overflow-hidden group hover:border-violet-400/40 transition-all duration-300" hover={false}>
             {/* Holographic scanning line effect */}
             <div 
-              className="absolute left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-neon-pink to-transparent opacity-40 pointer-events-none" 
+              className="absolute left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-violet-400 to-transparent opacity-40 pointer-events-none" 
               style={{ animation: 'scanLine 3s linear infinite' }} 
             />
             
             <div className="flex flex-col items-center text-center space-y-6">
               {/* Header Icon */}
               <div className="relative">
-                <div className="w-16 h-16 rounded-2xl bg-neon-pink/10 flex items-center justify-center border border-neon-pink/30 animate-pulse">
-                  <ShieldAlert className="w-8 h-8 text-neon-pink" />
+                <div className="w-16 h-16 rounded-2xl bg-violet-500/10 flex items-center justify-center border border-violet-400/25">
+                  <ShieldAlert className="w-8 h-8 text-violet-300" />
                 </div>
-                <div className="absolute -inset-1 rounded-2xl bg-neon-pink/20 blur-sm pointer-events-none -z-10" />
+                <div className="absolute -inset-1 rounded-2xl bg-violet-500/15 blur-sm pointer-events-none -z-10" />
               </div>
 
               {/* Title & Description */}
               <div className="space-y-2">
-                <h2 className="text-2xl font-bold font-orbitron tracking-wider text-white">
-                  ADMIN AUTHORIZATION
+                <h2 className="text-2xl font-semibold tracking-tight text-white">
+                  Admin access
                 </h2>
                 <p className="text-sm text-muted max-w-xs mx-auto">
-                  Enter the secure 6-digit administration passcode to access restricted terminal consoles.
+                  Enter the 6-digit admin passcode to continue.
                 </p>
               </div>
 
@@ -112,7 +112,7 @@ export default function AdminLayout() {
                     key={i}
                     className={`w-4 h-4 rounded-full border transition-all duration-300 ${
                       i < passcode.length
-                        ? 'bg-neon-pink border-neon-pink shadow-[0_0_10px_#FF00C8]'
+                        ? 'bg-violet-400 border-violet-400 shadow-[0_0_10px_rgba(167,139,250,0.7)]'
                         : 'border-white/20 bg-white/5'
                     }`}
                   />
@@ -164,7 +164,7 @@ export default function AdminLayout() {
                   className="flex-1 py-3 px-4 rounded-xl border border-white/10 hover:bg-white/5 transition-all text-sm font-medium text-muted flex items-center justify-center space-x-2 cursor-pointer"
                 >
                   <ArrowLeft size={16} />
-                  <span>Exit Terminal</span>
+                  <span>Back to app</span>
                 </button>
               </div>
             </div>
@@ -175,9 +175,9 @@ export default function AdminLayout() {
   }
 
   return (
-    <div className="flex flex-col lg:flex-row h-screen overflow-hidden bg-primary">
+    <div className="flex flex-col lg:flex-row harvox-page h-screen overflow-hidden bg-transparent">
       {/* Mobile Header Bar */}
-      <div className="lg:hidden h-14 bg-[#08080f] border-b border-white/10 flex items-center justify-between px-4 shrink-0 z-40">
+      <div className="lg:hidden h-14 bg-[rgba(8,10,17,0.85)] backdrop-blur-xl border-b border-white/[0.08] flex items-center justify-between px-4 shrink-0 z-40">
         <button
           onClick={() => setMobileOpen(true)}
           className="w-9 h-9 flex items-center justify-center rounded-xl bg-white/5 border border-white/10 text-gray-400 hover:text-white"
@@ -186,7 +186,7 @@ export default function AdminLayout() {
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
           </svg>
         </button>
-        <span className="font-orbitron font-black text-sm tracking-widest text-neon-pink">HARVOX ADMIN</span>
+        <span className="flex items-center gap-2 text-sm font-semibold tracking-tight text-white"><svg className="w-6 h-6" viewBox="0 0 48 48" fill="none" aria-hidden><defs><linearGradient id="hv-admin-m" x1="6" y1="4" x2="42" y2="44"><stop stopColor="#A78BFA"/><stop offset="1" stopColor="#22D3EE"/></linearGradient></defs><rect x="7" y="5" width="10" height="38" rx="3.5" fill="url(#hv-admin-m)"/><rect x="31" y="5" width="10" height="38" rx="3.5" fill="url(#hv-admin-m)"/><path d="M17 24h14" stroke="url(#hv-admin-m)" strokeWidth="5"/><circle cx="24" cy="24" r="6.5" fill="#05070D" stroke="url(#hv-admin-m)" strokeWidth="3"/><circle cx="24" cy="24" r="2.8" fill="#67E8F9"/></svg>HARVOX <span className="text-violet-300">Admin</span></span>
         <div className="w-9" />
       </div>
 
@@ -201,13 +201,13 @@ export default function AdminLayout() {
       {/* Admin Sidebar */}
       <aside
         className={`
-          fixed lg:static inset-y-0 left-0 z-50 w-64 shrink-0 flex flex-col h-full bg-[#040310] border-r border-white/10
+          fixed lg:static inset-y-0 left-0 z-50 w-64 shrink-0 flex flex-col h-full bg-[rgba(8,10,17,0.92)] backdrop-blur-2xl border-r border-white/[0.08]
           transition-transform duration-300 ease-in-out lg:translate-x-0
           ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}
         `}
       >
         <div className="p-6 border-b border-white/10 flex items-center justify-between">
-          <h2 className="text-xl font-bold text-neon-pink tracking-wider font-orbitron">HARVOX ADMIN</h2>
+          <div className="flex items-center gap-3"><svg className="w-8 h-8 shrink-0" viewBox="0 0 48 48" fill="none" aria-hidden><defs><linearGradient id="hv-admin" x1="6" y1="4" x2="42" y2="44"><stop stopColor="#A78BFA"/><stop offset="1" stopColor="#22D3EE"/></linearGradient></defs><rect x="7" y="5" width="10" height="38" rx="3.5" fill="url(#hv-admin)"/><rect x="31" y="5" width="10" height="38" rx="3.5" fill="url(#hv-admin)"/><path d="M17 24h14" stroke="url(#hv-admin)" strokeWidth="5"/><circle cx="24" cy="24" r="6.5" fill="#05070D" stroke="url(#hv-admin)" strokeWidth="3"/><circle cx="24" cy="24" r="2.8" fill="#67E8F9"/></svg><div><h2 className="text-base font-semibold tracking-tight text-white">HARVOX <span className="text-violet-300">Admin</span></h2><p className="text-xs text-gray-500 mt-0.5">Users, payments and settings</p></div></div>
           <button
             onClick={() => setMobileOpen(false)}
             className="lg:hidden p-1.5 rounded-lg border border-white/10 bg-white/5 text-gray-400 hover:text-white"
@@ -225,8 +225,8 @@ export default function AdminLayout() {
               className={({ isActive }) =>
                 `flex items-center space-x-3 px-4 py-3 rounded-xl transition-all duration-300 ${
                   isActive
-                    ? 'bg-neon-pink/20 text-neon-pink border border-neon-pink/50 shadow-[0_0_15px_rgba(255,0,200,0.15)]'
-                    : 'text-muted hover:bg-white/5 hover:text-white border border-transparent'
+                    ? 'bg-violet-500/[0.18] text-white border border-violet-400/35'
+                    : 'text-gray-400 hover:bg-white/[0.04] hover:text-white border border-transparent'
                 }`
               }
             >
@@ -242,7 +242,7 @@ export default function AdminLayout() {
             className="flex items-center space-x-3 px-4 py-3 w-full rounded-xl text-muted hover:bg-white/5 hover:text-white transition-colors"
           >
             <ArrowLeft size={20} />
-            <span className="font-medium">Exit Admin</span>
+            <span className="font-medium">Back to app</span>
           </button>
           
           <button
@@ -250,13 +250,13 @@ export default function AdminLayout() {
             className="flex items-center space-x-3 px-4 py-3 w-full rounded-xl text-red-400 hover:bg-red-500/10 transition-colors"
           >
             <LogOut size={20} />
-            <span className="font-medium">Logout</span>
+            <span className="font-medium">Log out</span>
           </button>
         </div>
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 overflow-y-auto p-4 sm:p-8 custom-scrollbar relative">
+      <main className="admin-main flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 custom-scrollbar relative">
         <Outlet />
       </main>
     </div>

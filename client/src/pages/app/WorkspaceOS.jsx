@@ -118,7 +118,7 @@ const SystemIntelligencePanel = ({ aiModel = 'Llama 3.3 70B' }) => {
       <div className="flex flex-col gap-2.5 p-2.5">
 
         {/* ── AI ENGINE ── */}
-        <div className="bg-[#050811]/80 border border-white/5 rounded-xl p-3 relative overflow-hidden">
+        <div className="bg-[#05070D]/80 border border-white/5 rounded-xl p-3 relative overflow-hidden">
           <div className="absolute top-0 right-0 w-12 h-12 bg-gradient-to-bl from-neon-blue/5 to-transparent pointer-events-none" />
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-1.5">
@@ -131,11 +131,11 @@ const SystemIntelligencePanel = ({ aiModel = 'Llama 3.3 70B' }) => {
             </div>
             <div className="flex items-center gap-1">
               <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              <span className="text-[8px] text-emerald-400 font-bold font-mono">ONLINE</span>
+              <span className="text-[11px] text-emerald-400 font-bold font-mono">ONLINE</span>
             </div>
           </div>
           <p className="text-[12px] font-mono font-black text-white mb-1 leading-tight">{aiModel}</p>
-          <div className="flex items-center gap-2 font-mono text-[8px]">
+          <div className="flex items-center gap-2 font-mono text-[11px]">
             <span className="text-gray-500">
               LAT: <span className="text-gray-400">{Math.round(metrics.latency)}ms</span>
             </span>
@@ -147,7 +147,7 @@ const SystemIntelligencePanel = ({ aiModel = 'Llama 3.3 70B' }) => {
         </div>
 
         {/* ── PERFORMANCE METRICS ── */}
-        <div className="bg-[#050811]/80 border border-white/5 rounded-xl p-3 relative overflow-hidden">
+        <div className="bg-[#05070D]/80 border border-white/5 rounded-xl p-3 relative overflow-hidden">
           <p className="text-[9px] font-orbitron font-bold tracking-widest text-muted uppercase mb-3">
             Performance Metrics
           </p>
@@ -192,7 +192,7 @@ const SystemIntelligencePanel = ({ aiModel = 'Llama 3.3 70B' }) => {
         </div>
 
         {/* ── WORKSPACE STORAGE ── */}
-        <div className="bg-[#050811]/80 border border-white/5 rounded-xl p-3 relative overflow-hidden">
+        <div className="bg-[#05070D]/80 border border-white/5 rounded-xl p-3 relative overflow-hidden">
           <div className="flex items-center gap-1.5 mb-2.5">
             <Cloud size={9} className="text-neon-blue" />
             <p className="text-[9px] font-orbitron font-black tracking-widest text-muted uppercase">
@@ -201,7 +201,7 @@ const SystemIntelligencePanel = ({ aiModel = 'Llama 3.3 70B' }) => {
           </div>
 
           <div className="flex justify-between items-center mb-2 font-mono text-[9px]">
-            <span className={`text-[8px] font-black px-1.5 py-0.5 rounded ${
+            <span className={`text-[11px] font-black px-1.5 py-0.5 rounded ${
               isCritical
                 ? 'bg-rose-500/20 text-rose-400 border border-rose-500/20'
                 : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/20'
@@ -223,13 +223,13 @@ const SystemIntelligencePanel = ({ aiModel = 'Llama 3.3 70B' }) => {
               style={{ width: `${storagePercent}%` }}
             />
           </div>
-          <p className="text-[8px] font-mono text-gray-500">
+          <p className="text-[11px] font-mono text-gray-500">
             USED: {storageUsed}G / {storageTotal}G
           </p>
         </div>
 
         {/* ── DAILY USAGE ── */}
-        <div className="bg-[#050811]/80 border border-white/5 rounded-xl p-3 relative overflow-hidden">
+        <div className="bg-[#05070D]/80 border border-white/5 rounded-xl p-3 relative overflow-hidden">
           <div className="flex items-center justify-between mb-2">
             <p className="text-[9px] font-orbitron font-black tracking-widest text-muted uppercase">
               Daily Usage
@@ -241,7 +241,7 @@ const SystemIntelligencePanel = ({ aiModel = 'Llama 3.3 70B' }) => {
             <span className="text-xl font-black text-white leading-none">{dailyUsage}</span>
             <span className="text-[9px] text-gray-600 mb-0.5">/ {dailyTotal}</span>
           </div>
-          <p className="text-[8px] text-gray-500 tracking-wider font-orbitron mb-2">AI INTERACTIONS</p>
+          <p className="text-[11px] text-gray-500 tracking-wider font-orbitron mb-2">AI INTERACTIONS</p>
 
           <div className="h-1.5 bg-white/5 rounded-full overflow-hidden shadow-inner">
             <div
@@ -252,7 +252,7 @@ const SystemIntelligencePanel = ({ aiModel = 'Llama 3.3 70B' }) => {
         </div>
 
         {/* ── CONNECTION ── */}
-        <div className="bg-[#050811]/80 border border-white/5 rounded-xl p-3 relative overflow-hidden">
+        <div className="bg-[#05070D]/80 border border-white/5 rounded-xl p-3 relative overflow-hidden">
           <p className="text-[9px] font-orbitron font-black tracking-widest text-muted uppercase mb-2">
             Connection
           </p>
@@ -262,7 +262,7 @@ const SystemIntelligencePanel = ({ aiModel = 'Llama 3.3 70B' }) => {
             </div>
             <div>
               <p className="text-[10px] text-white font-bold font-orbitron uppercase tracking-wider">Connected</p>
-              <p className="text-[8px] font-mono text-emerald-400">ACTIVE_STREAM</p>
+              <p className="text-[11px] font-mono text-emerald-400">ACTIVE_STREAM</p>
             </div>
             <div className="ml-auto w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_6px_#34d399]" />
           </div>
@@ -673,7 +673,7 @@ const FloatingNotesPad = ({ onClose }) => {
         className="flex-1 bg-transparent text-[11px] text-yellow-100/90 placeholder-yellow-600/40 font-mono p-3 resize-none focus:outline-none min-h-[180px] max-h-[400px] leading-relaxed"
         style={{ scrollbarWidth: 'thin' }}
       />
-      <div className="px-3 py-2 border-t border-yellow-500/10 text-[8px] text-yellow-500/50 font-mono bg-[#161205]/60 select-none flex items-center justify-between">
+      <div className="px-3 py-2 border-t border-yellow-500/10 text-[11px] text-yellow-500/50 font-mono bg-[#161205]/60 select-none flex items-center justify-between">
         <span>⚠️ TELEMETRY PERSISTENCE ACTIVE</span>
         <span>DRAG TO MOVE</span>
       </div>
@@ -1213,7 +1213,7 @@ Return ONLY valid JSON. Do not include markdown code block backticks (like \`\`\
       .warn  { color: #fbbf24; }
       .info  { color: #60a5fa; }
       .success { color: #34d399; }
-      .prompt { color: #8b5cf6; margin-right: 6px; }
+      .prompt { color: #7C3AED; margin-right: 6px; }
       .empty  { color: #374151; font-style: italic; }
     </style>
   </head>
@@ -1302,13 +1302,13 @@ Return ONLY valid JSON. Do not include markdown code block backticks (like \`\`\
           <div className="w-px h-4 bg-white/10 hidden sm:block" />
           <div className="hidden sm:flex items-center gap-2">
             <div className="w-5 h-5 rounded-md bg-gradient-to-br from-purple-600 to-purple-800 flex items-center justify-center shadow">
-              <span className="text-[9px] font-black text-white">H</span>
+              <svg className="w-4 h-4" viewBox="0 0 48 48" fill="none" aria-hidden><defs><linearGradient id="hv-ws" x1="6" y1="4" x2="42" y2="44"><stop stopColor="#A78BFA"/><stop offset="1" stopColor="#22D3EE"/></linearGradient></defs><rect x="7" y="5" width="10" height="38" rx="3.5" fill="url(#hv-ws)"/><rect x="31" y="5" width="10" height="38" rx="3.5" fill="url(#hv-ws)"/><path d="M17 24h14" stroke="url(#hv-ws)" strokeWidth="5"/><circle cx="24" cy="24" r="6.5" fill="#05070D" stroke="url(#hv-ws)" strokeWidth="3"/><circle cx="24" cy="24" r="2.8" fill="#67E8F9"/></svg>
             </div>
             <div>
               <span className="text-[11px] font-black text-white tracking-widest">HARVOX</span>
               <span className="text-[11px] font-black text-purple-400 tracking-widest ml-1">IDE</span>
             </div>
-            <span className="text-[8px] text-gray-700 font-semibold bg-white/5 px-1.5 py-0.5 rounded">v2.4.0</span>
+            <span className="text-[11px] text-gray-700 font-semibold bg-white/5 px-1.5 py-0.5 rounded">v2.4.0</span>
           </div>
         </div>
 
@@ -1518,7 +1518,7 @@ Return ONLY valid JSON. Do not include markdown code block backticks (like \`\`\
                     <div className="relative">
                       <div className="w-20 h-20 rounded-2xl bg-purple-600/10 border border-purple-500/20 flex items-center justify-center">
                         <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-600 to-purple-800 flex items-center justify-center shadow-lg">
-                          <span className="text-base font-black text-white">H</span>
+                          <svg className="w-7 h-7" viewBox="0 0 48 48" fill="none" aria-hidden><defs><linearGradient id="hv-ws-lg" x1="6" y1="4" x2="42" y2="44"><stop stopColor="#A78BFA"/><stop offset="1" stopColor="#22D3EE"/></linearGradient></defs><rect x="7" y="5" width="10" height="38" rx="3.5" fill="url(#hv-ws-lg)"/><rect x="31" y="5" width="10" height="38" rx="3.5" fill="url(#hv-ws-lg)"/><path d="M17 24h14" stroke="url(#hv-ws-lg)" strokeWidth="5"/><circle cx="24" cy="24" r="6.5" fill="#05070D" stroke="url(#hv-ws-lg)" strokeWidth="3"/><circle cx="24" cy="24" r="2.8" fill="#67E8F9"/></svg>
                         </div>
                       </div>
                       <div className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-green-500 border-2 border-[#0d0d0d] flex items-center justify-center">
@@ -1630,7 +1630,7 @@ Return ONLY valid JSON. Do not include markdown code block backticks (like \`\`\
                 <div className="flex justify-between items-center mb-3">
                   <div className="flex items-center gap-2">
                     <div className={`w-2 h-2 rounded-full ${musicPlaying ? 'bg-green-400 shadow-[0_0_6px_#4ade80] animate-pulse' : 'bg-gray-600'}`} />
-                    <span className="text-[10px] font-orbitron font-black text-transparent bg-clip-text bg-gradient-to-r from-[#00f0ff] via-purple-400 to-[#ff007f] tracking-widest uppercase">
+                    <span className="text-[10px] font-orbitron font-black text-transparent bg-clip-text bg-gradient-to-r from-[#22D3EE] via-purple-400 to-[#A78BFA] tracking-widest uppercase">
                       HARVOX MUSIC CORE
                     </span>
                   </div>
@@ -1645,7 +1645,7 @@ Return ONLY valid JSON. Do not include markdown code block backticks (like \`\`\
                   {musicPlaying && (
                     <div className="absolute inset-0 bg-gradient-to-r from-purple-500/0 via-purple-500/5 to-cyan-500/0 animate-sweep pointer-events-none" />
                   )}
-                  <p className="text-[8px] text-gray-600 font-mono tracking-widest uppercase mb-1">
+                  <p className="text-[11px] text-gray-600 font-mono tracking-widest uppercase mb-1">
                     {musicPlaying ? '▶ NOW STREAMING' : '⏸ IDLE'}
                   </p>
                   <p className="text-[11px] text-white font-bold font-sans truncate px-2">{currentSongName}</p>
@@ -1653,13 +1653,13 @@ Return ONLY valid JSON. Do not include markdown code block backticks (like \`\`\
                   {/* 8-Bar Equalizer Visualizer */}
                   <div className="flex items-end justify-center gap-[3px] h-9 mt-3 mb-1 select-none">
                     {[
-                      ['animate-eq-1 animate-eq-glow', 'bg-[#00f0ff]'],
+                      ['animate-eq-1 animate-eq-glow', 'bg-[#22D3EE]'],
                       ['animate-eq-3', 'bg-[#7c3aed]'],
-                      ['animate-eq-5 animate-eq-glow', 'bg-[#ff007f]'],
-                      ['animate-eq-2', 'bg-[#00f0ff]'],
+                      ['animate-eq-5 animate-eq-glow', 'bg-[#A78BFA]'],
+                      ['animate-eq-2', 'bg-[#22D3EE]'],
                       ['animate-eq-4 animate-eq-glow', 'bg-[#a855f7]'],
-                      ['animate-eq-6', 'bg-[#ff007f]'],
-                      ['animate-eq-7 animate-eq-glow', 'bg-[#00f0ff]'],
+                      ['animate-eq-6', 'bg-[#A78BFA]'],
+                      ['animate-eq-7 animate-eq-glow', 'bg-[#22D3EE]'],
                       ['animate-eq-8', 'bg-[#7c3aed]'],
                     ].map(([anim, color], i) => (
                       <div
@@ -1677,7 +1677,7 @@ Return ONLY valid JSON. Do not include markdown code block backticks (like \`\`\
 
                 {/* Command Input — "play a song for me" style */}
                 <div className="space-y-1.5">
-                  <p className="text-[8px] text-gray-600 uppercase tracking-widest">🎙 Command a song</p>
+                  <p className="text-[11px] text-gray-600 uppercase tracking-widest">🎙 Command a song</p>
                   <div className="flex gap-1.5">
                     <input
                       type="text"
@@ -1708,7 +1708,7 @@ Return ONLY valid JSON. Do not include markdown code block backticks (like \`\`\
 
                 {/* Quick Presets */}
                 <div className="mt-3 space-y-1">
-                  <p className="text-[8px] text-gray-600 uppercase tracking-widest">⚡ Neural Stations</p>
+                  <p className="text-[11px] text-gray-600 uppercase tracking-widest">⚡ Neural Stations</p>
                   <div className="grid grid-cols-2 gap-1.5">
                     {[
                       { emoji: '🎵', label: 'Lofi Coding', query: 'lofi hip hop coding beats' },
@@ -1729,7 +1729,7 @@ Return ONLY valid JSON. Do not include markdown code block backticks (like \`\`\
 
                 {/* Volume Controls */}
                 <div className="mt-3 border-t border-white/5 pt-2.5 flex items-center justify-between">
-                  <span className="text-[8px] text-gray-600 uppercase font-mono">System Vol</span>
+                  <span className="text-[11px] text-gray-600 uppercase font-mono">System Vol</span>
                   <div className="flex gap-1">
                     <button onClick={() => handleMediaControl('voldown')} className="p-1.5 hover:bg-white/5 text-gray-500 hover:text-white rounded-lg transition-colors" title="Volume Down">
                       <VolumeX size={11} />
@@ -1784,7 +1784,7 @@ Return ONLY valid JSON. Do not include markdown code block backticks (like \`\`\
               </div>
               {/* Selected snippet preview */}
               <div className="px-3 py-2 bg-black/30 border-b border-white/5">
-                <p className="text-[8px] text-gray-600 uppercase tracking-wider mb-1">Selected code</p>
+                <p className="text-[11px] text-gray-600 uppercase tracking-wider mb-1">Selected code</p>
                 <code className="text-[9px] text-gray-500 font-mono line-clamp-2">{contextMenu.selectedText.slice(0, 120)}{contextMenu.selectedText.length > 120 ? '…' : ''}</code>
               </div>
               {/* Result */}
@@ -1932,7 +1932,7 @@ Return ONLY valid JSON. Do not include markdown code block backticks (like \`\`\
                                 </span>
                                 <span className="truncate mx-2 flex-1">{step.description}</span>
                                 
-                                {step.status === 'pending' && <span className="text-[8px] tracking-wider text-gray-600 font-bold bg-white/5 px-1 py-0.5 rounded">QUEUED</span>}
+                                {step.status === 'pending' && <span className="text-[11px] tracking-wider text-gray-600 font-bold bg-white/5 px-1 py-0.5 rounded">QUEUED</span>}
                                 {step.status === 'running' && (
                                   <div className="flex items-center gap-1.5">
                                     <div className="w-1.5 h-1.5 rounded-full bg-neon-blue animate-ping" />

@@ -2,19 +2,19 @@ import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Mail, Lock, User, Eye, EyeOff, Loader2, AlertCircle, Zap, Bot, Shield, CheckCircle2, ArrowRight } from 'lucide-react';
+import { Mail, Lock, User, Eye, EyeOff, Loader2, AlertCircle, Bot, Shield, CheckCircle2, ArrowRight } from 'lucide-react';
 
 // ─── Animated grid / particle background ────────────────────────────────────
 const AuthBg = () => (
   <div className="absolute inset-0 overflow-hidden pointer-events-none">
-    <div className="absolute inset-0 bg-[#04030c]" />
+    <div className="absolute inset-0 bg-[#05070D]" />
     <div className="absolute -top-32 -right-32 w-[500px] h-[500px] bg-neon-blue/10 rounded-full blur-[120px]" />
     <div className="absolute -bottom-32 -left-32 w-[500px] h-[500px] bg-neon-purple/8 rounded-full blur-[120px]" />
     <div className="absolute top-1/3 right-1/3 w-[250px] h-[250px] bg-neon-pink/5 rounded-full blur-[80px]" />
     <svg className="absolute inset-0 w-full h-full opacity-[0.04]" xmlns="http://www.w3.org/2000/svg">
       <defs>
         <pattern id="regGrid" width="48" height="48" patternUnits="userSpaceOnUse">
-          <path d="M 48 0 L 0 0 0 48" fill="none" stroke="#00F0FF" strokeWidth="0.5" />
+          <path d="M 48 0 L 0 0 0 48" fill="none" stroke="#22D3EE" strokeWidth="0.5" />
         </pattern>
       </defs>
       <rect width="100%" height="100%" fill="url(#regGrid)" />
@@ -33,7 +33,7 @@ const AuthBg = () => (
           height: `${Math.random() * 2 + 1}px`,
           left: `${Math.random() * 100}%`,
           top: `${Math.random() * 100}%`,
-          background: ['#00F0FF', '#8A2BE2', '#FF00C8'][i % 3],
+          background: ['#22D3EE', '#7C3AED', '#A78BFA'][i % 3],
           opacity: 0.4,
         }}
         animate={{ opacity: [0.2, 0.7, 0.2], scale: [1, 1.5, 1] }}
@@ -44,7 +44,7 @@ const AuthBg = () => (
 );
 
 // ─── Neon input field ─────────────────────────────────────────────────────────
-const NeonInput = ({ icon: Icon, type, value, onChange, placeholder, required, minLength, rightEl, accentColor = '#8A2BE2' }) => {
+const NeonInput = ({ icon: Icon, type, value, onChange, placeholder, required, minLength, rightEl, accentColor = '#7C3AED' }) => {
   const [focused, setFocused] = useState(false);
   return (
     <div
@@ -74,7 +74,7 @@ const NeonInput = ({ icon: Icon, type, value, onChange, placeholder, required, m
         style={{
           right: '0',
           background: focused
-            ? `linear-gradient(to right, transparent, ${accentColor}, #00F0FF, transparent)`
+            ? `linear-gradient(to right, transparent, ${accentColor}, #22D3EE, transparent)`
             : 'transparent',
         }}
       />
@@ -95,7 +95,7 @@ const StrengthBar = ({ password }) => {
   };
   const strength = getStrength(password);
   const labels = ['', 'Weak', 'Fair', 'Good', 'Strong'];
-  const colors = ['', '#f87171', '#FFBD2E', '#34d399', '#00F0FF'];
+  const colors = ['', '#f87171', '#FFBD2E', '#34d399', '#22D3EE'];
   if (!password) return null;
   return (
     <div className="mt-2">
@@ -151,7 +151,7 @@ export default function Register() {
   };
 
   return (
-    <div className="min-h-screen flex relative">
+    <div className="harvox-page min-h-screen flex relative">
       <AuthBg />
 
       {/* ── LEFT PANEL — Form ── */}
@@ -163,7 +163,7 @@ export default function Register() {
           className="w-full max-w-md"
         >
           {/* Card */}
-          <div className="relative rounded-3xl border border-white/8 bg-[#07060f]/90 backdrop-blur-2xl p-8 shadow-[0_0_60px_rgba(0,240,255,0.06)]">
+          <div className="relative rounded-3xl border border-white/8 bg-[#05070D]/90 backdrop-blur-2xl p-8 shadow-[0_0_60px_rgba(0,240,255,0.06)]">
             {/* Corner accents */}
             <div className="absolute top-0 left-0 w-6 h-6 border-t-2 border-l-2 border-neon-blue/40 rounded-tl-3xl" />
             <div className="absolute top-0 right-0 w-6 h-6 border-t-2 border-r-2 border-neon-purple/40 rounded-tr-3xl" />
@@ -196,7 +196,7 @@ export default function Register() {
                   {/* Mobile logo */}
                   <div className="flex lg:hidden items-center justify-center gap-2 mb-5">
                     <div className="w-8 h-8 rounded-xl bg-neon-blue/15 border border-neon-blue/30 flex items-center justify-center">
-                      <Zap size={14} className="text-neon-blue" />
+                      <svg className="w-5 h-5" viewBox="0 0 48 48" fill="none" aria-hidden><defs><linearGradient id="hv-register-m" x1="6" y1="4" x2="42" y2="44"><stop stopColor="#A78BFA"/><stop offset="1" stopColor="#22D3EE"/></linearGradient></defs><rect x="7" y="5" width="10" height="38" rx="3.5" fill="url(#hv-register-m)"/><rect x="31" y="5" width="10" height="38" rx="3.5" fill="url(#hv-register-m)"/><path d="M17 24h14" stroke="url(#hv-register-m)" strokeWidth="5"/><circle cx="24" cy="24" r="6.5" fill="#05070D" stroke="url(#hv-register-m)" strokeWidth="3"/><circle cx="24" cy="24" r="2.8" fill="#67E8F9"/></svg>
                     </div>
                     <span className="font-orbitron font-black text-base tracking-wider gradient-text">HARVOX AI</span>
                   </div>
@@ -233,7 +233,7 @@ export default function Register() {
                       onChange={(e) => { setName(e.target.value); clearError(); }}
                       placeholder="John Doe"
                       required
-                      accentColor="#00F0FF"
+                      accentColor="#22D3EE"
                     />
                   </div>
 
@@ -246,7 +246,7 @@ export default function Register() {
                       onChange={(e) => { setEmail(e.target.value); clearError(); }}
                       placeholder="you@example.com"
                       required
-                      accentColor="#00F0FF"
+                      accentColor="#22D3EE"
                     />
                   </div>
 
@@ -260,7 +260,7 @@ export default function Register() {
                       placeholder="Min. 6 characters"
                       required
                       minLength={6}
-                      accentColor="#00F0FF"
+                      accentColor="#22D3EE"
                       rightEl={
                         <button
                           type="button"
@@ -282,7 +282,7 @@ export default function Register() {
                     whileTap={{ scale: loading ? 1 : 0.98 }}
                     className="relative w-full mt-4 py-3.5 rounded-xl font-orbitron font-black text-sm tracking-widest uppercase overflow-hidden transition-all duration-300 disabled:opacity-60 group"
                     style={{
-                      background: 'linear-gradient(135deg, #00c4cc, #8A2BE2)',
+                      background: 'linear-gradient(135deg, #00c4cc, #7C3AED)',
                       boxShadow: '0 0 30px rgba(0,240,255,0.3)',
                     }}
                   >
@@ -335,7 +335,7 @@ export default function Register() {
           className="flex items-center gap-3"
         >
           <div className="w-10 h-10 rounded-xl bg-neon-blue/15 border border-neon-blue/30 flex items-center justify-center shadow-[0_0_20px_rgba(0,240,255,0.3)]">
-            <Zap size={18} className="text-neon-blue" />
+            <svg className="w-6 h-6" viewBox="0 0 48 48" fill="none" aria-hidden><defs><linearGradient id="hv-register" x1="6" y1="4" x2="42" y2="44"><stop stopColor="#A78BFA"/><stop offset="1" stopColor="#22D3EE"/></linearGradient></defs><rect x="7" y="5" width="10" height="38" rx="3.5" fill="url(#hv-register)"/><rect x="31" y="5" width="10" height="38" rx="3.5" fill="url(#hv-register)"/><path d="M17 24h14" stroke="url(#hv-register)" strokeWidth="5"/><circle cx="24" cy="24" r="6.5" fill="#05070D" stroke="url(#hv-register)" strokeWidth="3"/><circle cx="24" cy="24" r="2.8" fill="#67E8F9"/></svg>
           </div>
           <span className="font-orbitron font-black text-xl tracking-wider gradient-text">HARVOX AI</span>
         </motion.div>

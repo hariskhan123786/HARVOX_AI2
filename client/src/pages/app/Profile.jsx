@@ -46,7 +46,7 @@ function RadarChart({ level }) {
   }).join(' ');
 
   return (
-    <div className="flex flex-col items-center justify-center p-3 bg-[#050811]/60 rounded-xl border border-white/5 relative overflow-hidden">
+    <div className="flex flex-col items-center justify-center p-3 bg-[#05070D]/60 rounded-xl border border-white/5 relative overflow-hidden">
       <div className="absolute inset-0 bg-dots opacity-10 pointer-events-none" />
       <svg viewBox="0 0 200 200" className="w-full max-w-[155px] drop-shadow-[0_0_8px_rgba(0,240,255,0.15)] overflow-visible">
         {/* Draw background grid lines */}
@@ -79,7 +79,7 @@ function RadarChart({ level }) {
         {/* Skill Area Polygon */}
         <polygon
           points={points}
-          fill="rgba(0, 240, 255, 0.12)"
+          fill="rgba(34, 211, 238, 0.12)"
           stroke="url(#radarGrad)"
           strokeWidth="1.5"
           className="animate-[pulse_3s_ease-in-out_infinite]"
@@ -106,7 +106,7 @@ function RadarChart({ level }) {
               fill="rgba(184, 192, 204, 0.65)"
               fontSize="8"
               fontWeight="bold"
-              className="font-orbitron tracking-wider text-[8px]"
+              className="font-orbitron tracking-wider text-[11px]"
             >
               {s.name}
             </text>
@@ -115,8 +115,8 @@ function RadarChart({ level }) {
 
         <defs>
           <linearGradient id="radarGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#8A2BE2" />
-            <stop offset="100%" stopColor="#00F0FF" />
+            <stop offset="0%" stopColor="#7C3AED" />
+            <stop offset="100%" stopColor="#22D3EE" />
           </linearGradient>
         </defs>
       </svg>
@@ -267,7 +267,7 @@ export default function Profile() {
               {/* Glowing Avatar with Laser Scanning Effect */}
               <div className="relative group shrink-0">
                 <div className="absolute -inset-1 rounded-2xl bg-gradient-neon blur opacity-40 group-hover:opacity-60 transition duration-500"></div>
-                <div className="relative w-24 h-24 rounded-2xl border border-neon-blue/30 bg-[#070b14]/90 p-1 flex items-center justify-center overflow-hidden">
+                <div className="relative w-24 h-24 rounded-2xl border border-neon-blue/30 bg-[#05070D]/90 p-1 flex items-center justify-center overflow-hidden">
                   
                   {/* Cyber Laser Scanner */}
                   <div className="absolute left-0 w-full h-[2px] bg-neon-blue/80 shadow-[0_0_8px_rgba(0,240,255,0.8)] animate-scanLine pointer-events-none z-10" />
@@ -330,15 +330,15 @@ export default function Profile() {
                 {/* Compact account summary keeps core profile information scannable. */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 text-left">
                   <div className="rounded-lg border border-white/5 bg-black/15 px-3 py-2">
-                    <p className="text-[8px] font-mono tracking-widest text-gray-600">ACCOUNT EMAIL</p>
+                    <p className="text-[11px] font-mono tracking-widest text-gray-600">ACCOUNT EMAIL</p>
                     <p className="mt-1 truncate text-[10px] font-medium text-gray-300">{user?.email || 'Not connected'}</p>
                   </div>
                   <div className="rounded-lg border border-white/5 bg-black/15 px-3 py-2">
-                    <p className="text-[8px] font-mono tracking-widest text-gray-600">WORKSPACE</p>
+                    <p className="text-[11px] font-mono tracking-widest text-gray-600">WORKSPACE</p>
                     <p className="mt-1 flex items-center gap-1.5 text-[10px] font-medium text-emerald-400"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> Online</p>
                   </div>
                   <div className="rounded-lg border border-white/5 bg-black/15 px-3 py-2">
-                    <p className="text-[8px] font-mono tracking-widest text-gray-600">MEMBERSHIP</p>
+                    <p className="text-[11px] font-mono tracking-widest text-gray-600">MEMBERSHIP</p>
                     <p className="mt-1 text-[10px] font-medium text-neon-blue capitalize">{user?.subscription || 'Free'} plan</p>
                   </div>
                 </div>
@@ -442,7 +442,7 @@ export default function Profile() {
               {activities.map((act, i) => (
                 <div key={i} className="flex gap-4 items-start text-xs relative pl-8">
                   {/* Glowing timeline dot */}
-                  <div className="absolute left-[9px] top-1.5 w-1.5 h-1.5 rounded-full bg-neon-blue border border-[#070B14] shadow-[0_0_8px_#00F0FF]" />
+                  <div className="absolute left-[9px] top-1.5 w-1.5 h-1.5 rounded-full bg-neon-blue border border-[#05070D] shadow-[0_0_8px_#22D3EE]" />
                   
                   <span className="font-mono text-muted text-[10px] w-20 shrink-0 pt-0.5">{act.time}</span>
                   
@@ -452,7 +452,7 @@ export default function Profile() {
                       
                       <div className="flex gap-1">
                         {act.tags?.map(tag => (
-                          <span key={tag} className="text-[8px] font-mono bg-secondary/80 text-muted border border-white/5 px-1 py-0.25 rounded">
+                          <span key={tag} className="text-[11px] font-mono bg-secondary/80 text-muted border border-white/5 px-1 py-0.25 rounded">
                             {tag}
                           </span>
                         ))}
@@ -514,7 +514,7 @@ export default function Profile() {
                   </div>
                   <div>
                     <p className="font-orbitron text-[9px] font-bold text-white leading-normal">Weekly Goal</p>
-                    <p className="text-[8px] text-muted leading-none">50 AI Chats</p>
+                    <p className="text-[11px] text-muted leading-none">50 AI Chats</p>
                   </div>
                 </div>
                 <span className="font-mono text-xs font-bold text-neon-blue">42/50</span>
@@ -527,7 +527,7 @@ export default function Profile() {
                   </div>
                   <div>
                     <p className="font-orbitron text-[9px] font-bold text-white leading-normal">Streak</p>
-                    <p className="text-[8px] text-muted leading-none">Daily login index</p>
+                    <p className="text-[11px] text-muted leading-none">Daily login index</p>
                   </div>
                 </div>
                 <span className="font-mono text-xs font-bold text-amber-400">14 Days</span>
@@ -562,10 +562,10 @@ export default function Profile() {
                   )}
                   
                   {/* Cybernetic Tooltip on hover */}
-                  <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-32 bg-[#050811]/95 border border-white/15 rounded-xl p-2.5 text-[9px] text-center hidden group-hover:block z-20 shadow-2xl pointer-events-none">
+                  <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-32 bg-[#05070D]/95 border border-white/15 rounded-xl p-2.5 text-[9px] text-center hidden group-hover:block z-20 shadow-2xl pointer-events-none">
                     <p className="font-orbitron font-bold text-white leading-tight uppercase tracking-wider">{ach.title}</p>
                     <p className="text-muted/80 leading-normal mt-1 font-poppins">{ach.desc}</p>
-                    <div className="flex items-center justify-between mt-2 pt-1.5 border-t border-white/5 font-mono text-[8px]">
+                    <div className="flex items-center justify-between mt-2 pt-1.5 border-t border-white/5 font-mono text-[11px]">
                       <span className="text-muted/40 uppercase">Index</span>
                       <span className={ach.unlocked ? 'text-emerald-400' : 'text-neon-pink'}>{ach.progress}</span>
                     </div>
@@ -592,7 +592,7 @@ export default function Profile() {
               
               {/* Inner glowing cyber sphere */}
               <div className="w-12 h-12 rounded-full bg-gradient-to-tr from-neon-purple to-neon-blue p-[2px] shadow-[0_0_20px_rgba(0,240,255,0.4)] animate-[pulse_2s_ease-in-out_infinite] flex items-center justify-center">
-                <div className="w-full h-full bg-[#070b14] rounded-full flex items-center justify-center">
+                <div className="w-full h-full bg-[#05070D] rounded-full flex items-center justify-center">
                   <Crown size={18} className="text-neon-blue" />
                 </div>
               </div>

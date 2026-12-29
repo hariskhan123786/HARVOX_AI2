@@ -325,7 +325,7 @@ export default function BrainMemorySettings({ showToast }) {
                     type="checkbox"
                     checked={formData.isPinned}
                     onChange={(e) => setFormData(prev => ({ ...prev, isPinned: e.target.checked }))}
-                    className="rounded border-white/10 bg-secondary text-neon-blue focus:ring-neon-blue focus:ring-offset-[#070B14] w-3.5 h-3.5"
+                    className="rounded border-white/10 bg-secondary text-neon-blue focus:ring-neon-blue focus:ring-offset-[#05070D] w-3.5 h-3.5"
                   />
                   <span className="text-[10px] font-orbitron font-bold tracking-widest text-muted uppercase">Pin to High Priority Core</span>
                 </label>
@@ -380,7 +380,7 @@ export default function BrainMemorySettings({ showToast }) {
                 <div>
                   {/* Card Header: Category & Key */}
                   <div className="flex justify-between items-start mb-2">
-                    <span className="text-[9px] font-orbitron font-black tracking-widest text-[#be5cf6] bg-[#8a2be2]/10 border border-[#8a2be2]/20 px-2 py-0.5 rounded-full uppercase">
+                    <span className="text-[9px] font-orbitron font-black tracking-widest text-[#A78BFA] bg-[#7C3AED]/10 border border-[#7C3AED]/20 px-2 py-0.5 rounded-full uppercase">
                       {m.category}
                     </span>
                     

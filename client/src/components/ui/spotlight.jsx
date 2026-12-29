@@ -4,7 +4,7 @@ import { cn } from "../../utils/cn";
 
 export default function Spotlight({
   className = "",
-  fill = "rgba(138, 43, 226, 0.15)", // Custom Neon Purple highlight base
+  fill = "rgba(124, 58, 237, 0.15)", // Custom Neon Purple highlight base
   size = 400,
   interactive = true,
 }) {
@@ -94,7 +94,7 @@ export default function Spotlight({
             gradientTransform="translate(720 100) rotate(90) scale(250 500)"
           >
             <stop stopColor="#8b00ff" stopOpacity="0.4" />
-            <stop offset="0.5" stopColor="#00f0ff" stopOpacity="0.1" />
+            <stop offset="0.5" stopColor="#22D3EE" stopOpacity="0.1" />
             <stop offset="1" stopColor="#000000" stopOpacity="0" />
           </radialGradient>
         </defs>

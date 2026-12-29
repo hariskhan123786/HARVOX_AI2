@@ -2,13 +2,14 @@ import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Mail, Lock, Eye, EyeOff, Loader2, AlertCircle, Zap, Bot, Terminal, Cpu, ArrowRight } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, Loader2, AlertCircle, Bot, Terminal, Cpu, ArrowRight } from 'lucide-react';
 
 // ─── Animated grid / particle background ────────────────────────────────────
 const AuthBg = () => (
   <div className="absolute inset-0 overflow-hidden pointer-events-none">
     {/* Deep space gradient */}
-    <div className="absolute inset-0 bg-[#04030c]" />
+    <div className="absolute inset-0 bg-[#05070D]" />
+    <div aria-hidden className="bg-beams absolute inset-x-0 top-0 h-[34rem]" />
     {/* Glowing orbs */}
     <div className="absolute -top-32 -left-32 w-[500px] h-[500px] bg-neon-purple/10 rounded-full blur-[120px]" />
     <div className="absolute -bottom-32 -right-32 w-[500px] h-[500px] bg-neon-blue/8 rounded-full blur-[120px]" />
@@ -17,7 +18,7 @@ const AuthBg = () => (
     <svg className="absolute inset-0 w-full h-full opacity-[0.04]" xmlns="http://www.w3.org/2000/svg">
       <defs>
         <pattern id="authGrid" width="48" height="48" patternUnits="userSpaceOnUse">
-          <path d="M 48 0 L 0 0 0 48" fill="none" stroke="#8A2BE2" strokeWidth="0.5" />
+          <path d="M 48 0 L 0 0 0 48" fill="none" stroke="#7C3AED" strokeWidth="0.5" />
         </pattern>
       </defs>
       <rect width="100%" height="100%" fill="url(#authGrid)" />
@@ -38,7 +39,7 @@ const AuthBg = () => (
           height: `${Math.random() * 2 + 1}px`,
           left: `${Math.random() * 100}%`,
           top: `${Math.random() * 100}%`,
-          background: ['#8A2BE2', '#00F0FF', '#FF00C8'][i % 3],
+          background: ['#7C3AED', '#22D3EE', '#A78BFA'][i % 3],
           opacity: 0.4,
         }}
         animate={{ opacity: [0.2, 0.7, 0.2], scale: [1, 1.4, 1] }}
@@ -80,7 +81,7 @@ const NeonInput = ({ icon: Icon, type, value, onChange, placeholder, required, m
         style={{
           right: '0',
           background: focused
-            ? 'linear-gradient(to right, transparent, #8A2BE2, #00F0FF, transparent)'
+            ? 'linear-gradient(to right, transparent, #7C3AED, #22D3EE, transparent)'
             : 'transparent',
         }}
       />
@@ -123,7 +124,7 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen flex relative">
+    <div className="harvox-page min-h-screen flex relative">
       <AuthBg />
 
       {/* ── LEFT PANEL — Branding ── */}
@@ -136,7 +137,7 @@ export default function Login() {
           className="flex items-center gap-3"
         >
           <div className="w-10 h-10 rounded-xl bg-neon-purple/15 border border-neon-purple/30 flex items-center justify-center shadow-[0_0_20px_rgba(138,43,226,0.3)]">
-            <Zap size={18} className="text-neon-purple" />
+            <svg className="w-6 h-6" viewBox="0 0 48 48" fill="none" aria-hidden><defs><linearGradient id="hv-login" x1="6" y1="4" x2="42" y2="44"><stop stopColor="#A78BFA"/><stop offset="1" stopColor="#22D3EE"/></linearGradient></defs><rect x="7" y="5" width="10" height="38" rx="3.5" fill="url(#hv-login)"/><rect x="31" y="5" width="10" height="38" rx="3.5" fill="url(#hv-login)"/><path d="M17 24h14" stroke="url(#hv-login)" strokeWidth="5"/><circle cx="24" cy="24" r="6.5" fill="#05070D" stroke="url(#hv-login)" strokeWidth="3"/><circle cx="24" cy="24" r="2.8" fill="#67E8F9"/></svg>
           </div>
           <span className="font-orbitron font-black text-xl tracking-wider gradient-text">HARVOX AI</span>
         </motion.div>
@@ -162,9 +163,9 @@ export default function Login() {
           </motion.div>
 
           <div className="space-y-3.5">
-            <Feature icon={Bot}      text="AI Chat with streaming responses"      color="#8A2BE2" delay={0.35} />
-            <Feature icon={Terminal}  text="Live automation & bash execution"      color="#00F0FF" delay={0.45} />
-            <Feature icon={Cpu}       text="AI-powered code generation & debugging" color="#FF00C8" delay={0.55} />
+            <Feature icon={Bot}      text="AI Chat with streaming responses"      color="#7C3AED" delay={0.35} />
+            <Feature icon={Terminal}  text="Live automation & bash execution"      color="#22D3EE" delay={0.45} />
+            <Feature icon={Cpu}       text="AI-powered code generation & debugging" color="#A78BFA" delay={0.55} />
           </div>
         </div>
 
@@ -192,7 +193,7 @@ export default function Login() {
           className="w-full max-w-md"
         >
           {/* Card */}
-          <div className="relative rounded-3xl border border-white/8 bg-[#07060f]/90 backdrop-blur-2xl p-8 shadow-[0_0_60px_rgba(138,43,226,0.08)]">
+          <div className="border-beam relative rounded-3xl border border-white/8 bg-[#05070D]/90 backdrop-blur-2xl p-8 shadow-[0_0_60px_rgba(138,43,226,0.08)]">
             {/* Corner accents */}
             <div className="absolute top-0 left-0 w-6 h-6 border-t-2 border-l-2 border-neon-purple/40 rounded-tl-3xl" />
             <div className="absolute top-0 right-0 w-6 h-6 border-t-2 border-r-2 border-neon-blue/40 rounded-tr-3xl" />
@@ -206,7 +207,7 @@ export default function Login() {
               {/* Mobile logo */}
               <div className="flex lg:hidden items-center justify-center gap-2 mb-6">
                 <div className="w-8 h-8 rounded-xl bg-neon-purple/15 border border-neon-purple/30 flex items-center justify-center">
-                  <Zap size={14} className="text-neon-purple" />
+                  <svg className="w-5 h-5" viewBox="0 0 48 48" fill="none" aria-hidden><defs><linearGradient id="hv-login-m" x1="6" y1="4" x2="42" y2="44"><stop stopColor="#A78BFA"/><stop offset="1" stopColor="#22D3EE"/></linearGradient></defs><rect x="7" y="5" width="10" height="38" rx="3.5" fill="url(#hv-login-m)"/><rect x="31" y="5" width="10" height="38" rx="3.5" fill="url(#hv-login-m)"/><path d="M17 24h14" stroke="url(#hv-login-m)" strokeWidth="5"/><circle cx="24" cy="24" r="6.5" fill="#05070D" stroke="url(#hv-login-m)" strokeWidth="3"/><circle cx="24" cy="24" r="2.8" fill="#67E8F9"/></svg>
                 </div>
                 <span className="font-orbitron font-black text-base tracking-wider gradient-text">HARVOX AI</span>
               </div>
@@ -280,7 +281,7 @@ export default function Login() {
                 whileTap={{ scale: loading ? 1 : 0.98 }}
                 className="relative w-full mt-6 py-3.5 rounded-xl font-orbitron font-black text-sm tracking-widest uppercase overflow-hidden transition-all duration-300 disabled:opacity-60 group"
                 style={{
-                  background: 'linear-gradient(135deg, #8A2BE2, #00F0FF)',
+                  background: 'linear-gradient(135deg, #7C3AED, #22D3EE)',
                   boxShadow: '0 0 30px rgba(138,43,226,0.4)',
                 }}
               >

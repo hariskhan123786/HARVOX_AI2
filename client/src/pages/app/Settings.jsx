@@ -38,13 +38,13 @@ function NeonToast({ toast, onDismiss }) {
         className="fixed top-6 right-6 z-[9999] flex items-center gap-3 px-5 py-3.5 rounded-2xl border backdrop-blur-xl shadow-2xl"
         style={{
           background: isSuccess
-            ? 'rgba(0, 240, 255, 0.06)'
+            ? 'rgba(34, 211, 238, 0.06)'
             : 'rgba(255, 0, 0, 0.06)',
           borderColor: isSuccess
-            ? 'rgba(0, 240, 255, 0.3)'
+            ? 'rgba(34, 211, 238, 0.3)'
             : 'rgba(255, 80, 80, 0.3)',
           boxShadow: isSuccess
-            ? '0 0 30px rgba(0, 240, 255, 0.15), inset 0 0 20px rgba(0, 240, 255, 0.03)'
+            ? '0 0 30px rgba(34, 211, 238, 0.15), inset 0 0 20px rgba(34, 211, 238, 0.03)'
             : '0 0 30px rgba(255, 80, 80, 0.15)',
         }}
       >
@@ -54,7 +54,7 @@ function NeonToast({ toast, onDismiss }) {
         }
         <div>
           <p className="font-orbitron text-xs font-bold tracking-wider"
-            style={{ color: isSuccess ? '#00F0FF' : '#ff6b6b' }}>
+            style={{ color: isSuccess ? '#22D3EE' : '#ff6b6b' }}>
             {isSuccess ? 'SYNC COMPLETE' : 'UPLINK ERROR'}
           </p>
           <p className="text-[10px] text-muted mt-0.5">{toast.message}</p>
@@ -70,7 +70,7 @@ function NeonToast({ toast, onDismiss }) {
 /* ─── Toggle Switch ─────────────────────────────────────────────────── */
 function Toggle({ value, onChange, color = 'bg-neon-blue' }) {
   const glowStyle = value
-    ? { boxShadow: color === 'bg-neon-blue' ? '0 0 10px rgba(0, 240, 255, 0.4)' : color === 'bg-neon-pink' ? '0 0 10px rgba(255, 0, 200, 0.4)' : '0 0 10px rgba(138, 43, 226, 0.4)' }
+    ? { boxShadow: color === 'bg-neon-blue' ? '0 0 10px rgba(34, 211, 238, 0.4)' : color === 'bg-neon-pink' ? '0 0 10px rgba(167, 139, 250, 0.4)' : '0 0 10px rgba(124, 58, 237, 0.4)' }
     : {};
   return (
     <button
@@ -391,9 +391,9 @@ export default function Settings() {
         {/* Title */}
         <div>
           <h1 className="font-orbitron text-2xl font-bold tracking-wider text-transparent bg-clip-text bg-gradient-neon">
-            NEURAL GRID SETTINGS
+            Settings
           </h1>
-          <p className="text-xs text-muted">Reconfigure identity matrix, neural bindings, layout presets, and voice telemetry</p>
+          <p className="text-xs text-muted">Profile, appearance, AI models, voice and account preferences</p>
         </div>
 
         <div className="grid grid-cols-1 gap-6 md:grid-cols-4">
@@ -418,7 +418,7 @@ export default function Settings() {
                   {isActive && (
                     <motion.div
                       layoutId="activeTabGlow"
-                      className="absolute left-0 top-1 bottom-1 w-1 rounded-full bg-gradient-to-b from-neon-blue via-neon-purple to-neon-pink shadow-[0_0_10px_#00F0FF]"
+                      className="absolute left-0 top-1 bottom-1 w-1 rounded-full bg-gradient-to-b from-neon-blue via-neon-purple to-neon-pink shadow-[0_0_10px_#22D3EE]"
                     />
                   )}
                   <Icon className={`w-4 h-4 ${isActive ? 'text-neon-blue' : 'text-muted'}`} />
@@ -433,7 +433,7 @@ export default function Settings() {
                 className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl font-orbitron text-xs font-semibold tracking-wider text-rose-400 border border-rose-500/20 hover:border-rose-500/40 bg-rose-950/10 hover:bg-rose-950/30 transition-all duration-300"
               >
                 <LogOut className="w-4 h-4 text-rose-400" />
-                Sever Connection
+                Log out
               </button>
             </div>
           </div>
@@ -458,7 +458,7 @@ export default function Settings() {
                           Identity Matrix
                         </h3>
                         <span className="text-[9px] font-mono text-muted px-2 py-0.5 rounded border border-white/5 bg-secondary/20">
-                          NEURAL DB SYNC
+                          Saved to your account
                         </span>
                       </div>
 
@@ -588,7 +588,7 @@ export default function Settings() {
                         >
                           {identitySaving
                             ? <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Syncing…</>
-                            : <><Check className="w-3.5 h-3.5" /> Sync Identity to Core</>
+                            : <><Check className="w-3.5 h-3.5" /> Save changes</>
                           }
                         </NeonButton>
                       </div>
@@ -604,9 +604,9 @@ export default function Settings() {
                           <label className="text-xs font-semibold font-orbitron tracking-wider text-muted">ACCENT COLOR PICKER</label>
                           <div className="flex gap-4">
                             {[
-                              { name: 'purple', class: 'bg-[#8A2BE2] shadow-neon-purple/50' },
-                              { name: 'blue', class: 'bg-[#00F0FF] shadow-neon-blue/50' },
-                              { name: 'pink', class: 'bg-[#FF00C8] shadow-neon-pink/50' },
+                              { name: 'purple', class: 'bg-[#7C3AED] shadow-neon-purple/50' },
+                              { name: 'blue', class: 'bg-[#22D3EE] shadow-neon-blue/50' },
+                              { name: 'pink', class: 'bg-[#A78BFA] shadow-neon-pink/50' },
                             ].map((color) => (
                               <button
                                 key={color.name}
@@ -1133,7 +1133,7 @@ export default function Settings() {
                       <div className="space-y-4">
                         <div className="flex justify-between items-center p-3 rounded-xl border border-white/5 bg-secondary/10">
                           <div>
-                            <p className="font-orbitron text-xs font-bold text-white">EXPORT COGNITIVE HISTORY</p>
+                            <p className="font-orbitron text-xs font-bold text-white">Export your data</p>
                             <p className="text-[10px] text-muted">Download all AI chats, code logs, and prompts in JSON</p>
                           </div>
                           <NeonButton onClick={handleExportData} variant="secondary" className="text-xs py-1.5 px-3">Export JSON</NeonButton>

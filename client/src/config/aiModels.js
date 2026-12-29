@@ -20,7 +20,7 @@ export const AI_PROVIDER_META = [
     label: 'Groq',
     desc: 'Ultra-fast inference',
     badge: 'Fast',
-    badgeColor: '#00F0FF',
+    badgeColor: '#22D3EE',
     requiresKey: false, // Admin key available
   },
   {
@@ -36,7 +36,7 @@ export const AI_PROVIDER_META = [
     label: 'OpenRouter',
     desc: 'Free OSS models',
     badge: 'Free',
-    badgeColor: '#8A2BE2',
+    badgeColor: '#7C3AED',
     requiresKey: true,
   },
   {
@@ -76,7 +76,7 @@ export const AI_PROVIDER_META = [
     label: 'Auto Routing',
     desc: 'Smart prompt-based selection',
     badge: 'AI',
-    badgeColor: '#FF00C8',
+    badgeColor: '#A78BFA',
     requiresKey: false,
   },
 ];

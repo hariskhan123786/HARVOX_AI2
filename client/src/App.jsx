@@ -46,15 +46,20 @@ import { PerformanceProvider, usePerformanceMode } from './components/performanc
 import { useThemeStore } from './store/themeStore';
 
 function PageTransition({ children }) {
+  // Osmo-style double wipe: violet then cyan panels sweep away on page enter.
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 14 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -10 }}
-      transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-    >
-      {children}
-    </motion.div>
+    <>
+      <motion.div aria-hidden initial={{ scaleX: 1 }} animate={{ scaleX: 0 }} exit={{ scaleX: 1, originX: 0 }} transition={{ duration: 0.55, ease: [0.76, 0, 0.24, 1] }} style={{ originX: 1 }} className="pointer-events-none fixed inset-0 z-[70] bg-[#7C3AED]" />
+      <motion.div aria-hidden initial={{ scaleX: 1 }} animate={{ scaleX: 0 }} exit={{ scaleX: 1, originX: 0 }} transition={{ duration: 0.55, delay: 0.09, ease: [0.76, 0, 0.24, 1] }} style={{ originX: 1 }} className="pointer-events-none fixed inset-0 z-[69] bg-[#22D3EE]" />
+      <motion.div
+        initial={{ opacity: 0, y: 18 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: -10 }}
+        transition={{ duration: 0.5, delay: 0.16, ease: [0.22, 1, 0.36, 1] }}
+      >
+        {children}
+      </motion.div>
+    </>
   );
 }
 
@@ -126,7 +131,7 @@ export default function App() {
       <BackgroundEffects />
       <CommandPalette />
       <Suspense fallback={
-        <div className="flex h-screen w-screen items-center justify-center bg-[#070B14]">
+        <div className="flex h-screen w-screen items-center justify-center bg-[#05070D]">
           <div className="relative h-16 w-16">
             <div className="absolute inset-0 rounded-full border-4 border-white/5"></div>
             <div className="absolute inset-0 rounded-full border-4 border-t-neon-purple animate-spin"></div>

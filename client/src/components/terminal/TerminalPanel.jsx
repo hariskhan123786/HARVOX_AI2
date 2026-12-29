@@ -31,7 +31,7 @@ export default function TerminalPanel() {
             <div 
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 px-3 py-1.5 text-xs font-mono rounded-t-md cursor-pointer transition-colors ${activeTab === tab.id ? 'bg-[#070B14] text-neon-blue border-t border-neon-blue/50 shadow-[0_-2px_10px_rgba(0,240,255,0.1)]' : 'text-muted hover:text-white hover:bg-white/5'}`}
+              className={`flex items-center gap-2 px-3 py-1.5 text-xs font-mono rounded-t-md cursor-pointer transition-colors ${activeTab === tab.id ? 'bg-[#05070D] text-neon-blue border-t border-neon-blue/50 shadow-[0_-2px_10px_rgba(0,240,255,0.1)]' : 'text-muted hover:text-white hover:bg-white/5'}`}
             >
               <TerminalIcon size={12} />
               {tab.title}
@@ -59,7 +59,7 @@ export default function TerminalPanel() {
       </div>
 
       {/* Terminal Body */}
-      <div className="flex-1 bg-[#070B14] relative p-1">
+      <div className="flex-1 bg-[#05070D] relative p-1">
         {tabs.length === 0 ? (
           <div className="flex h-full items-center justify-center text-muted flex-col gap-4">
             <TerminalIcon size={48} className="opacity-20" />

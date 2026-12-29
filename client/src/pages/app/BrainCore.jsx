@@ -236,10 +236,10 @@ export default function BrainCore() {
   const totalCount = memories.length;
 
   const graphNodes = useMemo(() => [
-    { id: 'identity', label: 'Identity Matrix', color: '#00F0FF', icon: User, count: identityMemories.length },
-    { id: 'preferences', label: 'Preferences', color: '#FF00C8', icon: Zap, count: preferenceMemories.length },
-    { id: 'project', label: 'Projects Core', color: '#8A2BE2', icon: FileCode, count: projectMemories.length },
-    { id: 'conversation', label: 'Synapses', color: '#39FF14', icon: Sparkles, count: conversationMemories.length },
+    { id: 'identity', label: 'Identity Matrix', color: '#22D3EE', icon: User, count: identityMemories.length },
+    { id: 'preferences', label: 'Preferences', color: '#A78BFA', icon: Zap, count: preferenceMemories.length },
+    { id: 'project', label: 'Projects Core', color: '#7C3AED', icon: FileCode, count: projectMemories.length },
+    { id: 'conversation', label: 'Synapses', color: '#34D399', icon: Sparkles, count: conversationMemories.length },
     { id: 'activity', label: 'Command Logs', color: '#FFCC00', icon: Activity, count: activityMemories.length, isCenter: true }
   ], [identityMemories, preferenceMemories, projectMemories, conversationMemories, activityMemories]);
 
@@ -419,10 +419,10 @@ export default function BrainCore() {
   const typedBio = useTypewriter(aiSummary);
 
   const categoryColors = {
-    identity: '#00F0FF',
-    preferences: '#FF00C8',
-    project: '#8A2BE2',
-    conversation: '#39FF14',
+    identity: '#22D3EE',
+    preferences: '#A78BFA',
+    project: '#7C3AED',
+    conversation: '#34D399',
     activity: '#FFCC00',
   };
 
@@ -433,7 +433,7 @@ export default function BrainCore() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div className="relative">
           <div className="absolute -inset-1 bg-gradient-to-r from-neon-blue/20 via-neon-purple/10 to-transparent rounded-xl blur-xl pointer-events-none" />
-          <h1 className="relative font-orbitron text-2xl font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-[#00F0FF] via-[#BE5CF6] to-[#00F0FF] bg-[size:200%] animate-[shimmer_3s_linear_infinite] flex items-center gap-3">
+          <h1 className="relative font-orbitron text-2xl font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-[#22D3EE] via-[#A78BFA] to-[#22D3EE] bg-[size:200%] animate-[shimmer_3s_linear_infinite] flex items-center gap-3">
             <div className="relative">
               <Brain className="w-7 h-7 text-neon-blue" />
               <div className="absolute inset-0 rounded-full bg-neon-blue/30 blur-md animate-pulse" />
@@ -485,7 +485,7 @@ export default function BrainCore() {
                   {conflicts.map((c, idx) => (
                     <div key={idx} className="bg-black/35 border border-white/5 rounded-xl p-2.5 space-y-1">
                       <div className="flex justify-between items-center">
-                        <span className={`text-[8px] font-mono uppercase px-1.5 py-0.5 rounded ${
+                        <span className={`text-[11px] font-mono uppercase px-1.5 py-0.5 rounded ${
                           c.severity === 'critical' ? 'bg-red-500/20 text-red-400 border border-red-500/30' : 'bg-yellow-500/20 text-yellow-400 border border-yellow-500/30'
                         }`}>{c.severity || 'warning'}</span>
                         <span className="text-[9px] font-mono text-gray-500">Key: {c.keyName}</span>
@@ -516,10 +516,10 @@ export default function BrainCore() {
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
         {[
           { label: 'Total Nodes', count: totalCount, color: '#FFFFFF', icon: Brain },
-          { label: 'Identity', count: identityMemories.length, color: '#00F0FF', icon: User },
-          { label: 'Preferences', count: preferenceMemories.length, color: '#FF00C8', icon: Zap },
-          { label: 'Projects', count: projectMemories.length, color: '#8A2BE2', icon: FileCode },
-          { label: 'Synapses', count: conversationMemories.length, color: '#39FF14', icon: Sparkles }
+          { label: 'Identity', count: identityMemories.length, color: '#22D3EE', icon: User },
+          { label: 'Preferences', count: preferenceMemories.length, color: '#A78BFA', icon: Zap },
+          { label: 'Projects', count: projectMemories.length, color: '#7C3AED', icon: FileCode },
+          { label: 'Synapses', count: conversationMemories.length, color: '#34D399', icon: Sparkles }
         ].map((stat, idx) => {
           const StatIcon = stat.icon;
           return (
@@ -533,7 +533,7 @@ export default function BrainCore() {
               <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity" style={{ background: `radial-gradient(ellipse at bottom left, ${stat.color}08, transparent 70%)` }} />
               <div className="flex justify-between items-center relative z-10">
                 <div>
-                  <span className="text-[8px] font-orbitron text-gray-600 uppercase tracking-widest block">{stat.label}</span>
+                  <span className="text-[11px] font-orbitron text-gray-600 uppercase tracking-widest block">{stat.label}</span>
                   <span className="text-2xl font-bold text-white mt-0.5 block font-mono" style={{ textShadow: `0 0 10px ${stat.color}40` }}>{stat.count}</span>
                 </div>
                 <div className="w-9 h-9 rounded-xl flex items-center justify-center border" style={{ backgroundColor: `${stat.color}0d`, borderColor: `${stat.color}25` }}>
@@ -567,10 +567,10 @@ export default function BrainCore() {
           <div className="flex flex-wrap gap-2 w-full lg:w-auto justify-start lg:justify-end">
             <span className="text-[9px] font-orbitron font-bold text-gray-600 uppercase flex items-center mr-2">Filters:</span>
             {[
-              { id: 'identity', label: 'Identity', color: '#00F0FF' },
-              { id: 'preferences', label: 'Prefs', color: '#FF00C8' },
-              { id: 'project', label: 'Projects', color: '#8A2BE2' },
-              { id: 'conversation', label: 'Synapses', color: '#39FF14' },
+              { id: 'identity', label: 'Identity', color: '#22D3EE' },
+              { id: 'preferences', label: 'Prefs', color: '#A78BFA' },
+              { id: 'project', label: 'Projects', color: '#7C3AED' },
+              { id: 'conversation', label: 'Synapses', color: '#34D399' },
               { id: 'activity', label: 'Logs', color: '#FFCC00' }
             ].map((cat) => {
               const active = visibleCategories[cat.id];
@@ -607,7 +607,7 @@ export default function BrainCore() {
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => setNodePositions(defaultPositions)}
-                  className="text-[8px] font-mono text-gray-500 hover:text-white border border-white/10 hover:border-white/20 rounded-lg px-2 py-1 flex items-center gap-1 transition cursor-pointer"
+                  className="text-[11px] font-mono text-gray-500 hover:text-white border border-white/10 hover:border-white/20 rounded-lg px-2 py-1 flex items-center gap-1 transition cursor-pointer"
                 >
                   <Undo className="w-2.5 h-2.5" />
                   Reset Layout
@@ -657,9 +657,9 @@ export default function BrainCore() {
                         </feMerge>
                       </filter>
                       <linearGradient id="connGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                        <stop offset="0%" stopColor="#00F0FF" stopOpacity="0.1" />
-                        <stop offset="50%" stopColor="#BE5CF6" stopOpacity="0.3" />
-                        <stop offset="100%" stopColor="#00F0FF" stopOpacity="0.1" />
+                        <stop offset="0%" stopColor="#22D3EE" stopOpacity="0.1" />
+                        <stop offset="50%" stopColor="#A78BFA" stopOpacity="0.3" />
+                        <stop offset="100%" stopColor="#22D3EE" stopOpacity="0.1" />
                       </linearGradient>
                     </defs>
 
@@ -766,10 +766,10 @@ export default function BrainCore() {
                           <NodeIcon className="w-6 h-6 relative z-10" style={{ color: node.color, filter: isActive ? `drop-shadow(0 0 6px ${node.color})` : 'none' }} />
                         </div>
                         <div className="text-center">
-                          <span className="text-[8px] font-orbitron font-bold tracking-wider uppercase" style={{ color: isActive ? node.color : '#6b7280' }}>
+                          <span className="text-[11px] font-orbitron font-bold tracking-wider uppercase" style={{ color: isActive ? node.color : '#6b7280' }}>
                             {node.label}
                           </span>
-                          <span className="text-[7px] font-mono text-gray-600 block">
+                          <span className="text-[11px] font-mono text-gray-600 block">
                             {node.count} Link{node.count !== 1 && 's'}
                           </span>
                         </div>
@@ -785,10 +785,10 @@ export default function BrainCore() {
           <GlassCard className="border-white/5 relative" hover={false}>
             <div className="flex justify-between items-center mb-4">
               <h3 className="font-orbitron font-bold text-xs tracking-widest text-white uppercase flex items-center gap-2">
-                <Layers className="text-[#be5cf6] w-4 h-4" />
+                <Layers className="text-[#A78BFA] w-4 h-4" />
                 Active Synapse Data Inspector
                 {activeNode && (
-                  <span className="text-[8px] font-mono px-2 py-0.5 rounded-full border ml-1" style={{ color: categoryColors[activeNode.category] || '#fff', borderColor: `${categoryColors[activeNode.category]}40`, backgroundColor: `${categoryColors[activeNode.category]}10` }}>
+                  <span className="text-[11px] font-mono px-2 py-0.5 rounded-full border ml-1" style={{ color: categoryColors[activeNode.category] || '#fff', borderColor: `${categoryColors[activeNode.category]}40`, backgroundColor: `${categoryColors[activeNode.category]}10` }}>
                     {activeNode.category}
                   </span>
                 )}
@@ -799,9 +799,9 @@ export default function BrainCore() {
                   <>
                     <button
                       onClick={startCreate}
-                      className="text-[9px] font-mono px-2.5 py-1.5 bg-[#8a2be2]/15 border border-[#8a2be2]/30 hover:border-[#8a2be2]/50 hover:bg-[#8a2be2]/25 rounded-lg text-white flex items-center gap-1 transition cursor-pointer"
+                      className="text-[9px] font-mono px-2.5 py-1.5 bg-[#7C3AED]/15 border border-[#7C3AED]/30 hover:border-[#7C3AED]/50 hover:bg-[#7C3AED]/25 rounded-lg text-white flex items-center gap-1 transition cursor-pointer"
                     >
-                      <Plus className="w-3 h-3 text-[#be5cf6]" />
+                      <Plus className="w-3 h-3 text-[#A78BFA]" />
                       New Synapse
                     </button>
                     {activeNode && (
@@ -834,14 +834,14 @@ export default function BrainCore() {
                     key={activeNode._id}
                     initial={{ opacity: 0, x: -8 }}
                     animate={{ opacity: 1, x: 0 }}
-                    className="bg-[#080611] border border-white/5 rounded-2xl p-5 space-y-4 relative overflow-hidden"
+                    className="bg-[#0B0F1A] border border-white/5 rounded-2xl p-5 space-y-4 relative overflow-hidden"
                   >
                     {/* Category color accent left bar */}
                     <div className="absolute top-0 bottom-0 left-0 w-0.5 rounded-l-2xl" style={{ background: `linear-gradient(to bottom, ${categoryColors[activeNode.category] || '#fff'}, transparent)` }} />
 
                     <div className="flex justify-between items-start border-b border-white/5 pb-3">
                       <div>
-                        <span className="text-[8px] font-orbitron font-black tracking-widest uppercase block" style={{ color: categoryColors[activeNode.category] || '#be5cf6' }}>
+                        <span className="text-[11px] font-orbitron font-black tracking-widest uppercase block" style={{ color: categoryColors[activeNode.category] || '#A78BFA' }}>
                           Category Node: {activeNode.category}
                         </span>
                         <h4 className="font-mono text-sm font-bold text-white tracking-wide mt-1">
@@ -851,7 +851,7 @@ export default function BrainCore() {
                       
                       <div className="flex items-center gap-2">
                         {activeNode.isPinned && (
-                          <span className="text-[8px] font-orbitron font-bold text-neon-blue bg-neon-blue/10 border border-neon-blue/20 px-2 py-0.5 rounded-md uppercase tracking-wider animate-pulse">
+                          <span className="text-[11px] font-orbitron font-bold text-neon-blue bg-neon-blue/10 border border-neon-blue/20 px-2 py-0.5 rounded-md uppercase tracking-wider animate-pulse">
                             Pinned Core
                           </span>
                         )}
@@ -871,7 +871,7 @@ export default function BrainCore() {
 
                     {activeNode.metadata && typeof activeNode.metadata === 'object' && Object.values(activeNode.metadata).some(Boolean) && (
                       <div className="bg-black/50 border border-white/5 rounded-xl p-3.5 space-y-1.5 text-[10px] font-mono text-gray-500">
-                        <p className="text-[8px] font-orbitron text-gray-600 uppercase tracking-widest mb-2 flex items-center gap-1.5">
+                        <p className="text-[11px] font-orbitron text-gray-600 uppercase tracking-widest mb-2 flex items-center gap-1.5">
                           <span className="w-1 h-1 rounded-full bg-neon-purple inline-block" />
                           Synapse Metadata
                         </p>
@@ -907,7 +907,7 @@ export default function BrainCore() {
               <motion.div
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="bg-[#080611] border border-neon-purple/15 rounded-2xl p-5 space-y-4"
+                className="bg-[#0B0F1A] border border-neon-purple/15 rounded-2xl p-5 space-y-4"
               >
                 <h4 className="font-orbitron font-bold text-xs text-neon-purple tracking-widest uppercase mb-2">Edit Memory Synapse</h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -921,7 +921,7 @@ export default function BrainCore() {
                 </div>
                 <NeonTextarea label="Value Data" rows={3} value={formValue} onChange={(e) => setFormValue(e.target.value)} />
                 <div className="border-t border-white/5 pt-3.5 space-y-3">
-                  <p className="text-[8px] text-gray-500 tracking-widest uppercase font-orbitron">Metadata Context</p>
+                  <p className="text-[11px] text-gray-500 tracking-widest uppercase font-orbitron">Metadata Context</p>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                     <NeonInput label="Description" type="text" value={formDesc} onChange={(e) => setFormDesc(e.target.value)} />
                     <NeonInput label="Details" type="text" value={formDetails} onChange={(e) => setFormDetails(e.target.value)} />
@@ -935,7 +935,7 @@ export default function BrainCore() {
                 </div>
                 <div className="flex justify-end gap-2.5 pt-2">
                   <button onClick={() => setInspectorMode('view')} className="px-3.5 py-1.5 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 text-gray-300 hover:text-white transition cursor-pointer font-orbitron text-[10px]">Cancel</button>
-                  <button onClick={handleSaveEdit} className="px-4 py-1.5 rounded-xl bg-[#8a2be2] border border-[#be5cf6]/40 hover:bg-[#be5cf6] text-white flex items-center gap-1.5 transition cursor-pointer font-orbitron text-[10px] font-bold">
+                  <button onClick={handleSaveEdit} className="px-4 py-1.5 rounded-xl bg-[#7C3AED] border border-[#A78BFA]/40 hover:bg-[#A78BFA] text-white flex items-center gap-1.5 transition cursor-pointer font-orbitron text-[10px] font-bold">
                     <Save className="w-3.5 h-3.5" />
                     Save Synapse
                   </button>
@@ -948,7 +948,7 @@ export default function BrainCore() {
               <motion.div
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="bg-[#080611] border border-neon-blue/15 rounded-2xl p-5 space-y-4"
+                className="bg-[#0B0F1A] border border-neon-blue/15 rounded-2xl p-5 space-y-4"
               >
                 <div className="flex justify-between items-center mb-2">
                   <h4 className="font-orbitron font-bold text-xs text-neon-blue tracking-widest uppercase">Initialize New Synapse</h4>
@@ -996,7 +996,7 @@ export default function BrainCore() {
                 </label>
 
                 <div className="border-t border-white/5 pt-3.5 space-y-3">
-                  <p className="text-[8px] text-gray-500 tracking-widest uppercase font-orbitron">Suggested Metadata (Optional)</p>
+                  <p className="text-[11px] text-gray-500 tracking-widest uppercase font-orbitron">Suggested Metadata (Optional)</p>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                     <NeonInput label="Description" type="text" value={formDesc} onChange={(e) => setFormDesc(e.target.value)} />
                     <NeonInput label="Details" type="text" value={formDetails} onChange={(e) => setFormDetails(e.target.value)} />
@@ -1055,11 +1055,11 @@ export default function BrainCore() {
             {/* Profile fields */}
             <div className="space-y-0 font-mono text-xs relative z-10">
               {[
-                { label: 'OPERATOR', value: 'Haris Khan', color: '#00F0FF' },
-                { label: 'ROLE', value: 'Full Stack Developer', color: '#BE5CF6' },
-                { label: 'EDUCATION', value: 'BSCS Student', color: '#39FF14' },
+                { label: 'OPERATOR', value: 'Haris Khan', color: '#22D3EE' },
+                { label: 'ROLE', value: 'Full Stack Developer', color: '#A78BFA' },
+                { label: 'EDUCATION', value: 'BSCS Student', color: '#34D399' },
                 { label: 'ACADEMICS', value: 'UoBalochistan', color: '#FFCC00' },
-                { label: 'CORE PROJECT', value: 'HARVOX AI OS', color: '#FF00C8' },
+                { label: 'CORE PROJECT', value: 'HARVOX AI OS', color: '#A78BFA' },
               ].map((row, i) => (
                 <div key={i} className={`flex items-center justify-between py-2.5 ${i < 4 ? 'border-b border-white/5' : ''}`}>
                   <span className="text-gray-600 text-[9px] tracking-widest font-orbitron">{row.label}</span>
@@ -1078,10 +1078,10 @@ export default function BrainCore() {
                 <div className="bg-[#020812] border border-neon-blue/20 rounded-xl p-4 relative overflow-hidden">
                   {/* Scanline effect */}
                   <div className="absolute inset-0 bg-[repeating-linear-gradient(0deg,transparent,transparent_3px,rgba(0,240,255,0.012)_3px,rgba(0,240,255,0.012)_6px)] pointer-events-none" />
-                  <p className="text-[8px] font-orbitron text-neon-blue uppercase tracking-widest mb-2 flex items-center gap-1.5 relative z-10">
+                  <p className="text-[11px] font-orbitron text-neon-blue uppercase tracking-widest mb-2 flex items-center gap-1.5 relative z-10">
                     <Cpu className="w-3 h-3 animate-pulse" />
                     Cognitive Synthesis Stream
-                    <span className="ml-auto text-[7px] text-gray-600 font-mono">v2.1.0</span>
+                    <span className="ml-auto text-[11px] text-gray-600 font-mono">v2.1.0</span>
                   </p>
                   {isSummarizing ? (
                     <div className="flex items-center gap-2 py-2 relative z-10">
@@ -1098,7 +1098,7 @@ export default function BrainCore() {
                       </p>
                       {typedBio.length >= aiSummary.length && (
                         <div className="flex justify-end mt-2 border-t border-white/5 pt-1.5">
-                          <button onClick={() => setAiSummary('')} className="text-[8px] font-mono text-gray-600 hover:text-white cursor-pointer transition-colors">
+                          <button onClick={() => setAiSummary('')} className="text-[11px] font-mono text-gray-600 hover:text-white cursor-pointer transition-colors">
                             Clear Stream
                           </button>
                         </div>
@@ -1118,13 +1118,13 @@ export default function BrainCore() {
                 <h3 className="font-orbitron font-bold text-xs tracking-widest text-white uppercase">Synaptic Learning Feed</h3>
               </div>
               <div className="flex items-center gap-1.5">
-                <select value={timeRange} onChange={(e) => setTimeRange(e.target.value)} className="bg-black/40 border border-white/10 rounded-lg px-1.5 py-1 text-[8px] font-mono text-gray-400 hover:border-white/20 cursor-pointer focus:outline-none">
+                <select value={timeRange} onChange={(e) => setTimeRange(e.target.value)} className="bg-black/40 border border-white/10 rounded-lg px-1.5 py-1 text-[11px] font-mono text-gray-400 hover:border-white/20 cursor-pointer focus:outline-none">
                   <option value="all">All Logs</option>
                   <option value="24h">Past 24h</option>
                   <option value="7d">Past 7d</option>
                   <option value="30d">Past 30d</option>
                 </select>
-                <select value={activityLimit} onChange={(e) => setActivityLimit(Number(e.target.value))} className="bg-black/40 border border-white/10 rounded-lg px-1.5 py-1 text-[8px] font-mono text-gray-400 hover:border-white/20 cursor-pointer focus:outline-none">
+                <select value={activityLimit} onChange={(e) => setActivityLimit(Number(e.target.value))} className="bg-black/40 border border-white/10 rounded-lg px-1.5 py-1 text-[11px] font-mono text-gray-400 hover:border-white/20 cursor-pointer focus:outline-none">
                   <option value={10}>10 Logs</option>
                   <option value={25}>25 Logs</option>
                   <option value={50}>50 Logs</option>
@@ -1156,12 +1156,12 @@ export default function BrainCore() {
                         <div className="space-y-1 w-full min-w-0">
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2 min-w-0">
-                              <span className="text-[9px] font-mono text-[#be5cf6] uppercase bg-[#8a2be2]/10 border border-[#8a2be2]/20 px-1.5 py-0.5 rounded leading-none truncate max-w-[100px]">{act.key}</span>
-                              <span className="text-[8px] font-mono text-gray-600 shrink-0">{dateText}</span>
+                              <span className="text-[9px] font-mono text-[#A78BFA] uppercase bg-[#7C3AED]/10 border border-[#7C3AED]/20 px-1.5 py-0.5 rounded leading-none truncate max-w-[100px]">{act.key}</span>
+                              <span className="text-[11px] font-mono text-gray-600 shrink-0">{dateText}</span>
                             </div>
                             <button
                               onClick={async () => { if (window.confirm('Purge log element?')) { await memoryAPI.delete(act._id); await fetchBrainData(true); } }}
-                              className="opacity-0 group-hover:opacity-100 text-gray-600 hover:text-red-500 transition text-[8px] font-mono cursor-pointer shrink-0"
+                              className="opacity-0 group-hover:opacity-100 text-gray-600 hover:text-red-500 transition text-[11px] font-mono cursor-pointer shrink-0"
                             >
                               Purge
                             </button>
