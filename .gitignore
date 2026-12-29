@@ -3,14 +3,11 @@ node_modules/
 client/node_modules/
 server/node_modules/
 
-# Environment files
-.env
-.env.local
-client/.env
-client/.env.local
-server/.env
-# Allow .env.production to be committed (contains only public VITE_ vars)
-!client/.env.production
+# Environment files - never commit real env files
+.env*
+**/.env*
+!.env.example
+!**/.env.example
 
 # Build files
 dist/
@@ -30,11 +27,6 @@ logs/
 .DS_Store
 Thumbs.db
 
-# Ignore root-level markdown files (keeps them local but removes/excludes them from GitHub)
 /*.md
-
-# Ignore local agent configuration directory
 .agent/
-
 .vercel
-.env*
