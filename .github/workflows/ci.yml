@@ -1,6 +1,9 @@
 name: HARVOX AI — Continuous Integration
 
 on:
+  schedule:
+    - cron: '0 6 */3 * *' # Supabase keepalive + health monitor
+  workflow_dispatch:
   push:
     branches: [ main, master ]
   pull_request:
@@ -8,6 +11,7 @@ on:
 
 jobs:
   build-and-test:
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
 
     strategy:
@@ -37,3 +41,20 @@ jobs:
         run: |
           cd client
           npm run build
+
+  keepalive:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping HARVOX health (keeps Supabase project active)
+        run: |
+          code=$(curl -s -o /tmp/health.json -w '%{http_code}' https://harvox-ai-2.vercel.app/api/health)
+          echo "health HTTP $code"; cat /tmp/health.json; echo
+          test "$code" = "200"
+      - name: Ping Supabase REST directly (if secrets set)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ]; then echo 'SUPABASE_URL secret not set - health ping only'; exit 0; fi
+          curl -s -o /dev/null -w 'supabase HTTP %{http_code}\n' "$SUPABASE_URL/rest/v1/" -H "apikey: $SUPABASE_ANON_KEY" -H "Authorization: Bearer $SUPABASE_ANON_KEY"
