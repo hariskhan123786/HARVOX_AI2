@@ -345,7 +345,7 @@ function mobileTask(task) {
     instruction: task.instruction || '',
     steps: Array.isArray(task.steps) && task.steps.length
       ? task.steps
-      : [{ type: 'read_screen', label: task.instruction || task.title || 'Read the screen' }],
+      : (() => { const m = String(task.instruction || task.title || '').match(/\b(?:(?:open|kholo|chalao|launch|start)\s+(whatsapp|youtube|instagram|tiktok|facebook|chrome|gmail|telegram|spotify|settings|camera|gallery|maps)|(whatsapp|youtube|instagram|tiktok|facebook|chrome|gmail|telegram|spotify|settings|camera|gallery|maps)\s+(?:kholo|chalao|open karo))\b/i); return m ? [{ type: 'open_app', text: (m[1]||m[2]).toLowerCase() }] : [{ type: 'read_screen', label: task.instruction || task.title || 'Read the screen' }]; })(),
     status: statusMap[task.status] || 'QUEUED',
     detail: task.result || '',
     createdAt: toMs(task.createdAt) || Date.now(),
@@ -669,7 +669,7 @@ app.post('/api/devices/tasks', protect, async (req, res) => {
   const device = await store.getDevice(cleanText(req.body?.deviceId, 64));
   if (!device || device.userId !== req.user.id) return res.status(404).json({ message: 'Device not found. Pair the device first.' });
   const title = cleanText(req.body?.title, 140);
-  const instruction = cleanText(req.body?.instruction, 4000);
+  const instruction = cleanText(req.body?.instruction || req.body?.prompt, 4000);
   const steps = Array.isArray(req.body?.steps) ? req.body.steps.slice(0, 50) : [];
   if (!title && !instruction && !steps.length) return res.status(400).json({ message: 'Describe the task first.' });
   const task = await store.createTask({

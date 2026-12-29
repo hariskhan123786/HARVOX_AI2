@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { aiAPI, settingsAPI, automationAPI, devicesAPI } from '../../services/api';
+import { aiAPI, settingsAPI, automationAPI, devicesAPI, imageAPI, webSearchAPI } from '../../services/api';
 import VoiceOrb from '../../components/voice/VoiceOrb';
 import ChatMessage from '../../components/chat/ChatMessage';
 import { useAuthStore } from '../../store/authStore';
@@ -8,7 +8,7 @@ import {
   CheckCircle2, XCircle, Loader2, Zap, Mic, Brain, Activity,
   Clock, MessageSquare, Settings, ChevronDown, Shield, Volume2,
   BookOpen, FolderOpen, ListChecks, Cpu, RefreshCw, MicOff,
-  Trash2, Sparkles, Radio,
+  Trash2, Sparkles, Radio, Paperclip, ImagePlus, X, Download, Globe, Send,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { VoiceProviderManager, getVoiceConfigStore } from '../../services/voice/index.js';
@@ -59,6 +59,15 @@ const ELEVENLABS_IDS = new Set(ELEVENLABS_VOICES.map((v) => v.id));
 
 const MAX_HISTORY = 20;
 
+const COMMAND_GROUPS = [
+  { title: 'Device control (paired laptop / phone)', items: ['Open WhatsApp', 'YouTube kholo', 'Laptop par Chrome kholo', 'Phone par Instagram chalao', 'Laptop par search karo ...'] },
+  { title: 'Image generation', items: ['Generate an image of a futuristic city', 'Ek tasveer banao paharon ki', 'Draw a logo for my shop'] },
+  { title: 'Attached file', items: ['Attach a PDF, Word, text or image file below', 'Is file ka summary batao', 'What does this document say about ...?'] },
+  { title: 'Web search', items: ['Search the web for latest AI news', 'Internet par search karo ...'] },
+  { title: 'Model and voice', items: ['Switch to Gemini', 'Use Groq model', 'Stop speaking', 'Repeat that'] },
+  { title: 'General help', items: ['What can you do?', 'Commands batao', 'What time is it?', 'Aaj ki date kya hai?'] },
+];
+
 function detectModelSwitch(text) {
   const lower = text.toLowerCase().trim();
   const switchPatterns = [
@@ -72,7 +81,7 @@ function detectModelSwitch(text) {
   for (const pattern of switchPatterns) {
     const m = lower.match(pattern);
     if (m) {
-      const word = m[1].toLowerCase();
+      const word = (m[1]||m[2]).toLowerCase();
       for (let i = 0; i < AI_MODELS.length; i++) {
         if (AI_MODELS[i].aliases.some(alias => word.includes(alias) || alias.includes(word))) return i;
       }
@@ -624,6 +633,15 @@ export default function VoiceAssistant() {
   const [conversationHistory, setConversationHistory] = useState([]);
   const [showHistory,         setShowHistory]         = useState(false);
   const [retryCount,          setRetryCount]          = useState(0);
+  const [attachedFile,        setAttachedFile]        = useState(null);
+  const [attaching,           setAttaching]           = useState(false);
+  const [genImage,            setGenImage]            = useState('');
+  const [imageBusy,           setImageBusy]           = useState(false);
+  const [showCommands,        setShowCommands]        = useState(false);
+  const [typedCommand,        setTypedCommand]        = useState('');
+  const fileInputRef = useRef(null);
+  const attachedRef = useRef(null);
+  attachedRef.current = attachedFile;
   const [voiceConfidence,     setVoiceConfidence]     = useState(0);
   const [ambientNoise,        setAmbientNoise]        = useState(0);
   const [voices,              setVoices]              = useState([]);
@@ -934,8 +952,6 @@ export default function VoiceAssistant() {
     rec.lang            = voiceLanguageRef.current;
     rec.maxAlternatives = 1;
     
-    // IMPROVED: More sensitive audio detection
-    rec.audioTrack = true;
 
     rec.onresult = (e) => {
       let interim = '', final = '';
@@ -1124,7 +1140,8 @@ export default function VoiceAssistant() {
     isRestartingRef.current = false;
     manualStopRef.current = false;
     // Use SpeechRecognition if available, else fall back to MediaRecorder
-    if (srClassRef.current) {
+    const isMobileBrowser = /Android|iPhone|iPad/i.test(navigator.userAgent || '');
+    if (srClassRef.current && !isMobileBrowser) {
       // Set listening AFTER successful start
       const ok = createNewSRSession();
       if (ok) {
@@ -1199,6 +1216,39 @@ export default function VoiceAssistant() {
 
   startListeningRef.current = startListening;
 
+
+  const handleAttach = async (file) => {
+    if (!file) return;
+    setAttaching(true); setHasError(false); setErrorMsg('');
+    try {
+      const fd = new FormData(); fd.append('file', file);
+      const { data } = await aiAPI.analyzeFile(fd);
+      const info = { name: data.file?.fileName || file.name, extractedText: data.file?.extractedText || '', analysis: data.analysis || '' };
+      setAttachedFile(info);
+      const msg = info.extractedText
+        ? `File attached: ${info.name}. I have read it. Ask me anything about this file.`
+        : `File attached: ${info.name}. ${info.analysis || 'Ask me about it.'}`;
+      setResponse(msg); speak(msg);
+    } catch (e) {
+      const msg = e.response?.data?.message || 'I could not read that file. Try a PDF, Word, text or image file.';
+      setHasError(true); setErrorMsg(msg); speak(msg);
+    } finally { setAttaching(false); if (fileInputRef.current) fileInputRef.current.value = ''; }
+  };
+
+  const generateImage = async (prompt) => {
+    setImageBusy(true); setThinking(true); setHasError(false);
+    try {
+      const { data } = await imageAPI.generate(prompt);
+      if (!data.image) throw new Error('no image');
+      setGenImage(data.image);
+      const msg = 'Your image is ready. You can download it below.';
+      setResponse(msg); speak(msg);
+    } catch (e) {
+      const msg = e.response?.data?.message || 'Image generation is not available right now. Please try again.';
+      setHasError(true); setErrorMsg(msg); setResponse(msg); speak(msg);
+    } finally { setImageBusy(false); setThinking(false); isProcessingRef.current = false; }
+  };
+
   // ── askAI — reads model + speak via refs; wrapped in useCallback ──────────
   const askAI = useCallback(async (text) => {
     if (!text?.trim()) { isProcessingRef.current = false; return; }
@@ -1225,6 +1275,44 @@ export default function VoiceAssistant() {
       return;
     }
 
+
+    const lowerText = text.toLowerCase().trim();
+    // Help / commands list
+    if (/\b(what can you do|commands|help|kya kar sakte|kya kya kar)\b/.test(lowerText)) {
+      setShowCommands(true);
+      const msg = 'I can control your paired laptop and phone, generate images, read attached files, search the web, switch models, and answer questions. The full command list is open below.';
+      setResponse(msg); speak(msg); isProcessingRef.current = false; setTranscript(''); return;
+    }
+    // Image generation
+    const imgMatch = text.match(/(?:generate|create|make|draw|banao|bana do|bana)\s+(?:an?\s+)?(?:image|picture|photo|tasveer|tasvir|logo|poster|wallpaper)?\s*(?:of\s+)?(.+)?/i);
+    if (/\b(image|picture|photo|tasveer|tasvir|wallpaper|poster)\b/i.test(text) && /\b(generate|create|make|draw|banao|bana)\b/i.test(text)) {
+      const prompt = (imgMatch?.[1] || text).trim();
+      setTranscript(''); generateImage(prompt); return;
+    }
+    // Web search
+    if (/\b(search the web|web search|internet par search|online search|google karo)\b/i.test(text)) {
+      setThinking(true);
+      try {
+        const q = text.replace(/search the web( for)?|web search|internet par search( karo)?|online search|google karo/gi, '').trim() || text;
+        const { data } = await webSearchAPI.ask(q);
+        const msg = (data.reply || data.answer || 'No results found.').trim();
+        setResponse(msg); speak(msg.slice(0, 600));
+      } catch { const msg = 'Web search failed. Please try again.'; setResponse(msg); speak(msg); }
+      finally { setThinking(false); isProcessingRef.current = false; setTranscript(''); }
+      return;
+    }
+    // Attached file question -> document chat
+    if (attachedRef.current?.extractedText && !/\b(laptop|phone|mobile|whatsapp|youtube)\b/i.test(text)) {
+      setThinking(true);
+      try {
+        const { data } = await aiAPI.documentChat({ question: text, documentText: attachedRef.current.extractedText, history: [] });
+        const msg = (data.reply || '').trim() || 'I could not find that in the attached file.';
+        setResponse(msg); speak(msg.slice(0, 800));
+      } catch { const msg = 'I could not answer from the attached file. Please try again.'; setResponse(msg); speak(msg); }
+      finally { setThinking(false); isProcessingRef.current = false; setTranscript(''); }
+      return;
+    }
+
     // Model switch
     const switchIdx = detectModelSwitch(text);
     const curIdx    = selectedModelIdxRef.current;
@@ -1243,18 +1331,19 @@ export default function VoiceAssistant() {
     // Device command: "laptop par ...", "phone par ...", "open ... on my laptop"
     const deviceMatch = text.match(/\b(laptop|computer|pc|phone|mobile)\b/i);
     const actionMatch = text.match(/\b(open|close|click|type|search|play|pause|scroll|download|install|delete|send|kholo|band karo|chalao|likho|bhejo)\b/i);
-    if (deviceMatch && actionMatch) {
+    const appMatch = text.match(/\b(?:(?:open|kholo|chalao|launch|start)\s+(whatsapp|youtube|instagram|tiktok|facebook|chrome|gmail|telegram|spotify|settings|camera|gallery|maps)|(whatsapp|youtube|instagram|tiktok|facebook|chrome|gmail|telegram|spotify|settings|camera|gallery|maps)\s+(?:kholo|chalao|open karo))\b/i);
+    if (actionMatch && (deviceMatch || appMatch)) {
       try {
         setThinking(true);
         const { data: devData } = await devicesAPI.list();
         const devices = devData?.devices || devData || [];
-        const wantMobile = /phone|mobile/i.test(deviceMatch[1]);
+        const wantMobile = deviceMatch ? /phone|mobile/i.test(deviceMatch[1]) : true;
         const target = devices.find(d => d.online && (wantMobile ? d.type === 'mobile' : d.type !== 'mobile')) || devices.find(d => d.online);
         if (!target) {
           const msg = 'No paired device is online. Open Devices, pair your laptop or phone, then try again.';
           setResponse(msg); speak(msg);
         } else {
-          await devicesAPI.createTask({ deviceId: target.id, title: text.slice(0, 120), prompt: text, source: 'voice' });
+          await devicesAPI.createTask({ deviceId: target.id, title: text.slice(0, 120), instruction: text, steps: appMatch ? [{ type: 'open_app', text: (appMatch[1]||appMatch[2]).toLowerCase() }] : [], source: 'voice' });
           const msg = `Sent to your ${target.name || target.type || 'device'}. I will report when it finishes.`;
           setResponse(msg); speak(msg);
         }
@@ -1797,6 +1886,70 @@ export default function VoiceAssistant() {
               title="Stop speaking">
               <MicOff size={15} />
             </motion.button>
+          )}
+        </div>
+
+
+        {/* ── Attach / Image / Commands ── */}
+        <div className="w-full max-w-sm flex flex-col gap-3">
+          <input ref={fileInputRef} type="file" className="hidden"
+            accept=".pdf,.doc,.docx,.txt,.md,.csv,.png,.jpg,.jpeg,.webp"
+            onChange={(e) => handleAttach(e.target.files?.[0])} />
+          <div className="flex gap-2">
+            <button onClick={() => fileInputRef.current?.click()} disabled={attaching}
+              className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl border border-cyan-400/30 bg-cyan-400/5 text-cyan-300 text-xs font-bold hover:bg-cyan-400/10 disabled:opacity-50">
+              {attaching ? <Loader2 size={14} className="animate-spin" /> : <Paperclip size={14} />} Attach file
+            </button>
+            <button onClick={() => { const q = window.prompt('Describe the image'); if (q) generateImage(q); }} disabled={imageBusy}
+              className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl border border-violet-400/30 bg-violet-400/5 text-violet-300 text-xs font-bold hover:bg-violet-400/10 disabled:opacity-50">
+              {imageBusy ? <Loader2 size={14} className="animate-spin" /> : <ImagePlus size={14} />} Generate image
+            </button>
+            <button onClick={() => setShowCommands(v => !v)}
+              className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl border border-white/15 bg-white/5 text-gray-200 text-xs font-bold hover:bg-white/10">
+              <ListChecks size={14} /> Commands
+            </button>
+          </div>
+
+          {attachedFile && (
+            <div className="flex items-center gap-2 px-3 py-2 rounded-xl border border-emerald-400/30 bg-emerald-400/5 text-emerald-300 text-xs">
+              <Paperclip size={13} className="shrink-0" />
+              <span className="flex-1 truncate">{attachedFile.name} — attached, ask me about this file</span>
+              <button onClick={() => setAttachedFile(null)} aria-label="Remove attached file" className="shrink-0 hover:text-white"><X size={14} /></button>
+            </div>
+          )}
+
+          <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (typedCommand.trim()) { const t = typedCommand.trim(); setTypedCommand(''); setTranscript(t); askAI(t); } }}>
+            <input value={typedCommand} onChange={(e) => setTypedCommand(e.target.value)}
+              placeholder="Type a command… e.g. Open WhatsApp"
+              className="flex-1 px-3 py-2.5 rounded-xl bg-black/40 border border-white/10 text-sm text-white placeholder:text-gray-500 focus:outline-none focus:border-cyan-400/50" />
+            <button type="submit" aria-label="Send command"
+              className="px-3.5 rounded-xl text-white" style={{ background: 'linear-gradient(135deg,#7C3AED,#22D3EE)' }}>
+              <Send size={15} />
+            </button>
+          </form>
+
+          {genImage && (
+            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+              <img src={genImage} alt="Generated by HARVOX" className="rounded-xl w-full" />
+              <a href={genImage} download="harvox-image.png"
+                className="mt-2 flex items-center justify-center gap-2 py-2 rounded-xl border border-cyan-400/30 text-cyan-300 text-xs font-bold hover:bg-cyan-400/10">
+                <Download size={14} /> Download image
+              </a>
+            </div>
+          )}
+
+          {showCommands && (
+            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 flex flex-col gap-3">
+              <p className="text-xs font-black tracking-wider text-cyan-300">WHAT HARVOX CAN DO</p>
+              {COMMAND_GROUPS.map(g => (
+                <div key={g.title}>
+                  <p className="text-[11px] font-bold text-white">{g.title}</p>
+                  <ul className="mt-1 flex flex-col gap-0.5">
+                    {g.items.map(i => <li key={i} className="text-[11px] text-gray-400">“{i}”</li>)}
+                  </ul>
+                </div>
+              ))}
+            </div>
           )}
         </div>
 
