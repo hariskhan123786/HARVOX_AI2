@@ -275,4 +275,15 @@ export const automationAPI = {
   saveWorkflow: (data) => api.post('/automation/workflows', data),
 };
 
+export const devicesAPI = {
+  // One poll returns devices + recent tasks (see server rate-limit note).
+  list: () => api.get('/devices', { timeout: 15000 }),
+  createPairingCode: () => api.post('/devices/pairing-code'),
+  unpair: (id) => api.delete(`/devices/${id}`),
+  createTask: (data) => api.post('/devices/tasks', data),
+  listTasks: (params) => api.get('/devices/tasks', { params, timeout: 15000 }),
+  stopTask: (id) => api.post(`/devices/tasks/${id}/stop`),
+  getScreenshot: (deviceId) => api.get(`/devices/${deviceId}/screenshot`, { timeout: 20000 }),
+};
+
 export default api;

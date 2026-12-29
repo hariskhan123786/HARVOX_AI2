@@ -169,7 +169,7 @@ export default function Settings() {
   const [theme, setTheme] = useState(() => (themeStore.mode === 'light' ? 'light' : 'cyberpunk'));
   const [accent, setAccent] = useState('purple');
   const [provider, setProvider] = useState(AI_PROVIDERS.GROQ);
-  const [model, setModel] = useState('llama-3.3-70b-versatile');
+  const [model, setModel] = useState('openai/gpt-oss-120b');
   const [creativity, setCreativity] = useState(0.7);
   const [responseLength, setResponseLength] = useState(2048);
   const [expertMode, setExpertMode] = useState(false);

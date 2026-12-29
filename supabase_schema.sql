@@ -85,7 +85,7 @@ CREATE TABLE IF NOT EXISTS public.settings (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL REFERENCES public.users(id) ON DELETE CASCADE UNIQUE,
   appearance jsonb DEFAULT '{"mode": "dark", "theme": "Cyberpunk Neon", "accentColor": "purple", "fontSize": "medium", "uiDensity": "comfortable"}'::jsonb,
-  ai jsonb DEFAULT '{"provider": "cerebras", "model": "llama-3.3-70b-versatile", "creativity": 0.7, "responseLength": "medium", "codingMode": "standard", "expertiseLevel": "intermediate", "streaming": true, "personalityMode": "professional"}'::jsonb,
+  ai jsonb DEFAULT '{"provider": "groq", "model": "openai/gpt-oss-120b", "creativity": 0.7, "responseLength": "medium", "codingMode": "standard", "expertiseLevel": "intermediate", "streaming": true, "personalityMode": "professional"}'::jsonb,
   voice jsonb DEFAULT '{"enabled": false, "speed": 1, "voiceSelection": "female", "wakeWord": "Hey Harvox", "autoReplies": false, "language": "en-US"}'::jsonb,
   notifications jsonb DEFAULT '{"email": true, "aiAlerts": true, "soundEffects": true, "desktop": false, "security": true}'::jsonb,
   memory jsonb DEFAULT '{"rememberConversations": true, "projectMemory": true, "smartSuggestions": true, "memoryDepth": 5}'::jsonb,
@@ -596,3 +596,77 @@ BEGIN
   LIMIT match_count;
 END;
 $$;
+
+-- ----------------------------------------------------
+-- 24. PAIRED DEVICES (laptop/mobile companion)
+-- Runtime note: server/server.js uses these tables when present and
+-- falls back to in-memory state until this section is applied.
+-- Pairing codes and device tokens are stored ONLY as SHA-256 hashes.
+-- ----------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.paired_devices (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+  name text NOT NULL DEFAULT 'Unnamed device',
+  device_type text NOT NULL DEFAULT 'laptop' CHECK (device_type IN ('laptop', 'mobile', 'desktop')),
+  platform text DEFAULT '',
+  token_hash text NOT NULL UNIQUE,
+  battery integer CHECK (battery IS NULL OR (battery >= 0 AND battery <= 100)),
+  last_seen_at timestamptz DEFAULT now(),
+  last_screenshot text,
+  last_screenshot_at timestamptz,
+  created_at timestamptz DEFAULT now(),
+  updated_at timestamptz DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.device_pairing_codes (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+  code_hash text NOT NULL UNIQUE,
+  expires_at timestamptz NOT NULL,
+  used_at timestamptz,
+  created_at timestamptz DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.device_tasks (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+  device_id uuid NOT NULL REFERENCES public.paired_devices(id) ON DELETE CASCADE,
+  title text NOT NULL,
+  instruction text DEFAULT '',
+  steps jsonb DEFAULT '[]'::jsonb,
+  status text NOT NULL DEFAULT 'queued'
+    CHECK (status IN ('queued', 'running', 'stop_requested', 'completed', 'failed', 'stopped')),
+  result text DEFAULT '',
+  error text DEFAULT '',
+  screenshot text,
+  created_at timestamptz DEFAULT now(),
+  started_at timestamptz,
+  finished_at timestamptz
+);
+
+CREATE INDEX IF NOT EXISTS idx_paired_devices_user ON public.paired_devices(user_id);
+CREATE INDEX IF NOT EXISTS idx_paired_devices_token_hash ON public.paired_devices(token_hash);
+CREATE INDEX IF NOT EXISTS idx_device_pairing_codes_user ON public.device_pairing_codes(user_id);
+CREATE INDEX IF NOT EXISTS idx_device_tasks_user_created ON public.device_tasks(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_device_tasks_device_status ON public.device_tasks(device_id, status);
+
+ALTER TABLE public.paired_devices ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.device_pairing_codes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.device_tasks ENABLE ROW LEVEL SECURITY;
+
+-- Server uses the service-role key (bypasses RLS); these policies only guard
+-- direct client access so a user can never see another user's devices/tasks.
+DROP POLICY IF EXISTS paired_devices_all_policy ON public.paired_devices;
+CREATE POLICY paired_devices_all_policy ON public.paired_devices FOR ALL
+  USING (auth.uid() = user_id OR public.is_admin(auth.uid()))
+  WITH CHECK (auth.uid() = user_id OR public.is_admin(auth.uid()));
+
+DROP POLICY IF EXISTS device_pairing_codes_all_policy ON public.device_pairing_codes;
+CREATE POLICY device_pairing_codes_all_policy ON public.device_pairing_codes FOR ALL
+  USING (auth.uid() = user_id OR public.is_admin(auth.uid()))
+  WITH CHECK (auth.uid() = user_id OR public.is_admin(auth.uid()));
+
+DROP POLICY IF EXISTS device_tasks_all_policy ON public.device_tasks;
+CREATE POLICY device_tasks_all_policy ON public.device_tasks FOR ALL
+  USING (auth.uid() = user_id OR public.is_admin(auth.uid()))
+  WITH CHECK (auth.uid() = user_id OR public.is_admin(auth.uid()));

@@ -31,6 +31,8 @@ const ProjectGenerator = lazy(() => import('./pages/app/ProjectGenerator'));
 const WorkspaceOS = lazy(() => import('./pages/app/WorkspaceOS'));
 const BrainCore = lazy(() => import('./pages/app/BrainCore'));
 const AutomationCenter = lazy(() => import('./pages/app/AutomationCenter'));
+// Devices page lives in AutomationCenter.jsx (existing-files-only constraint).
+const Devices = lazy(() => import('./pages/app/AutomationCenter').then((m) => ({ default: m.DevicesPage })));
 
 // Dynamic route split loading for administration modules
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
@@ -172,6 +174,7 @@ export default function App() {
             <Route path="billing" element={<Billing />} />
             <Route path="settings" element={<Settings />} />
             <Route path="automation" element={<AutomationCenter />} />
+            <Route path="devices" element={<Devices />} />
             <Route path="workspace/:workspaceId" element={<WorkspaceOS />} />
           </Route>
 

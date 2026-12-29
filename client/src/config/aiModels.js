@@ -83,8 +83,8 @@ export const AI_PROVIDER_META = [
 
 export const GROQ_MODELS = [
   {
-    id: 'llama-3.3-70b-versatile',
-    name: 'Llama 3.3 70B',
+    id: 'openai/gpt-oss-120b',
+    name: 'GPT-OSS 120B',
     provider: 'groq',
     speed: 'Fast',
     capability: 'Excellent',
@@ -367,7 +367,7 @@ export const getModelsByProvider = (provider) => {
 
 export const getDefaultModelForProvider = (provider) => {
   const models = getModelsByProvider(provider);
-  return models[0]?.id || 'llama-3.3-70b-versatile';
+  return models[0]?.id || 'openai/gpt-oss-120b';
 };
 
 export const getModelById = (modelId) =>

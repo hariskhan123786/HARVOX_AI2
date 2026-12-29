@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   LayoutDashboard, MessageSquare, Code2, Bug, FolderKanban,
   FileText, BookOpen, Mic, Settings, Crown, Upload, CreditCard, User,
-  MonitorPlay, LogOut, ChevronLeft, ChevronRight, Brain, Zap,
+  MonitorPlay, LogOut, ChevronLeft, ChevronRight, Brain, Zap, MonitorSmartphone,
   ChevronDown,
 } from 'lucide-react';
 import { cn } from '../../utils/cn';
@@ -21,6 +21,7 @@ const NAV_GROUPS = [
       { to: '/app/chat',             icon: MessageSquare,   label: 'AI Chat',           neon: '#22D3EE' },
       { to: '/app/brain',            icon: Brain,           label: 'Brain Core',        neon: '#A78BFA' },
       { to: '/app/automation',       icon: Zap,             label: 'Automation Engine',  neon: '#22C55E' },
+      { to: '/app/devices',          icon: MonitorSmartphone, label: 'Devices',          neon: '#22D3EE' },
     ],
   },
   {

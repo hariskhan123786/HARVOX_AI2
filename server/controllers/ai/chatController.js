@@ -30,11 +30,11 @@ export const getAIOptions = async (userId, overrideProvider = null, overrideMode
         options.model = settings.ai.model;
       }
       if (options.model === 'llama3-70b-8192') {
-        options.model = 'llama-3.3-70b-versatile';
+        options.model = 'openai/gpt-oss-120b';
       }
       if (overrideProvider && !overrideModel) {
         if (overrideProvider === 'gemini') options.model = 'gemini-2.0-flash';
-        else if (overrideProvider === 'groq') options.model = 'llama-3.3-70b-versatile';
+        else if (overrideProvider === 'groq') options.model = 'openai/gpt-oss-120b';
         else if (overrideProvider === 'openrouter') options.model = 'meta-llama/llama-3.2-3b-instruct:free';
         else if (overrideProvider === 'openai') options.model = 'gpt-4o';
         else if (overrideProvider === 'ollama') options.model = 'llama3';

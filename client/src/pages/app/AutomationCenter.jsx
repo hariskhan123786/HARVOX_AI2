@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { automationAPI } from '../../services/api';
+import { automationAPI, devicesAPI } from '../../services/api';
 import { useAuthStore } from '../../store/authStore';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -7,7 +7,9 @@ import {
   AppWindow, Workflow, Zap, Play, Check, XCircle, Plus, Trash2,
   Settings, History, Terminal, Loader2, ShieldAlert, Volume2,
   VolumeX, Maximize, SkipForward, Subtitles, ThumbsUp, Clock,
-  Activity, User, PlusCircle, Sparkles, Send, Keyboard, Cpu
+  Activity, User, PlusCircle, Sparkles, Send, Keyboard, Cpu,
+  Laptop, Smartphone, Monitor, MonitorSmartphone, Square, KeyRound,
+  Copy, RefreshCw, Wifi, WifiOff, Image as ImageIcon, BatteryMedium
 } from 'lucide-react';
 import GlassCard from '../../components/ui/GlassCard';
 import NeonButton from '../../components/ui/NeonButton';
@@ -951,6 +953,505 @@ export default function AutomationCenter() {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// DEVICES PAGE — paired laptop/mobile companion (route: /app/devices)
+// Lives in this existing file by design (no new files). Data comes from
+// /api/devices (see server/server.js): online status from companion
+// heartbeats, one-time account-bound pairing codes, task queue + history,
+// stop requests, and latest screenshots sent by the companion.
+// ─────────────────────────────────────────────────────────────────────────────
+
+const DEVICE_STATUS_META = {
+  queued: { label: 'Queued', cls: 'text-amber-300 border-amber-400/30 bg-amber-400/10' },
+  running: { label: 'Running', cls: 'text-cyan-300 border-cyan-400/30 bg-cyan-400/10' },
+  stop_requested: { label: 'Stopping…', cls: 'text-orange-300 border-orange-400/30 bg-orange-400/10' },
+  completed: { label: 'Completed', cls: 'text-emerald-300 border-emerald-400/30 bg-emerald-400/10' },
+  failed: { label: 'Failed', cls: 'text-red-300 border-red-400/30 bg-red-400/10' },
+  stopped: { label: 'Stopped', cls: 'text-gray-300 border-white/15 bg-white/5' },
+};
+
+function deviceTimeAgo(iso) {
+  if (!iso) return 'never';
+  const sec = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
+  if (sec < 10) return 'just now';
+  if (sec < 60) return `${sec}s ago`;
+  const min = Math.round(sec / 60);
+  if (min < 60) return `${min}m ago`;
+  const hr = Math.round(min / 60);
+  if (hr < 24) return `${hr}h ago`;
+  return `${Math.round(hr / 24)}d ago`;
+}
+
+function DeviceTypeIcon({ type, size = 20 }) {
+  if (type === 'mobile') return <Smartphone size={size} />;
+  if (type === 'desktop') return <Monitor size={size} />;
+  return <Laptop size={size} />;
+}
+
+export function DevicesPage() {
+  const [devices, setDevices] = useState([]);
+  const [tasks, setTasks] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [pairing, setPairing] = useState(null); // { code, expiresAt }
+  const [pairingBusy, setPairingBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [nowTick, setNowTick] = useState(Date.now());
+  const [taskDeviceId, setTaskDeviceId] = useState('');
+  const [taskTitle, setTaskTitle] = useState('');
+  const [taskInstruction, setTaskInstruction] = useState('');
+  const [sendingTask, setSendingTask] = useState(false);
+  const [stoppingId, setStoppingId] = useState('');
+  const [unpairConfirmId, setUnpairConfirmId] = useState('');
+  const [screenshot, setScreenshot] = useState(null); // { src, deviceName, receivedAt }
+  const [screenshotBusyId, setScreenshotBusyId] = useState('');
+  const [notice, setNotice] = useState('');
+
+  const load = async (showSpinner = false) => {
+    if (showSpinner) setLoading(true);
+    try {
+      const { data } = await devicesAPI.list();
+      setDevices(data.devices || []);
+      setTasks(data.tasks || []);
+      setError('');
+      setTaskDeviceId((prev) => prev || (data.devices?.find((d) => d.online)?.id || data.devices?.[0]?.id || ''));
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not load your devices. Check your connection and try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    load(true);
+    // One combined poll every 10s; paused while the tab is hidden.
+    const poll = setInterval(() => {
+      if (document.visibilityState === 'visible') load(false);
+    }, 10000);
+    return () => clearInterval(poll);
+  }, []);
+
+  useEffect(() => {
+    if (!pairing) return undefined;
+    const tick = setInterval(() => setNowTick(Date.now()), 1000);
+    return () => clearInterval(tick);
+  }, [pairing]);
+
+  const pairingSecondsLeft = pairing
+    ? Math.max(0, Math.round((new Date(pairing.expiresAt).getTime() - nowTick) / 1000))
+    : 0;
+
+  const generateCode = async () => {
+    setPairingBusy(true);
+    setNotice('');
+    try {
+      const { data } = await devicesAPI.createPairingCode();
+      setNowTick(Date.now());
+      setPairing({ code: data.code, expiresAt: data.expiresAt });
+      setCopied(false);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not generate a pairing code. Please try again.');
+    } finally {
+      setPairingBusy(false);
+    }
+  };
+
+  const copyCode = async () => {
+    if (!pairing) return;
+    try {
+      await navigator.clipboard.writeText(pairing.code);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch { /* clipboard unavailable; code stays visible to type manually */ }
+  };
+
+  const sendTask = async () => {
+    if (!taskDeviceId || (!taskTitle.trim() && !taskInstruction.trim())) return;
+    setSendingTask(true);
+    setNotice('');
+    try {
+      await devicesAPI.createTask({
+        deviceId: taskDeviceId,
+        title: taskTitle.trim(),
+        instruction: taskInstruction.trim(),
+      });
+      setTaskTitle('');
+      setTaskInstruction('');
+      setNotice('Task sent. It will start when the device picks it up.');
+      await load(false);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not send the task. Please try again.');
+    } finally {
+      setSendingTask(false);
+    }
+  };
+
+  const stopTask = async (taskId) => {
+    setStoppingId(taskId);
+    try {
+      await devicesAPI.stopTask(taskId);
+      await load(false);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not stop the task.');
+    } finally {
+      setStoppingId('');
+    }
+  };
+
+  const unpair = async (deviceId) => {
+    try {
+      await devicesAPI.unpair(deviceId);
+      setUnpairConfirmId('');
+      setNotice('Device unpaired. Its access token no longer works.');
+      await load(false);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not unpair the device.');
+    }
+  };
+
+  const viewScreenshot = async (device) => {
+    setScreenshotBusyId(device.id);
+    try {
+      const { data } = await devicesAPI.getScreenshot(device.id);
+      setScreenshot({ src: data.screenshot, deviceName: device.name, receivedAt: data.receivedAt });
+    } catch (err) {
+      setError(err.response?.data?.message || 'No screenshot available from this device yet.');
+    } finally {
+      setScreenshotBusyId('');
+    }
+  };
+
+  const onlineCount = devices.filter((d) => d.online).length;
+  const activeTasks = tasks.filter((t) => ['queued', 'running', 'stop_requested'].includes(t.status));
+
+  return (
+    <div className="harvox-page min-h-screen bg-transparent text-[#F8FAFC] p-4 sm:p-6 space-y-6 font-sans relative overflow-hidden pb-28">
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-cyan-950/10 via-[#020617] to-[#020617] pointer-events-none" />
+
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/5 pb-4 relative z-10">
+        <div>
+          <span className="text-[10px] font-orbitron font-bold tracking-[0.25em] text-[#22D3EE] uppercase block">
+            Companion Devices
+          </span>
+          <h1 className="text-2xl font-orbitron font-black tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-[#22D3EE] via-[#A78BFA] to-[#A78BFA]">
+            Devices
+          </h1>
+          <p className="text-xs text-gray-400 mt-1 max-w-xl">
+            Pair your laptop or mobile with HARVOX, see live online status, send tasks, and stop anything that is running.
+          </p>
+        </div>
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 bg-black/40 border border-white/5 px-3 py-1.5 rounded-xl text-[10px] font-mono">
+            <span className={`w-2 h-2 rounded-full ${onlineCount ? 'bg-green-500 animate-pulse shadow-[0_0_8px_#22c55e]' : 'bg-gray-600'}`} />
+            <span>{onlineCount} OF {devices.length} ONLINE</span>
+          </div>
+          <button
+            onClick={() => load(true)}
+            className="p-2.5 border border-white/5 rounded-xl hover:bg-white/5 text-gray-400 hover:text-white transition-all"
+            title="Refresh devices"
+            aria-label="Refresh devices"
+          >
+            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+          </button>
+        </div>
+      </div>
+
+      {error && (
+        <div className="relative z-10 flex items-start gap-3 rounded-2xl border border-red-400/25 bg-red-400/10 px-4 py-3 text-xs text-red-200">
+          <ShieldAlert size={16} className="shrink-0 mt-0.5" />
+          <span className="flex-1">{error}</span>
+          <button onClick={() => load(true)} className="font-bold underline underline-offset-2 hover:text-white">Retry</button>
+        </div>
+      )}
+      {notice && (
+        <div className="relative z-10 flex items-center gap-3 rounded-2xl border border-emerald-400/25 bg-emerald-400/10 px-4 py-3 text-xs text-emerald-200">
+          <Check size={16} className="shrink-0" />
+          <span>{notice}</span>
+        </div>
+      )}
+
+      {/* Pair a device */}
+      <GlassCard hover={false} className="border-[#22D3EE]/20 bg-[#0B0F1A]/40 relative z-10">
+        <div className="flex flex-col lg:flex-row lg:items-center gap-5">
+          <div className="flex-1 space-y-2">
+            <h2 className="flex items-center gap-2 text-sm font-orbitron font-bold tracking-wide text-white">
+              <KeyRound size={16} className="text-[#22D3EE]" /> Pair a new device
+            </h2>
+            <ol className="text-xs text-gray-400 space-y-1 list-decimal list-inside">
+              <li>Generate a pairing code below.</li>
+              <li>Open the HARVOX companion on your laptop or mobile and enter the code.</li>
+              <li>The device appears here and stays linked to your account.</li>
+            </ol>
+            <p className="text-[11px] text-gray-500">
+              Codes are bound to your account, expire in 10 minutes, and work only once. Generating a new code cancels the previous one.
+            </p>
+          </div>
+          <div className="shrink-0 w-full lg:w-auto">
+            {pairing && pairingSecondsLeft > 0 ? (
+              <div className="rounded-2xl border border-[#22D3EE]/30 bg-black/50 px-5 py-4 text-center">
+                <div className="font-mono text-3xl sm:text-4xl font-black tracking-[0.2em] text-white">{pairing.code}</div>
+                <div className="mt-2 flex items-center justify-center gap-3 text-[11px] text-gray-400">
+                  <span className="inline-flex items-center gap-1"><Clock size={12} /> Expires in {Math.floor(pairingSecondsLeft / 60)}:{String(pairingSecondsLeft % 60).padStart(2, '0')}</span>
+                  <button onClick={copyCode} className="inline-flex items-center gap-1 font-semibold text-[#22D3EE] hover:text-white">
+                    {copied ? <Check size={12} /> : <Copy size={12} />} {copied ? 'Copied' : 'Copy'}
+                  </button>
+                  <button onClick={generateCode} disabled={pairingBusy} className="font-semibold text-gray-300 hover:text-white disabled:opacity-50">
+                    New code
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <NeonButton variant="primary" onClick={generateCode} disabled={pairingBusy} className="font-orbitron font-bold text-[11px] tracking-wider py-3 w-full lg:w-auto justify-center">
+                {pairingBusy ? <Loader2 size={14} className="animate-spin" /> : <KeyRound size={14} />}
+                {pairing ? 'CODE EXPIRED — GENERATE NEW' : 'GENERATE PAIRING CODE'}
+              </NeonButton>
+            )}
+          </div>
+        </div>
+      </GlassCard>
+
+      {/* Device cards */}
+      <section className="relative z-10 space-y-3">
+        <h2 className="text-sm font-orbitron font-bold tracking-wide text-white flex items-center gap-2">
+          <MonitorSmartphone size={16} className="text-[#A78BFA]" /> Paired devices
+        </h2>
+        {loading && devices.length === 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="h-40 rounded-2xl border border-white/5 bg-white/[0.03] animate-pulse" />
+            ))}
+          </div>
+        ) : devices.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-white/10 bg-black/30 px-5 py-10 text-center">
+            <MonitorSmartphone size={32} className="mx-auto text-gray-600" />
+            <p className="mt-3 text-sm font-semibold text-gray-300">No devices paired yet</p>
+            <p className="mt-1 text-xs text-gray-500">Generate a pairing code above and enter it in the HARVOX companion on your laptop or mobile.</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            {devices.map((device) => (
+              <GlassCard key={device.id} hover={false} className={`bg-[#0B0F1A]/40 ${device.online ? 'border-emerald-400/20' : 'border-white/5'}`}>
+                <div className="space-y-3">
+                  <div className="flex items-start gap-3">
+                    <div className={`p-2.5 rounded-xl border ${device.online ? 'text-emerald-300 border-emerald-400/25 bg-emerald-400/10' : 'text-gray-500 border-white/10 bg-white/5'}`}>
+                      <DeviceTypeIcon type={device.type} />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-bold text-white leading-tight break-words">{device.name}</p>
+                      <p className="text-[11px] text-gray-500 capitalize">
+                        {device.type}{device.platform ? ` · ${device.platform}` : ''}
+                      </p>
+                    </div>
+                    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-bold ${device.online ? 'text-emerald-300 border-emerald-400/30 bg-emerald-400/10' : 'text-gray-400 border-white/10 bg-white/5'}`}>
+                      {device.online ? <Wifi size={11} /> : <WifiOff size={11} />}
+                      {device.online ? 'Online' : 'Offline'}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-gray-500">
+                    <span>Last seen {deviceTimeAgo(device.lastSeenAt)}</span>
+                    <span>Paired {deviceTimeAgo(device.pairedAt)}</span>
+                    {device.battery !== null && device.battery !== undefined && (
+                      <span className="inline-flex items-center gap-1"><BatteryMedium size={12} /> {device.battery}%</span>
+                    )}
+                  </div>
+
+                  {device.runningTask ? (
+                    <div className="rounded-xl border border-cyan-400/20 bg-cyan-400/5 px-3 py-2.5">
+                      <p className="text-[10px] font-orbitron font-bold tracking-wider text-cyan-300">RUNNING NOW</p>
+                      <p className="mt-0.5 text-xs font-semibold text-white break-words">{device.runningTask.title}</p>
+                      <button
+                        onClick={() => stopTask(device.runningTask.id)}
+                        disabled={stoppingId === device.runningTask.id || device.runningTask.status === 'stop_requested'}
+                        className="mt-2 inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-red-400/35 bg-red-400/10 px-3 py-1.5 text-[11px] font-bold text-red-200 hover:bg-red-400/20 disabled:opacity-50"
+                      >
+                        {stoppingId === device.runningTask.id ? <Loader2 size={12} className="animate-spin" /> : <Square size={12} fill="currentColor" />}
+                        {device.runningTask.status === 'stop_requested' ? 'Stopping…' : 'Stop task'}
+                      </button>
+                    </div>
+                  ) : (
+                    <p className="text-[11px] text-gray-600">{device.online ? 'Idle — ready for a task.' : 'Offline — tasks will queue until it reconnects.'}</p>
+                  )}
+
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <button
+                      onClick={() => viewScreenshot(device)}
+                      disabled={!device.lastScreenshotAt || screenshotBusyId === device.id}
+                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-[11px] font-semibold text-gray-200 hover:bg-white/10 disabled:opacity-40"
+                      title={device.lastScreenshotAt ? `Latest screenshot ${deviceTimeAgo(device.lastScreenshotAt)}` : 'No screenshot received yet'}
+                    >
+                      {screenshotBusyId === device.id ? <Loader2 size={12} className="animate-spin" /> : <ImageIcon size={12} />}
+                      Latest screenshot
+                    </button>
+                    {unpairConfirmId === device.id ? (
+                      <>
+                        <button onClick={() => unpair(device.id)} className="inline-flex min-h-[36px] items-center rounded-lg border border-red-400/40 bg-red-400/15 px-3 py-1.5 text-[11px] font-bold text-red-200">
+                          Confirm unpair
+                        </button>
+                        <button onClick={() => setUnpairConfirmId('')} className="inline-flex min-h-[36px] items-center rounded-lg border border-white/10 px-3 py-1.5 text-[11px] font-semibold text-gray-300">
+                          Cancel
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        onClick={() => setUnpairConfirmId(device.id)}
+                        className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-white/10 px-3 py-1.5 text-[11px] font-semibold text-gray-400 hover:text-red-200 hover:border-red-400/30"
+                      >
+                        <Trash2 size={12} /> Unpair
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </GlassCard>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Send a task */}
+      <GlassCard hover={false} className="border-[#A78BFA]/20 bg-[#0B0F1A]/40 relative z-10">
+        <h2 className="flex items-center gap-2 text-sm font-orbitron font-bold tracking-wide text-white">
+          <Send size={15} className="text-[#A78BFA]" /> Send a task to a device
+        </h2>
+        <div className="mt-4 grid grid-cols-1 lg:grid-cols-[240px_1fr] gap-3">
+          <select
+            value={taskDeviceId}
+            onChange={(e) => setTaskDeviceId(e.target.value)}
+            disabled={devices.length === 0}
+            className="w-full min-h-[44px] rounded-xl border border-white/10 bg-black/50 px-3 py-2.5 text-xs text-white focus:outline-none focus:border-[#A78BFA]/50 disabled:opacity-50"
+            aria-label="Choose device"
+          >
+            {devices.length === 0 && <option value="">No paired device</option>}
+            {devices.map((d) => (
+              <option key={d.id} value={d.id}>{d.name} ({d.online ? 'online' : 'offline'})</option>
+            ))}
+          </select>
+          <input
+            type="text"
+            value={taskTitle}
+            onChange={(e) => setTaskTitle(e.target.value)}
+            placeholder="Task title (e.g. Open my project folder)"
+            maxLength={140}
+            className="w-full min-h-[44px] rounded-xl border border-white/10 bg-black/50 px-3 py-2.5 text-xs text-white placeholder-gray-600 focus:outline-none focus:border-[#A78BFA]/50"
+          />
+        </div>
+        <textarea
+          value={taskInstruction}
+          onChange={(e) => setTaskInstruction(e.target.value)}
+          placeholder="Describe exactly what the device should do…"
+          rows={3}
+          maxLength={4000}
+          className="mt-3 w-full rounded-xl border border-white/10 bg-black/50 px-3 py-2.5 text-xs text-white placeholder-gray-600 focus:outline-none focus:border-[#A78BFA]/50 resize-y"
+        />
+        <div className="mt-3 flex flex-col sm:flex-row sm:items-center gap-3">
+          <NeonButton
+            variant="primary"
+            onClick={sendTask}
+            disabled={sendingTask || !taskDeviceId || (!taskTitle.trim() && !taskInstruction.trim())}
+            className="font-orbitron font-bold text-[11px] tracking-wider py-3 justify-center disabled:opacity-50"
+          >
+            {sendingTask ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} fill="currentColor" />}
+            SEND TASK
+          </NeonButton>
+          <p className="text-[11px] text-gray-500">
+            {activeTasks.length > 0
+              ? `${activeTasks.length} task${activeTasks.length === 1 ? '' : 's'} queued or running. Offline devices pick tasks up when they reconnect.`
+              : 'Offline devices pick tasks up automatically when they reconnect.'}
+          </p>
+        </div>
+      </GlassCard>
+
+      {/* Task history */}
+      <section className="relative z-10 space-y-3">
+        <h2 className="text-sm font-orbitron font-bold tracking-wide text-white flex items-center gap-2">
+          <History size={16} className="text-[#22D3EE]" /> Task history
+        </h2>
+        {tasks.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-white/10 bg-black/30 px-5 py-8 text-center text-xs text-gray-500">
+            No tasks yet. Send your first task above and its progress and result will appear here.
+          </div>
+        ) : (
+          <div className="space-y-2.5">
+            {tasks.map((task) => {
+              const meta = DEVICE_STATUS_META[task.status] || DEVICE_STATUS_META.queued;
+              const canStop = task.status === 'queued' || task.status === 'running';
+              return (
+                <div key={task.id} className="rounded-2xl border border-white/5 bg-[#0B0F1A]/50 px-4 py-3.5">
+                  <div className="flex flex-wrap items-start gap-3">
+                    <div className="flex-1 min-w-[200px]">
+                      <p className="text-xs font-bold text-white break-words">{task.title}</p>
+                      {task.instruction && task.instruction !== task.title && (
+                        <p className="mt-0.5 text-[11px] text-gray-400 break-words">{task.instruction}</p>
+                      )}
+                      <p className="mt-1.5 text-[11px] text-gray-500">
+                        {task.deviceName} · sent {deviceTimeAgo(task.createdAt)}
+                        {task.finishedAt ? ` · finished ${deviceTimeAgo(task.finishedAt)}` : ''}
+                        {task.hasScreenshot ? ' · screenshot attached' : ''}
+                      </p>
+                      {task.result && <p className="mt-1.5 text-[11px] text-emerald-200/90 break-words">{task.result}</p>}
+                      {task.error && <p className="mt-1.5 text-[11px] text-red-300 break-words">{task.error}</p>}
+                    </div>
+                    <span className={`rounded-full border px-2.5 py-1 text-[10px] font-bold ${meta.cls}`}>{meta.label}</span>
+                    {canStop && (
+                      <button
+                        onClick={() => stopTask(task.id)}
+                        disabled={stoppingId === task.id}
+                        className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-red-400/35 bg-red-400/10 px-3 py-1.5 text-[11px] font-bold text-red-200 hover:bg-red-400/20 disabled:opacity-50"
+                      >
+                        {stoppingId === task.id ? <Loader2 size={12} className="animate-spin" /> : <Square size={12} fill="currentColor" />}
+                        Stop
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* Screenshot viewer */}
+      <AnimatePresence>
+        {screenshot && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[80] flex items-center justify-center bg-black/85 p-4"
+            onClick={() => setScreenshot(null)}
+            role="dialog"
+            aria-label={`Latest screenshot from ${screenshot.deviceName}`}
+          >
+            <motion.div
+              initial={{ scale: 0.96, y: 12 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.96, y: 12 }}
+              className="w-full max-w-4xl rounded-2xl border border-white/10 bg-[#0B0F1A] p-4"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-sm font-bold text-white">{screenshot.deviceName}</p>
+                  <p className="text-[11px] text-gray-500">Screenshot received {deviceTimeAgo(screenshot.receivedAt)}</p>
+                </div>
+                <button
+                  onClick={() => setScreenshot(null)}
+                  className="p-2 rounded-xl border border-white/10 text-gray-300 hover:bg-white/5"
+                  aria-label="Close screenshot"
+                >
+                  <XCircle size={16} />
+                </button>
+              </div>
+              <img src={screenshot.src} alt={`Screen of ${screenshot.deviceName}`} className="w-full max-h-[75vh] object-contain rounded-xl bg-black" />
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

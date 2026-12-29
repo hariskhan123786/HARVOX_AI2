@@ -43,7 +43,7 @@ export default function CodeGenerator() {
   const [prompt, setPrompt] = useState('');
   const [language, setLanguage] = useState('React');
   const [provider, setProvider] = useState(AI_PROVIDERS.GROQ);
-  const [model, setModel] = useState('llama-3.3-70b-versatile');
+  const [model, setModel] = useState('openai/gpt-oss-120b');
   const [result, setResult] = useState('');
   const [editedCode, setEditedCode] = useState('');
   const [loading, setLoading] = useState(false);

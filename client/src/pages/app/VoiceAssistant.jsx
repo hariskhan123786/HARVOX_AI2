@@ -23,7 +23,7 @@ const AGENT_BADGES = {
 };
 
 const AI_MODELS = [
-  { provider: 'groq',       model: 'llama-3.3-70b-versatile', label: 'Groq',       color: '#f97316', aliases: ['groq', 'llama', 'lama'] },
+  { provider: 'groq',       model: 'openai/gpt-oss-120b', label: 'Groq',       color: '#f97316', aliases: ['groq', 'llama', 'lama'] },
   { provider: 'gemini',     model: 'gemini-2.0-flash',         label: 'Gemini',     color: '#a78bfa', aliases: ['gemini', 'gemeni', 'gemny', 'jemini'] },
   { provider: 'openrouter', model: 'openrouter/free',          label: 'OpenRouter', color: '#2563eb', aliases: ['openrouter', 'router', 'free'] },
   { provider: 'openai',     model: 'gpt-4o',                   label: 'OpenAI',     color: '#10b981', aliases: ['openai', 'chatgpt', 'gpt'] },

@@ -23,6 +23,8 @@ import fsRoutes from './routes/fs.js';
 import memoryRoutes from './routes/memoryRoutes.js';
 import automationRoutes from './routes/automationRoutes.js';
 import voiceRoutes from './routes/voiceRoutes.js';
+import crypto from 'crypto';
+import { protect } from './middleware/auth.js';
 
 dotenv.config();
 
@@ -218,6 +220,656 @@ app.use('/api/fs', fsRoutes);
 app.use('/api/memory', memoryRoutes);
 app.use('/api/automation', automationRoutes);
 app.use('/api/voice', voiceRoutes);
+
+// ── Devices: paired laptop/mobile companion ───────────────────────────────────
+// Storage: Supabase tables paired_devices / device_pairing_codes / device_tasks
+// (see supabase_schema.sql section 24; apply workspace SQL before relying on
+// persistence). If the tables are not applied yet (or Supabase is unreachable),
+// every operation transparently falls back to in-memory Maps so pairing/tasks
+// keep working within one instance instead of breaking. Pairing codes and
+// device tokens are only ever stored as SHA-256 hashes, never in plain text.
+//
+// API contract (aligned for website + laptop companion + mobile companion):
+//   POST /api/devices/pairing-code   (user)   -> { code, expiresAt }
+//   POST /api/devices/pair           (code|pairingCode, deviceName|device_name,
+//                                     deviceType?, platform) -> { deviceId,
+//                                     deviceToken, device_id, device_token,
+//                                     accountLabel, account_label, device }
+//   POST /api/devices/unpair         (device) -> { ok }
+//   GET  /api/devices                (user)   -> { devices, tasks }
+//   DELETE /api/devices/:id          (user)   -> { message, deviceId }
+//   POST /api/devices/heartbeat      (device) -> { ok, queuedCount,
+//                                     stopRequestedTaskIds }
+//   POST /api/devices/tasks          (user)   { deviceId, title, instruction,
+//                                     steps? } -> { task }
+//   GET  /api/devices/tasks          (user)   -> { tasks }   (history)
+//   GET  /api/devices/tasks          (device) -> { tasks }   (mobile poll:
+//                                     queued tasks for this device, claimed
+//                                     as running, status QUEUED for client)
+//   GET  /api/devices/tasks/next     (device) -> { task|null,
+//                                     stopRequestedTaskIds } (laptop long-poll
+//                                     shape; wait param accepted, answered
+//                                     immediately on serverless)
+//   POST /api/devices/tasks/:id/stop (user)   -> { task }
+//   POST /api/devices/tasks/:id/result (device) { status: running|completed|
+//                                     done|failed|stopped|blocked, result|
+//                                     detail|log, error, screenshot|
+//                                     screenshot_base64, screen } -> { task }
+//   POST /api/devices/screenshot     (device) { screenshot } -> { ok }
+//   GET  /api/devices/:id/screenshot (user)   -> { screenshot, receivedAt }
+//   POST /api/devices/vision/locate  (device) { image_base64, image_mime,
+//                                     target, screen_width, screen_height }
+//                                     -> { found, x, y } (x/y normalized 0-1000)
+const DEVICE_ONLINE_WINDOW_MS = 60 * 1000; // companion heartbeat expected ~every 20s
+const PAIRING_CODE_TTL_MS = 10 * 60 * 1000;
+const MAX_TASKS_PER_USER = 200;
+const MAX_SCREENSHOT_CHARS = 2_500_000; // ~1.8MB image as a data URL
+const pairingCodes = new Map(); // fallback: codeHash -> { userId, expiresAt, usedAt, createdAt }
+const pairedDevices = new Map(); // fallback: deviceId -> device record (tokenHash only)
+const deviceTasks = new Map(); // fallback: taskId -> task record
+let devicesDbReady = null; // null=unknown, true=Supabase tables work, false=fallback
+
+const sha256Hex = (value) => crypto.createHash('sha256').update(String(value)).digest('hex');
+const newId = () => crypto.randomUUID();
+const cleanText = (value, max) => String(value ?? '').trim().slice(0, max);
+const toMs = (v) => (v == null ? null : typeof v === 'number' ? v : Date.parse(v) || null);
+const toIso = (v) => { const ms = toMs(v); return ms ? new Date(ms).toISOString() : null; };
+
+// Probe once per instance whether the devices tables exist. Any error
+// (missing table, no service key, network) keeps the in-memory fallback.
+async function devicesDb() {
+  if (devicesDbReady !== null) return devicesDbReady;
+  try {
+    const { error } = await supabase.from('paired_devices').select('id').limit(1);
+    devicesDbReady = !error;
+    if (error) console.warn('[Devices] Supabase tables not ready, using in-memory fallback:', error.message);
+  } catch (err) {
+    devicesDbReady = false;
+    console.warn('[Devices] Supabase probe failed, using in-memory fallback:', err.message);
+  }
+  return devicesDbReady;
+}
+
+const deviceFromRow = (r) => ({
+  id: r.id, userId: r.user_id, name: r.name, type: r.device_type,
+  platform: r.platform || '', tokenHash: r.token_hash, battery: r.battery,
+  lastSeenAt: toMs(r.last_seen_at) || Date.now(), createdAt: toMs(r.created_at) || Date.now(),
+  lastScreenshot: r.last_screenshot
+    ? { dataUrl: r.last_screenshot, at: toMs(r.last_screenshot_at) || Date.now(), taskId: null }
+    : null,
+});
+const taskFromRow = (r) => ({
+  id: r.id, userId: r.user_id, deviceId: r.device_id, title: r.title,
+  instruction: r.instruction || '', steps: Array.isArray(r.steps) ? r.steps : [],
+  status: r.status, result: r.result || '', error: r.error || '',
+  screenshot: r.screenshot || null,
+  createdAt: toMs(r.created_at) || Date.now(),
+  startedAt: toMs(r.started_at), finishedAt: toMs(r.finished_at),
+});
+
+function pruneDeviceState(now = Date.now()) {
+  for (const [hash, rec] of pairingCodes) {
+    if (rec.usedAt || rec.expiresAt < now) pairingCodes.delete(hash);
+  }
+}
+
+function publicTask(task, deviceName) {
+  return {
+    id: task.id,
+    deviceId: task.deviceId,
+    deviceName: deviceName || pairedDevices.get(task.deviceId)?.name || 'Paired device',
+    title: task.title,
+    instruction: task.instruction,
+    steps: Array.isArray(task.steps) ? task.steps : [],
+    status: task.status,
+    result: task.result || '',
+    detail: task.result || '',
+    error: task.error || '',
+    hasScreenshot: Boolean(task.screenshot),
+    createdAt: toIso(task.createdAt),
+    createdAtMs: toMs(task.createdAt),
+    startedAt: toIso(task.startedAt),
+    finishedAt: toIso(task.finishedAt),
+  };
+}
+
+// Mobile companion shape: uppercase status enum + epoch createdAt + steps.
+function mobileTask(task) {
+  const statusMap = {
+    queued: 'QUEUED', running: 'RUNNING', stop_requested: 'RUNNING',
+    completed: 'DONE', failed: 'FAILED', stopped: 'STOPPED',
+  };
+  return {
+    id: task.id,
+    title: task.title || task.instruction || 'HARVOX task',
+    instruction: task.instruction || '',
+    steps: Array.isArray(task.steps) && task.steps.length
+      ? task.steps
+      : [{ type: 'read_screen', label: task.instruction || task.title || 'Read the screen' }],
+    status: statusMap[task.status] || 'QUEUED',
+    detail: task.result || '',
+    createdAt: toMs(task.createdAt) || Date.now(),
+  };
+}
+
+function publicDevice(device, tasks = [], now = Date.now()) {
+  const running = tasks
+    .filter((t) => t.deviceId === device.id && (t.status === 'running' || t.status === 'stop_requested'))
+    .sort((a, b) => b.createdAt - a.createdAt)[0] || null;
+  return {
+    id: device.id,
+    name: device.name,
+    type: device.type,
+    platform: device.platform,
+    online: now - device.lastSeenAt <= DEVICE_ONLINE_WINDOW_MS,
+    lastSeenAt: toIso(device.lastSeenAt),
+    pairedAt: toIso(device.createdAt),
+    battery: device.battery ?? null,
+    lastScreenshotAt: device.lastScreenshot ? toIso(device.lastScreenshot.at) : null,
+    runningTask: running ? publicTask(running, device.name) : null,
+  };
+}
+
+// ── Storage layer: Supabase when tables exist, in-memory fallback otherwise ──
+const store = {
+  async savePairingCode(userId, codeHash, expiresAt) {
+    if (await devicesDb()) {
+      await supabase.from('device_pairing_codes').delete().eq('user_id', userId).is('used_at', null);
+      const { error } = await supabase.from('device_pairing_codes')
+        .insert({ user_id: userId, code_hash: codeHash, expires_at: new Date(expiresAt).toISOString() });
+      if (!error) return;
+      devicesDbReady = false;
+    }
+    pruneDeviceState();
+    for (const [hash, rec] of pairingCodes) if (rec.userId === userId) pairingCodes.delete(hash);
+    pairingCodes.set(codeHash, { userId, expiresAt, usedAt: null, createdAt: Date.now() });
+  },
+  async consumePairingCode(codeHash) {
+    if (await devicesDb()) {
+      const { data } = await supabase.from('device_pairing_codes')
+        .select('*').eq('code_hash', codeHash).maybeSingle();
+      if (data && !data.used_at && toMs(data.expires_at) > Date.now()) {
+        // Single-use: burn the code before issuing the token.
+        const { data: burned } = await supabase.from('device_pairing_codes')
+          .update({ used_at: new Date().toISOString() })
+          .eq('id', data.id).is('used_at', null).select('id');
+        if (burned?.length) return { userId: data.user_id };
+        return null;
+      }
+      if (data) return null;
+    }
+    pruneDeviceState();
+    const rec = pairingCodes.get(codeHash);
+    if (!rec || rec.usedAt || rec.expiresAt < Date.now()) return null;
+    rec.usedAt = Date.now();
+    pairingCodes.delete(codeHash);
+    return { userId: rec.userId };
+  },
+  async createDevice(device) {
+    if (await devicesDb()) {
+      const { data, error } = await supabase.from('paired_devices').insert({
+        id: device.id, user_id: device.userId, name: device.name,
+        device_type: device.type, platform: device.platform,
+        token_hash: device.tokenHash, last_seen_at: new Date(device.lastSeenAt).toISOString(),
+      }).select('*').single();
+      if (!error && data) return deviceFromRow(data);
+      devicesDbReady = false;
+    }
+    pairedDevices.set(device.id, device);
+    return device;
+  },
+  async deviceByTokenHash(hash) {
+    if (await devicesDb()) {
+      const { data } = await supabase.from('paired_devices')
+        .select('*').eq('token_hash', hash).maybeSingle();
+      if (data) return deviceFromRow(data);
+    }
+    for (const device of pairedDevices.values()) {
+      const a = Buffer.from(device.tokenHash); const b = Buffer.from(hash);
+      if (a.length === b.length && crypto.timingSafeEqual(a, b)) return device;
+    }
+    return null;
+  },
+  async touchDevice(device, patch = {}) {
+    device.lastSeenAt = Date.now();
+    if (Number.isFinite(patch.battery)) device.battery = Math.max(0, Math.min(100, patch.battery));
+    if (patch.lastScreenshot) device.lastScreenshot = patch.lastScreenshot;
+    if (await devicesDb()) {
+      const row = { last_seen_at: new Date(device.lastSeenAt).toISOString(), updated_at: new Date().toISOString() };
+      if (Number.isFinite(patch.battery)) row.battery = device.battery;
+      if (patch.lastScreenshot) {
+        row.last_screenshot = patch.lastScreenshot.dataUrl;
+        row.last_screenshot_at = new Date(patch.lastScreenshot.at).toISOString();
+      }
+      await supabase.from('paired_devices').update(row).eq('id', device.id);
+    } else {
+      pairedDevices.set(device.id, device);
+    }
+  },
+  async listDevices(userId) {
+    if (await devicesDb()) {
+      const { data, error } = await supabase.from('paired_devices')
+        .select('*').eq('user_id', userId).order('last_seen_at', { ascending: false });
+      if (!error) return (data || []).map(deviceFromRow);
+      devicesDbReady = false;
+    }
+    return [...pairedDevices.values()].filter((d) => d.userId === userId)
+      .sort((a, b) => b.lastSeenAt - a.lastSeenAt);
+  },
+  async getDevice(id) {
+    if (await devicesDb()) {
+      const { data } = await supabase.from('paired_devices').select('*').eq('id', id).maybeSingle();
+      if (data) return deviceFromRow(data);
+    }
+    return pairedDevices.get(id) || null;
+  },
+  async deleteDevice(id) {
+    if (await devicesDb()) await supabase.from('paired_devices').delete().eq('id', id);
+    pairedDevices.delete(id);
+  },
+  async createTask(task) {
+    if (await devicesDb()) {
+      const { data, error } = await supabase.from('device_tasks').insert({
+        id: task.id, user_id: task.userId, device_id: task.deviceId,
+        title: task.title, instruction: task.instruction,
+        steps: task.steps || [], status: task.status,
+      }).select('*').single();
+      if (!error && data) return taskFromRow(data);
+      devicesDbReady = false;
+    }
+    deviceTasks.set(task.id, task);
+    const mine = [...deviceTasks.values()].filter((t) => t.userId === task.userId)
+      .sort((a, b) => a.createdAt - b.createdAt);
+    while (mine.length > MAX_TASKS_PER_USER) deviceTasks.delete(mine.shift().id);
+    return task;
+  },
+  async listTasks({ userId, deviceId, status, limit = 50 }) {
+    if (await devicesDb()) {
+      let q = supabase.from('device_tasks').select('*')
+        .order('created_at', { ascending: false }).limit(limit);
+      if (userId) q = q.eq('user_id', userId);
+      if (deviceId) q = q.eq('device_id', deviceId);
+      if (status) q = q.eq('status', status);
+      const { data, error } = await q;
+      if (!error) return (data || []).map(taskFromRow);
+      devicesDbReady = false;
+    }
+    return [...deviceTasks.values()]
+      .filter((t) => (!userId || t.userId === userId)
+        && (!deviceId || t.deviceId === deviceId)
+        && (!status || t.status === status))
+      .sort((a, b) => b.createdAt - a.createdAt).slice(0, limit);
+  },
+  async getTask(id) {
+    if (await devicesDb()) {
+      const { data } = await supabase.from('device_tasks').select('*').eq('id', id).maybeSingle();
+      if (data) return taskFromRow(data);
+    }
+    return deviceTasks.get(id) || null;
+  },
+  async updateTask(task) {
+    if (await devicesDb()) {
+      const { error } = await supabase.from('device_tasks').update({
+        status: task.status, result: task.result || '', error: task.error || '',
+        screenshot: task.screenshot || null,
+        started_at: toIso(task.startedAt), finished_at: toIso(task.finishedAt),
+      }).eq('id', task.id);
+      if (!error) return task;
+      devicesDbReady = false;
+    }
+    deviceTasks.set(task.id, task);
+    return task;
+  },
+  // Atomically claim the oldest queued task for a device (queued -> running).
+  async claimNextTask(deviceId) {
+    if (await devicesDb()) {
+      const { data } = await supabase.from('device_tasks').select('*')
+        .eq('device_id', deviceId).eq('status', 'queued')
+        .order('created_at', { ascending: true }).limit(1);
+      const row = data?.[0];
+      if (!row) return null;
+      const { data: claimed } = await supabase.from('device_tasks')
+        .update({ status: 'running', started_at: new Date().toISOString() })
+        .eq('id', row.id).eq('status', 'queued').select('*');
+      return claimed?.length ? taskFromRow(claimed[0]) : null;
+    }
+    const task = [...deviceTasks.values()]
+      .filter((t) => t.deviceId === deviceId && t.status === 'queued')
+      .sort((a, b) => a.createdAt - b.createdAt)[0] || null;
+    if (task) { task.status = 'running'; task.startedAt = Date.now(); }
+    return task;
+  },
+};
+
+// Companion auth: Bearer <deviceToken> (or X-Device-Token). The plain token is
+// shown once at pairing time; only its hash is kept.
+async function deviceAuth(req, res, next) {
+  const header = req.headers.authorization?.startsWith('Bearer')
+    ? req.headers.authorization.split(' ')[1]
+    : req.headers['x-device-token'];
+  if (!header) return res.status(401).json({ message: 'Device token required', error: 'Device token required' });
+  const device = await store.deviceByTokenHash(sha256Hex(header));
+  if (!device) return res.status(401).json({ message: 'Invalid or revoked device token', error: 'Invalid or revoked device token' });
+  req.device = device;
+  return next();
+}
+
+// GET /tasks serves both the website (user token) and the mobile companion
+// (device token). Device tokens carry the hvx_dev_ prefix, so route by that.
+function tasksAuth(req, res, next) {
+  const header = req.headers.authorization?.startsWith('Bearer')
+    ? req.headers.authorization.split(' ')[1] : '';
+  if (header.startsWith('hvx_dev_') || req.headers['x-device-token']) {
+    req.isDeviceRequest = true;
+    return deviceAuth(req, res, next);
+  }
+  return protect(req, res, next);
+}
+
+const pairingLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  message: { message: 'Too many pairing attempts, please try again after 15 minutes.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+// Create a one-time, account-bound pairing code (shown once, 10-minute expiry).
+// Creating a new code invalidates the user's previous unused codes.
+app.post('/api/devices/pairing-code', protect, async (req, res) => {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I look-alikes
+  const raw = Array.from(crypto.randomBytes(8), (b) => alphabet[b % alphabet.length]).join('');
+  const code = `${raw.slice(0, 4)}-${raw.slice(4)}`;
+  const expiresAt = Date.now() + PAIRING_CODE_TTL_MS;
+  await store.savePairingCode(req.user.id, sha256Hex(raw), expiresAt);
+  res.status(201).json({ code, expiresAt: new Date(expiresAt).toISOString(), expiresInSec: PAIRING_CODE_TTL_MS / 1000 });
+});
+
+// Companion exchanges the code for a long-lived device token (returned once).
+// Accepts both contracts: website { code, deviceName, deviceType, platform },
+// laptop { code, device_name, platform }, mobile { pairingCode, deviceName,
+// platform: 'android' }.
+app.post('/api/devices/pair', pairingLimiter, async (req, res) => {
+  const raw = cleanText(req.body?.code || req.body?.pairingCode, 32).toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const name = cleanText(req.body?.deviceName || req.body?.device_name, 80) || 'Unnamed device';
+  const platform = cleanText(req.body?.platform, 80);
+  let type = ['laptop', 'mobile', 'desktop'].includes(req.body?.deviceType || req.body?.device_type)
+    ? (req.body.deviceType || req.body.device_type) : null;
+  if (!type) type = /android|ios|iphone|ipad/i.test(platform) ? 'mobile' : 'laptop';
+  if (raw.length !== 8) {
+    return res.status(400).json({ message: 'Enter the 8-character pairing code from your HARVOX account.', error: 'Enter the 8-character pairing code from your HARVOX account.' });
+  }
+  const rec = await store.consumePairingCode(sha256Hex(raw));
+  if (!rec) {
+    return res.status(400).json({ message: 'Pairing code is invalid, expired, or already used. Generate a new code and try again.', error: 'Pairing code is invalid, expired, or already used. Generate a new code and try again.' });
+  }
+  const deviceToken = `hvx_dev_${crypto.randomBytes(32).toString('base64url')}`;
+  const device = await store.createDevice({
+    id: newId(), userId: rec.userId, name, type, platform,
+    tokenHash: sha256Hex(deviceToken), battery: null,
+    lastSeenAt: Date.now(), createdAt: Date.now(), lastScreenshot: null,
+  });
+  let accountLabel = 'HARVOX account';
+  try {
+    const { data: profile } = await supabase.from('profiles').select('name').eq('id', rec.userId).maybeSingle();
+    if (profile?.name) accountLabel = profile.name;
+  } catch { /* label is cosmetic */ }
+  res.status(201).json({
+    deviceId: device.id, deviceToken,
+    device_id: device.id, device_token: deviceToken,
+    accountLabel, account_label: accountLabel,
+    device: publicDevice(device),
+  });
+});
+
+// Companion unpairs itself (laptop contract); token stops working immediately.
+app.post('/api/devices/unpair', deviceAuth, async (req, res) => {
+  await store.deleteDevice(req.device.id);
+  res.json({ ok: true, message: 'Device unpaired', deviceId: req.device.id });
+});
+
+// List the signed-in user's paired devices with live online status.
+app.get('/api/devices', protect, async (req, res) => {
+  const [devices, tasks] = await Promise.all([
+    store.listDevices(req.user.id),
+    store.listTasks({ userId: req.user.id, limit: 50 }),
+  ]);
+  const nameById = new Map(devices.map((d) => [d.id, d.name]));
+  res.json({
+    devices: devices.map((d) => publicDevice(d, tasks)),
+    tasks: tasks.map((t) => publicTask(t, nameById.get(t.deviceId))),
+    onlineWindowSec: DEVICE_ONLINE_WINDOW_MS / 1000,
+  });
+});
+
+// Unpair / revoke a device (its token stops working immediately).
+app.delete('/api/devices/:id', protect, async (req, res) => {
+  const device = await store.getDevice(req.params.id);
+  if (!device || device.userId !== req.user.id) return res.status(404).json({ message: 'Device not found' });
+  await store.deleteDevice(device.id);
+  res.json({ message: 'Device unpaired', deviceId: device.id });
+});
+
+// Companion heartbeat: marks the device online and returns stop requests.
+app.post('/api/devices/heartbeat', deviceAuth, async (req, res) => {
+  await store.touchDevice(req.device, { battery: req.body?.battery });
+  const [stopRequested, queued] = await Promise.all([
+    store.listTasks({ deviceId: req.device.id, status: 'stop_requested', limit: 50 }),
+    store.listTasks({ deviceId: req.device.id, status: 'queued', limit: 100 }),
+  ]);
+  res.json({
+    ok: true, serverTime: new Date().toISOString(),
+    queuedCount: queued.length,
+    stopRequestedTaskIds: stopRequested.map((t) => t.id),
+  });
+});
+
+// Create a task for one of the user's paired devices.
+app.post('/api/devices/tasks', protect, async (req, res) => {
+  const device = await store.getDevice(cleanText(req.body?.deviceId, 64));
+  if (!device || device.userId !== req.user.id) return res.status(404).json({ message: 'Device not found. Pair the device first.' });
+  const title = cleanText(req.body?.title, 140);
+  const instruction = cleanText(req.body?.instruction, 4000);
+  const steps = Array.isArray(req.body?.steps) ? req.body.steps.slice(0, 50) : [];
+  if (!title && !instruction && !steps.length) return res.status(400).json({ message: 'Describe the task first.' });
+  const task = await store.createTask({
+    id: newId(), userId: req.user.id, deviceId: device.id,
+    title: title || instruction.slice(0, 140) || 'HARVOX task', instruction, steps,
+    status: 'queued', result: '', error: '', screenshot: null,
+    createdAt: Date.now(), startedAt: null, finishedAt: null,
+  });
+  res.status(201).json({ task: publicTask(task, device.name) });
+});
+
+// Task list. Website (user token): history newest first. Mobile companion
+// (device token): claim queued tasks for this device and return them in the
+// mobile shape (uppercase status, steps, epoch createdAt).
+app.get('/api/devices/tasks', tasksAuth, async (req, res) => {
+  if (req.isDeviceRequest) {
+    await store.touchDevice(req.device);
+    const claimed = [];
+    // Claim up to 5 queued tasks per poll so one poll cannot drain the queue.
+    for (let i = 0; i < 5; i += 1) {
+      const task = await store.claimNextTask(req.device.id);
+      if (!task) break;
+      claimed.push({ ...task, status: 'queued' }); // client enum starts QUEUED
+    }
+    return res.json({ tasks: claimed.map(mobileTask) });
+  }
+  const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 50));
+  const deviceId = cleanText(req.query.deviceId, 64);
+  const tasks = await store.listTasks({ userId: req.user.id, deviceId: deviceId || undefined, limit });
+  return res.json({ tasks: tasks.map((t) => publicTask(t)) });
+});
+
+// Stop a task: queued tasks stop immediately; running tasks are flagged and
+// the companion confirms via heartbeat/result (status stop_requested meanwhile).
+app.post('/api/devices/tasks/:id/stop', protect, async (req, res) => {
+  const task = await store.getTask(req.params.id);
+  if (!task || task.userId !== req.user.id) return res.status(404).json({ message: 'Task not found' });
+  if (task.status === 'queued') {
+    task.status = 'stopped';
+    task.finishedAt = Date.now();
+  } else if (task.status === 'running') {
+    task.status = 'stop_requested';
+  } else if (task.status !== 'stop_requested') {
+    return res.status(409).json({ message: `Task is already ${task.status}.` });
+  }
+  await store.updateTask(task);
+  res.json({ task: publicTask(task) });
+});
+
+// Companion claims the next queued task (marks it running). Laptop contract;
+// ?wait= is accepted but answered immediately (serverless cannot long-poll).
+app.get('/api/devices/tasks/next', deviceAuth, async (req, res) => {
+  await store.touchDevice(req.device);
+  const [task, stopRequested] = await Promise.all([
+    store.claimNextTask(req.device.id),
+    store.listTasks({ deviceId: req.device.id, status: 'stop_requested', limit: 50 }),
+  ]);
+  res.json({
+    task: task ? { ...publicTask(task, req.device.name), status: 'running' } : null,
+    stopRequestedTaskIds: stopRequested.map((t) => t.id),
+  });
+});
+
+// Companion reports progress/result, optionally with a screenshot.
+// Accepts website/mobile/laptop shapes: status done->completed,
+// blocked->failed; detail/log/screen folded into result;
+// screenshot_base64 (+mime) converted to a data URL.
+app.post('/api/devices/tasks/:id/result', deviceAuth, async (req, res) => {
+  const task = await store.getTask(req.params.id);
+  if (!task || task.deviceId !== req.device.id) return res.status(404).json({ message: 'Task not found for this device', error: 'Task not found for this device' });
+  const rawStatus = cleanText(req.body?.status, 20).toLowerCase();
+  const statusMap = {
+    running: 'running', completed: 'completed', done: 'completed',
+    failed: 'failed', blocked: 'failed', stopped: 'stopped',
+    waiting_confirm: 'running', paused_sensitive: 'running', rejected: 'failed',
+  };
+  const status = statusMap[rawStatus];
+  if (!status) {
+    return res.status(400).json({ message: 'Status must be running, completed, failed, or stopped.', error: 'Status must be running, completed, failed, or stopped.' });
+  }
+  let screenshot = typeof req.body?.screenshot === 'string' ? req.body.screenshot : '';
+  if (!screenshot && typeof req.body?.screenshot_base64 === 'string' && req.body.screenshot_base64) {
+    const mime = cleanText(req.body?.screenshot_mime, 40) || 'image/jpeg';
+    screenshot = `data:${mime};base64,${req.body.screenshot_base64}`;
+  }
+  if (screenshot) {
+    if (!screenshot.startsWith('data:image/') || screenshot.length > MAX_SCREENSHOT_CHARS) {
+      return res.status(413).json({ message: 'Screenshot must be an image data URL under ~1.8MB.', error: 'Screenshot must be an image data URL under ~1.8MB.' });
+    }
+    task.screenshot = screenshot;
+  }
+  task.status = status;
+  const resultText = req.body?.result ?? req.body?.detail
+    ?? (Array.isArray(req.body?.log) ? req.body.log.join('\n') : undefined)
+    ?? (typeof req.body?.screen === 'string' ? req.body.screen : undefined);
+  if (resultText !== undefined) task.result = cleanText(resultText, 8000);
+  if (req.body?.error !== undefined) task.error = cleanText(req.body.error, 2000);
+  if (status === 'failed' && !task.error && req.body?.failed_step !== undefined) {
+    task.error = `Failed at step ${cleanText(req.body.failed_step, 20)}`;
+  }
+  if (status === 'running' && !task.startedAt) task.startedAt = Date.now();
+  if (status !== 'running') task.finishedAt = Date.now();
+  await store.updateTask(task);
+  await store.touchDevice(req.device, screenshot
+    ? { lastScreenshot: { dataUrl: screenshot, at: Date.now(), taskId: task.id } } : {});
+  res.json({ ok: true, task: publicTask(task, req.device.name) });
+});
+
+// Companion sends a standalone screenshot (latest screen of the device).
+app.post('/api/devices/screenshot', deviceAuth, async (req, res) => {
+  let screenshot = typeof req.body?.screenshot === 'string' ? req.body.screenshot : '';
+  if (!screenshot && typeof req.body?.screenshot_base64 === 'string' && req.body.screenshot_base64) {
+    screenshot = `data:${cleanText(req.body?.screenshot_mime, 40) || 'image/jpeg'};base64,${req.body.screenshot_base64}`;
+  }
+  if (!screenshot.startsWith('data:image/') || screenshot.length > MAX_SCREENSHOT_CHARS) {
+    return res.status(413).json({ message: 'Screenshot must be an image data URL under ~1.8MB.', error: 'Screenshot must be an image data URL under ~1.8MB.' });
+  }
+  await store.touchDevice(req.device, {
+    lastScreenshot: { dataUrl: screenshot, at: Date.now(), taskId: cleanText(req.body?.taskId, 64) || null },
+  });
+  res.status(201).json({ ok: true, receivedAt: new Date().toISOString() });
+});
+
+// Signed-in user fetches the latest screenshot of one of their devices.
+app.get('/api/devices/:id/screenshot', protect, async (req, res) => {
+  const device = await store.getDevice(req.params.id);
+  if (!device || device.userId !== req.user.id) return res.status(404).json({ message: 'Device not found' });
+  if (!device.lastScreenshot) return res.status(404).json({ message: 'No screenshot received from this device yet.' });
+  res.json({
+    screenshot: device.lastScreenshot.dataUrl,
+    receivedAt: toIso(device.lastScreenshot.at),
+    taskId: device.lastScreenshot.taskId || null,
+  });
+});
+
+// Laptop vision fallback: locate a UI element in a screenshot via Groq vision
+// (server-side key; the companion never holds an AI key). Returns normalized
+// 0-1000 coordinates, or { found: false } when the model cannot locate it.
+const visionLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 60,
+  message: { message: 'Too many vision requests, please try again later.', error: 'Too many vision requests' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+app.post('/api/devices/vision/locate', visionLimiter, deviceAuth, async (req, res) => {
+  const imageBase64 = typeof req.body?.image_base64 === 'string' ? req.body.image_base64 : '';
+  const target = cleanText(req.body?.target, 300);
+  if (!imageBase64 || imageBase64.length > MAX_SCREENSHOT_CHARS) {
+    return res.status(400).json({ found: false, message: 'Send image_base64 (JPEG/PNG under ~1.8MB).', error: 'image_base64 required' });
+  }
+  if (!target) return res.status(400).json({ found: false, message: 'Describe the target element.', error: 'target required' });
+  if (!process.env.GROQ_API_KEY) {
+    return res.status(503).json({ found: false, message: 'Vision is not configured on the server.', error: 'Vision not configured' });
+  }
+  await store.touchDevice(req.device);
+  const mime = cleanText(req.body?.image_mime, 40) || 'image/jpeg';
+  const model = process.env.GROQ_VISION_MODEL || 'meta-llama/llama-4-scout-17b-16e-instruct';
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 45000);
+    const upstream = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      signal: controller.signal,
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${process.env.GROQ_API_KEY}`,
+      },
+      body: JSON.stringify({
+        model,
+        temperature: 0,
+        max_tokens: 200,
+        messages: [{
+          role: 'user',
+          content: [
+            { type: 'text', text: `Locate this UI element in the screenshot: "${target}". Reply with ONLY JSON: {"found":true,"x":<0-1000>,"y":<0-1000>} where x,y is the center of the element normalized to 0-1000 across the image width/height. If it is not visible reply {"found":false}.` },
+            { type: 'image_url', image_url: { url: `data:${mime};base64,${imageBase64}` } },
+          ],
+        }],
+      }),
+    }).finally(() => clearTimeout(timer));
+    if (!upstream.ok) {
+      return res.status(502).json({ found: false, message: 'Vision provider error. Try again.', error: `Vision provider HTTP ${upstream.status}` });
+    }
+    const data = await upstream.json();
+    const text = data?.choices?.[0]?.message?.content || '';
+    const match = text.match(/\{[\s\S]*\}/);
+    const parsed = match ? JSON.parse(match[0]) : null;
+    if (!parsed?.found || !Number.isFinite(parsed.x) || !Number.isFinite(parsed.y)) {
+      return res.json({ found: false });
+    }
+    return res.json({
+      found: true,
+      x: Math.max(0, Math.min(1000, Math.round(parsed.x))),
+      y: Math.max(0, Math.min(1000, Math.round(parsed.y))),
+    });
+  } catch (err) {
+    return res.status(502).json({ found: false, message: 'Vision request failed. Try again.', error: err.name === 'AbortError' ? 'Vision timed out' : 'Vision request failed' });
+  }
+});
 
 // ── Static Client (Production) ─────────────────────────────────────────────────
 if (process.env.NODE_ENV === 'production' && !process.env.VERCEL) {

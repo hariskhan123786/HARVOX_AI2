@@ -142,7 +142,7 @@ export async function detectIntent(input, context = {}, aiOptions = {}) {
 
   try {
     const provider = aiOptions.provider || 'groq';
-    const model = aiOptions.model || 'llama-3.3-70b-versatile';
+    const model = aiOptions.model || 'openai/gpt-oss-120b';
 
     const result = await aiProviderManager.chat({
       messages,
