@@ -636,3 +636,85 @@ export const getRunStatus = async (req, res) => {
     res.status(500).json({ message: 'Failed to fetch run status', error: err.message });
   }
 };
+
+// ── v32 One-click Recipes + Schedules ─────────────────────────────────────
+// Recipe run = user ke apne paired device par task (server par shell nahi).
+// Isi liye aam user bhi chala sakta hai aur isolation bhi rehta hai.
+export const AUTOMATION_RECIPES = [
+  { id: 'start-coding', title: 'Start Coding', icon: 'code', description: 'Open VS Code and your project folder, ready to code.', instruction: 'Open VS Code and open my project folder. Confirm VS Code is open on screen.' },
+  { id: 'study-session', title: 'Study Session', icon: 'book', description: 'Open YouTube study search and start a 25 minute focus timer note.', instruction: 'Open YouTube and search for my current study topic. Confirm the search results are visible.' },
+  { id: 'morning-routine', title: 'Morning Routine', icon: 'sun', description: 'Open Gmail, then WhatsApp, then today\'s tasks.', instruction: 'Open Gmail and show my inbox. Then open WhatsApp and show recent chats. Confirm each app opened.' },
+  { id: 'open-whatsapp', title: 'Open WhatsApp', icon: 'chat', description: 'Open WhatsApp on your device.', instruction: 'Open WhatsApp and confirm chats are visible.' },
+  { id: 'play-music', title: 'Play Music', icon: 'music', description: 'Open YouTube and play relaxing music.', instruction: 'Open YouTube, search relaxing music, and play the first video. Confirm it is playing.' },
+  { id: 'downloads-clean', title: 'Downloads Check', icon: 'folder', description: 'Open Downloads and show what is inside (nothing is deleted).', instruction: 'Open the Downloads folder and show its contents. Do not delete anything. Confirm the folder is open.' },
+  { id: 'end-of-day', title: 'End of Day', icon: 'moon', description: 'Save today\'s work note and lock the screen.', instruction: 'Open a notes app so I can write today\'s summary. Do not lock or shut down without asking me.' },
+  { id: 'screenshot-check', title: 'Screenshot Check', icon: 'camera', description: 'Take a screenshot of the current screen and report what is visible.', instruction: 'Take a screenshot and describe what is currently visible on screen.' },
+];
+export const getRecipes = async (req, res) => res.json({ recipes: AUTOMATION_RECIPES });
+
+export const runRecipe = async (req, res) => {
+  try {
+    const recipe = AUTOMATION_RECIPES.find(r => r.id === req.params.id);
+    if (!recipe) return res.status(404).json({ message: 'Recipe not found' });
+    const deviceId = String(req.body?.deviceId || '');
+    if (!deviceId) return res.status(400).json({ message: 'Choose your paired device first (Devices page).' });
+    const { data: device } = await supabase.from('paired_devices').select('id,user_id,name').eq('id', deviceId).maybeSingle();
+    if (!device || device.user_id !== req.user._id) return res.status(404).json({ message: 'Device not found on your account.' });
+    const instruction = String(req.body?.instruction || recipe.instruction).slice(0, 2000);
+    const { data: task, error } = await supabase.from('device_tasks').insert({
+      user_id: req.user._id, device_id: device.id, title: recipe.title,
+      instruction, steps: [], status: 'queued',
+    }).select().single();
+    if (error) return res.status(500).json({ message: 'Could not queue recipe', error: error.message });
+    await logActivity(req.user._id, 'automation_recipe', `Recipe queued: ${recipe.title} on ${device.name || 'device'}`);
+    res.status(201).json({ message: `${recipe.title} queued on ${device.name || 'your device'}.`, task });
+  } catch (err) { res.status(500).json({ message: 'Recipe failed', error: err.message }); }
+};
+
+// Schedules: automation_schedules table (schema v32). Serverless par cron nahi,
+// is liye due schedules har list/run check par fire hote hain (lazy scheduler)
+// aur device offline ho to task queue mein rehta hai.
+export const listSchedules = async (req, res) => {
+  const { data, error } = await supabase.from('automation_schedules').select('*')
+    .eq('user_id', req.user._id).order('created_at', { ascending: false }).limit(50);
+  if (error) return res.json({ schedules: [], note: 'Schedules table not applied yet in Supabase.' });
+  res.json({ schedules: data || [] });
+};
+export const createSchedule = async (req, res) => {
+  const recipe = AUTOMATION_RECIPES.find(r => r.id === req.body?.recipeId);
+  if (!recipe) return res.status(400).json({ message: 'Choose a recipe.' });
+  const time = String(req.body?.time || ''); // "HH:MM" Asia/Karachi
+  if (!/^\d{2}:\d{2}$/.test(time)) return res.status(400).json({ message: 'Time must be HH:MM.' });
+  const { data: device } = await supabase.from('paired_devices').select('id,user_id').eq('id', String(req.body?.deviceId || '')).maybeSingle();
+  if (!device || device.user_id !== req.user._id) return res.status(404).json({ message: 'Device not found on your account.' });
+  const { data, error } = await supabase.from('automation_schedules').insert({
+    user_id: req.user._id, device_id: device.id, recipe_id: recipe.id, title: recipe.title,
+    instruction: recipe.instruction, run_time: time, timezone: 'Asia/Karachi', enabled: true,
+  }).select().single();
+  if (error) return res.status(500).json({ message: 'Could not save schedule. Apply the v32 schema in Supabase first.', error: error.message });
+  res.status(201).json({ schedule: data });
+};
+export const deleteSchedule = async (req, res) => {
+  const { error } = await supabase.from('automation_schedules').delete().eq('id', req.params.id).eq('user_id', req.user._id);
+  if (error) return res.status(500).json({ message: 'Delete failed', error: error.message });
+  res.json({ message: 'Schedule deleted.' });
+};
+// Due schedules fire karo (Automation page khulne par frontend call karta hai)
+export const runDueSchedules = async (req, res) => {
+  const nowPKT = new Date(Date.now() + 5 * 3600e3);
+  const hhmm = nowPKT.toISOString().slice(11, 16);
+  const today = nowPKT.toISOString().slice(0, 10);
+  const { data: schedules } = await supabase.from('automation_schedules').select('*')
+    .eq('user_id', req.user._id).eq('enabled', true);
+  let fired = 0;
+  for (const sch of schedules || []) {
+    if (sch.run_time <= hhmm && sch.last_run_date !== today) {
+      const { error } = await supabase.from('device_tasks').insert({
+        user_id: req.user._id, device_id: sch.device_id, title: sch.title,
+        instruction: sch.instruction, steps: [], status: 'queued',
+      });
+      if (!error) { fired++; await supabase.from('automation_schedules').update({ last_run_date: today }).eq('id', sch.id).eq('user_id', req.user._id); }
+    }
+  }
+  res.json({ fired, timePKT: hhmm });
+};

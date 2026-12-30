@@ -1,3 +1,4 @@
+import fs from 'fs/promises';
 /**
  * HARVOX Automation Engine — Productivity Module
  * Skills: Pomodoro, focus mode, tasks, reminders, planners

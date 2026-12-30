@@ -74,6 +74,19 @@ const InputNeon = ({ type = 'text', name, value, onChange, placeholder, accentCo
   );
 };
 
+// Server/DB rows are snake_case (jazz_cash_number, groq_key, ...); this form
+// state is camelCase. Normalise on load/save-response so fields are not blank.
+// Save already worked: PUT /admin/settings accepts camelCase and maps it back.
+const normalizeSettings = (raw = {}) => ({
+  jazzCashNumber: raw.jazzCashNumber ?? raw.jazz_cash_number ?? '',
+  jazzCashName: raw.jazzCashName ?? raw.jazz_cash_name ?? '',
+  easyPaisaNumber: raw.easyPaisaNumber ?? raw.easy_paisa_number ?? '',
+  easyPaisaName: raw.easyPaisaName ?? raw.easy_paisa_name ?? '',
+  announcement: raw.announcement ?? '',
+  groqKey: raw.groqKey ?? raw.groq_key ?? '',
+  geminiKey: raw.geminiKey ?? raw.gemini_key ?? '',
+});
+
 export default function AdminSettings() {
   const [settings, setSettings] = useState({
     jazzCashNumber: '',
@@ -93,7 +106,7 @@ export default function AdminSettings() {
     const fetchSettings = async () => {
       try {
         const { data } = await adminAPI.getSettings();
-        if (data.settings) setSettings(data.settings);
+        if (data.settings) setSettings(normalizeSettings(data.settings));
       } catch (err) { console.error(err); }
       finally { setLoading(false); }
     };
@@ -106,7 +119,8 @@ export default function AdminSettings() {
     setSaving(true);
     setMessage('');
     try {
-      await adminAPI.updateSettings(settings);
+      const { data } = await adminAPI.updateSettings(settings);
+      if (data?.settings) setSettings(normalizeSettings(data.settings));
       setMessage('Settings saved successfully!');
       setIsError(false);
       setTimeout(() => setMessage(''), 3500);
@@ -179,19 +193,19 @@ export default function AdminSettings() {
             <div className="space-y-3">
               <p className="text-xs font-semibold text-gray-300">JazzCash</p>
               <NeonField label="Account Number">
-                <InputNeon name="jazzCashNumber" value={settings.jazzCashNumber} onChange={handleChange} placeholder="03XX-XXXXXXX" accentColor="#22D3EE" />
+                <InputNeon name="jazzCashNumber" value={settings.jazzCashNumber || ''} onChange={handleChange} placeholder="03XX-XXXXXXX" accentColor="#22D3EE" />
               </NeonField>
               <NeonField label="Account Name">
-                <InputNeon name="jazzCashName" value={settings.jazzCashName} onChange={handleChange} placeholder="Account holder name" accentColor="#22D3EE" />
+                <InputNeon name="jazzCashName" value={settings.jazzCashName || ''} onChange={handleChange} placeholder="Account holder name" accentColor="#22D3EE" />
               </NeonField>
             </div>
             <div className="pt-4 border-t border-white/5 space-y-3">
               <p className="text-xs font-semibold text-gray-300">EasyPaisa</p>
               <NeonField label="Account Number">
-                <InputNeon name="easyPaisaNumber" value={settings.easyPaisaNumber} onChange={handleChange} placeholder="03XX-XXXXXXX" accentColor="#22D3EE" />
+                <InputNeon name="easyPaisaNumber" value={settings.easyPaisaNumber || ''} onChange={handleChange} placeholder="03XX-XXXXXXX" accentColor="#22D3EE" />
               </NeonField>
               <NeonField label="Account Name">
-                <InputNeon name="easyPaisaName" value={settings.easyPaisaName} onChange={handleChange} placeholder="Account holder name" accentColor="#22D3EE" />
+                <InputNeon name="easyPaisaName" value={settings.easyPaisaName || ''} onChange={handleChange} placeholder="Account holder name" accentColor="#22D3EE" />
               </NeonField>
             </div>
           </div>
@@ -244,7 +258,7 @@ export default function AdminSettings() {
               >
                 <textarea
                   name="announcement"
-                  value={settings.announcement}
+                  value={settings.announcement || ''}
                   onChange={handleChange}
                   className="w-full h-24 bg-white/[0.04] px-4 py-3 text-sm text-gray-200 placeholder:text-gray-600 outline-none resize-none"
                   placeholder="Message shown to all users on their dashboard…"

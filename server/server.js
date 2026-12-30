@@ -354,6 +354,213 @@ function publicTask(task, deviceName) {
   };
 }
 
+// ── Device command planner (v31) ─────────────────────────────────────────────
+// Turns one voice/chat command (Roman Urdu or English) into ordered device
+// steps. Every step carries expect_text: what the companion should verify on
+// screen after running it (empty string = nothing to verify, e.g. wait).
+// Pure function, no I/O — identical copy lives in server.js and
+// VoiceAssistant.jsx so client preview and server planning never diverge.
+const HARVOX_APPS = {
+  whatsapp: 'WhatsApp', youtube: 'YouTube', instagram: 'Instagram',
+  tiktok: 'TikTok', facebook: 'Facebook', chrome: 'Chrome', gmail: 'Gmail',
+  telegram: 'Telegram', spotify: 'Spotify', settings: 'Settings',
+  camera: 'Camera', gallery: 'Gallery', maps: 'Maps', notepad: 'Notepad',
+  calculator: 'Calculator', files: 'Files', zoom: 'Zoom', teams: 'Teams',
+};
+const HARVOX_APP_RE = Object.keys(HARVOX_APPS).join('|');
+const HARVOX_NUM_WORDS = { ek: 1, one: 1, do: 2, two: 2, teen: 3, three: 3, char: 4, four: 4, panch: 5, paanch: 5, five: 5, das: 10, ten: 10, pandrah: 15, fifteen: 15, bees: 20, twenty: 20, tees: 30, thirty: 30 };
+
+function planDeviceCommand(rawText) {
+  const text = String(rawText || '').trim();
+  if (!text) return null;
+  const lower = text.toLowerCase();
+  const clean = (s) => String(s || '').replace(/\s+/g, ' ').replace(/^["'“”]+|["'“”]+$/g, '').trim();
+  const step = (type, extra = {}) => ({ type, expect_text: '', ...extra });
+  const openApp = (app) => step('open_app', { text: app, label: `Open ${HARVOX_APPS[app] || app}`, expect_text: HARVOX_APPS[app] || app });
+  const wait = (ms) => step('wait', { ms, label: 'Wait for the app to load' });
+
+  // 1) Reminder / timer: "5 minute baad yaad dilao X", "timer lagao 10 minute",
+  //    "remind me in 5 minutes to X", "set a timer for 10 minutes".
+  const dur = lower.match(/(\d+|ek|one|do|two|teen|three|char|four|panch|paanch|five|das|ten|pandrah|fifteen|bees|twenty|tees|thirty)\s*(second|sec|minute|min|ghanta|ghante|hour|hr)s?\b/);
+  if (dur && /\b(yaad dilao|yaad dila|remind|reminder|timer|alarm)\b/.test(lower)) {
+    const n = /^\d+$/.test(dur[1]) ? Number(dur[1]) : (HARVOX_NUM_WORDS[dur[1]] || 1);
+    const unitMs = /second|sec/.test(dur[2]) ? 1000 : /ghanta|ghante|hour|hr/.test(dur[2]) ? 3600000 : 60000;
+    const delayMs = Math.min(n * unitMs, 24 * 3600000);
+    let label = clean(text
+      .replace(/\b(\d+|ek|one|do|two|teen|three|char|four|panch|paanch|five|das|ten|pandrah|fifteen|bees|twenty|tees|thirty)\s*(seconds?|secs?|minutes?|mins?|ghanta|ghante|hours?|hrs?)\b/gi, '')
+      .replace(/\b(yaad dilao|yaad dila do|yaad dila|remind me|reminder|timer lagao|timer|alarm lagao|alarm|set a|set|baad|in|for|to|ke liye|karo|please)\b/gi, ''));
+    if (!label) label = 'Timer finished';
+    return { kind: 'reminder', delayMs, minutes: Math.round(delayMs / 60000), text: label,
+      steps: [step('reminder', { text: label, delay_ms: delayMs, label: `Reminder: ${label}`, expect_text: label })] };
+  }
+
+  // 2) Screenshot: "screenshot bhejo/lo", "take a screenshot".
+  if (/\b(screenshot|screen shot)\b/.test(lower)) {
+    return { kind: 'screenshot', steps: [step('screenshot', { label: 'Take a screenshot', expect_text: 'screenshot' })] };
+  }
+
+  // 3) Window control.
+  if (/\b(alt\s*\+?\s*tab|window switch|switch window|dusri window|doosri window|window badlo)\b/.test(lower)) {
+    return { kind: 'window', steps: [step('window_switch', { label: 'Switch window (Alt+Tab)' })] };
+  }
+  const winApp = lower.match(new RegExp(`\\b(${HARVOX_APP_RE})\\b`));
+  if (/\b(minimi[sz]e|chhoti karo|choti karo)\b/.test(lower) && /\b(window|screen)\b|\bminimi[sz]e\b/.test(lower)) {
+    return { kind: 'window', steps: [step('window_minimize', { text: winApp ? winApp[1] : '', label: 'Minimize window' })] };
+  }
+  if (/\b(maximi[sz]e|full screen karo|bari karo|badi karo)\b/.test(lower)) {
+    return { kind: 'window', steps: [step('window_maximize', { text: winApp ? winApp[1] : '', label: 'Maximize window' })] };
+  }
+  if (/\b(window|app)\s+(band|close)\b|\b(close|band karo|band kar do)\s+(the\s+)?(window|app)\b/.test(lower)
+      || (winApp && new RegExp(`\\b${winApp[1]}\\s+(band karo|band kar do|close karo|close)\\b`).test(lower))) {
+    return { kind: 'window', steps: [step('window_close', { text: winApp ? winApp[1] : '', label: 'Close window' })] };
+  }
+
+  // 4) Clipboard set: "copy karo ye text: X", "copy this text X".
+  const clipSet = text.match(/(?:copy karo ye text|copy this text|clipboard (?:mein|me|par)|copy karo|copy)\s*[:\-]?\s*(.+)$/i);
+  if (clipSet && /[:\-]/.test(text.slice(0, text.length - clipSet[1].length)) && clean(clipSet[1])) {
+    const value = clean(clipSet[1]);
+    return { kind: 'clipboard', steps: [step('clipboard_set', { text: value, label: 'Copy text to clipboard', expect_text: value.slice(0, 60) })] };
+  }
+  if (/\b(select all|sab select|poora select|pura select|ctrl\s*\+?\s*a)\b/.test(lower)) {
+    return { kind: 'clipboard', steps: [step('select_all', { label: 'Select all (Ctrl+A)' })] };
+  }
+  if (/\b(paste karo|paste kar do|paste|chipkao|ctrl\s*\+?\s*v)\b/.test(lower)) {
+    return { kind: 'clipboard', steps: [step('clipboard_paste', { label: 'Paste (Ctrl+V)' })] };
+  }
+  if (/\b(copy karo|copy kar do|copy|ctrl\s*\+?\s*c)\b/.test(lower)) {
+    return { kind: 'clipboard', steps: [step('clipboard_copy', { label: 'Copy selection (Ctrl+C)' })] };
+  }
+
+  // 5) Drag: "X ko Y par drag karo", "drag X to Y".
+  const dragUr = text.match(/^(.+?)\s+ko\s+(.+?)\s+(?:par|pe|tak)\s+drag\s*(?:karo|kar do)?$/i);
+  const dragEn = text.match(/\bdrag\s+(.+?)\s+to\s+(.+)$/i);
+  const drag = dragUr || dragEn;
+  if (drag) {
+    const from = clean(drag[1].replace(/\b(laptop|phone|mobile|par)\b/gi, ''));
+    const to = clean(drag[2]);
+    return { kind: 'drag', steps: [step('drag', { from_text: from, to_text: to, label: `Drag ${from} to ${to}`, expect_text: to })] };
+  }
+
+  // 6) Double / right click: "X par double click karo", "right click on X".
+  const dbl = text.match(/(?:(.+?)\s+par\s+)?double\s*click\s*(?:karo|kar do)?\s*(?:on\s+)?(.*)$/i);
+  if (/\bdouble\s*click\b/.test(lower)) {
+    const target = clean((dbl && (dbl[1] || dbl[2])) || '');
+    return { kind: 'click', steps: [step('double_click', { text: target, target, label: `Double click ${target}`.trim(), expect_text: target })] };
+  }
+  const rgt = text.match(/(?:(.+?)\s+par\s+)?right\s*click\s*(?:karo|kar do)?\s*(?:on\s+)?(.*)$/i);
+  if (/\bright\s*click\b/.test(lower)) {
+    const target = clean((rgt && (rgt[1] || rgt[2])) || '');
+    return { kind: 'click', steps: [step('right_click', { text: target, target, label: `Right click ${target}`.trim(), expect_text: target })] };
+  }
+
+  // 7) WhatsApp / Telegram message: "WhatsApp par Ahmed ko message bhejo: hello",
+  //    "send hello to Ahmed on WhatsApp".
+  const msgUr = text.match(new RegExp(`\\b(whatsapp|telegram)\\s+par\\s+(.+?)\\s+ko\\s+(?:message\\s+)?(?:bhejo|bhej do|likho)\\s*[:\\-]?\\s*(.*)$`, 'i'));
+  const msgEn = text.match(/\bsend\s+(?:a\s+message\s+)?["']?(.+?)["']?\s+to\s+(.+?)\s+on\s+(whatsapp|telegram)\b/i);
+  if (msgUr || msgEn) {
+    const app = (msgUr ? msgUr[1] : msgEn[3]).toLowerCase();
+    const contact = clean(msgUr ? msgUr[2] : msgEn[2]);
+    const body = clean(msgUr ? msgUr[3] : msgEn[1]);
+    const steps = [openApp(app), wait(2500),
+      step('click', { text: 'Search', target: 'Search', label: 'Tap search', expect_text: 'Search' }),
+      step('type_text', { text: contact, label: `Type contact ${contact}`, expect_text: contact }),
+      wait(1200),
+      step('click', { text: contact, target: contact, label: `Open chat with ${contact}`, expect_text: contact })];
+    if (body) steps.push(
+      step('type_text', { text: body, label: 'Type the message', expect_text: body.slice(0, 60) }),
+      step('press_key', { key: 'enter', label: 'Send message', expect_text: body.slice(0, 60) }));
+    return { kind: 'message', app, contact, steps };
+  }
+
+  // 8) Play / search inside an app: "YouTube par Vida Loca chalao",
+  //    "play Vida Loca on YouTube", "gaana chalao Vida Loca".
+  const playUr = text.match(new RegExp(`\\b(${HARVOX_APP_RE})\\s+par\\s+(.+?)\\s+(?:chalao|chala do|play karo|lagao|laga do)\\s*$`, 'i'));
+  const playEn = text.match(new RegExp(`\\bplay\\s+(.+?)\\s+on\\s+(${HARVOX_APP_RE})\\b`, 'i'));
+  const song = text.match(/\b(?:gaana|gana|song|video)\s+(?:chalao|chala do|lagao|play karo)\s*[:\-]?\s*(.+)$/i)
+    || text.match(/^(.+?)\s+(?:gaana|gana|song)\s+(?:chalao|chala do|lagao)\s*$/i);
+  if (playUr || playEn || song) {
+    const app = playUr ? playUr[1].toLowerCase() : playEn ? playEn[2].toLowerCase() : 'youtube';
+    const query = clean(playUr ? playUr[2] : playEn ? playEn[1] : song[1]);
+    if (query) return { kind: 'play', app, query, steps: [
+      openApp(app), wait(2500),
+      step('click', { text: 'Search', target: 'Search', label: 'Tap search', expect_text: 'Search' }),
+      step('type_text', { text: query, label: `Search ${query}`, expect_text: query }),
+      step('press_key', { key: 'enter', label: 'Submit search', expect_text: query }),
+      wait(2000),
+      step('click', { text: query, target: query, label: 'Play the first result', expect_text: 'playing' }),
+    ] };
+  }
+
+  // 9) Search inside an app without play: "YouTube par X search karo".
+  const searchApp = text.match(new RegExp(`\\b(${HARVOX_APP_RE})\\s+par\\s+(.+?)\\s+search\\s*(?:karo|kar do)?\\s*$`, 'i'));
+  if (searchApp) {
+    const app = searchApp[1].toLowerCase(); const query = clean(searchApp[2]);
+    return { kind: 'search', app, query, steps: [
+      openApp(app), wait(2500),
+      step('click', { text: 'Search', target: 'Search', label: 'Tap search', expect_text: 'Search' }),
+      step('type_text', { text: query, label: `Search ${query}`, expect_text: query }),
+      step('press_key', { key: 'enter', label: 'Submit search', expect_text: query }),
+    ] };
+  }
+
+  // 10) Web search: "laptop par search karo X", "search X on my laptop".
+  const webSearch = text.match(/\bsearch\s*(?:karo|kar do)?\s*[:\-]?\s+(.+)$/i);
+  if (webSearch && /\b(laptop|computer|pc|phone|mobile|google|web|internet)\b/.test(lower)) {
+    const query = clean(webSearch[1].replace(/\b(on my|on the|laptop|computer|pc|phone|mobile)\b/gi, ''));
+    if (query) return { kind: 'search', query, steps: [
+      step('search_web', { query, text: query, label: `Search the web for ${query}`, expect_text: query })] };
+  }
+
+  // 11) Type text: "type karo hello", "likho hello".
+  const typeM = text.match(/\b(?:type karo|type kar do|type|likho|likh do)\s*[:\-]?\s+(.+)$/i);
+  if (typeM && /\b(laptop|computer|pc|phone|mobile)\b/.test(lower) || (typeM && /^(type|likho)\b/i.test(text))) {
+    const value = clean(typeM[1].replace(/\b(laptop par|phone par|mobile par)\b/gi, ''));
+    if (value) return { kind: 'type', steps: [step('type_text', { text: value, label: 'Type text', expect_text: value.slice(0, 60) })] };
+  }
+
+  // 12) Click: "X par click karo", "click on X".
+  const clickUr = text.match(/^(.+?)\s+par\s+click\s*(?:karo|kar do)?$/i);
+  const clickEn = text.match(/\bclick\s+(?:on\s+)?(.+)$/i);
+  if (clickUr || clickEn) {
+    const target = clean((clickUr ? clickUr[1] : clickEn[1]).replace(/\b(laptop|phone|mobile)\b/gi, ''));
+    if (target) return { kind: 'click', steps: [step('click', { text: target, target, label: `Click ${target}`, expect_text: target })] };
+  }
+
+  // 13) Open app: "Open WhatsApp", "YouTube kholo", "laptop par Chrome kholo".
+  const openM = lower.match(new RegExp(`\\b(?:(?:open|kholo|chalao|launch|start)\\s+(${HARVOX_APP_RE})|(${HARVOX_APP_RE})\\s+(?:kholo|chalao|open karo|open))\\b`));
+  if (openM) {
+    const app = openM[1] || openM[2];
+    return { kind: 'open_app', app, steps: [openApp(app), wait(1500)] };
+  }
+
+  return null;
+}
+
+// Keep only known step fields; expect_text / drag endpoints / reminder delay
+// are preserved so companions can verify each step (v31).
+function sanitizeSteps(raw) {
+  if (!Array.isArray(raw)) return [];
+  const str = (v, n = 500) => (typeof v === 'string' ? v.slice(0, n) : undefined);
+  return raw.slice(0, 50).filter((st) => st && typeof st === 'object').map((st) => {
+    const out = {};
+    for (const k of ['type','action','text','target','app','label','url','query','key','direction','expect_text','from_text','to_text']) {
+      const v = str(st[k]); if (v !== undefined) out[k] = v;
+    }
+    for (const k of ['x','y','ms','seconds','amount','delay_ms','from_x','from_y','to_x','to_y']) {
+      const v = Number(st[k]); if (Number.isFinite(v)) out[k] = v;
+    }
+    if (Array.isArray(st.keys)) out.keys = st.keys.filter((k) => typeof k === 'string').slice(0, 4);
+    if (st.requiresConfirm !== undefined) out.requiresConfirm = Boolean(st.requiresConfirm);
+    if (st.requires_confirmation !== undefined) out.requires_confirmation = Boolean(st.requires_confirmation);
+    // Backfill expect_text for a bare open_app step from older clients.
+    if (!out.expect_text && (out.type === 'open_app' || out.action === 'open_app')) {
+      const app = String(out.app || out.text || '').toLowerCase();
+      out.expect_text = HARVOX_APPS[app] || out.app || out.text || '';
+    }
+    return out;
+  }).filter((st) => st.type || st.action);
+}
+
 // Mobile companion shape: uppercase status enum + epoch createdAt + steps.
 function mobileTask(task) {
   const statusMap = {
@@ -367,7 +574,8 @@ function mobileTask(task) {
     instruction: task.instruction || '',
     steps: Array.isArray(task.steps) && task.steps.length
       ? task.steps
-      : (() => { const m = String(task.instruction || task.title || '').match(/\b(?:(?:open|kholo|chalao|launch|start)\s+(whatsapp|youtube|instagram|tiktok|facebook|chrome|gmail|telegram|spotify|settings|camera|gallery|maps)|(whatsapp|youtube|instagram|tiktok|facebook|chrome|gmail|telegram|spotify|settings|camera|gallery|maps)\s+(?:kholo|chalao|open karo))\b/i); return m ? [{ type: 'open_app', text: (m[1]||m[2]).toLowerCase() }] : [{ type: 'read_screen', label: task.instruction || task.title || 'Read the screen' }]; })(),
+      : (planDeviceCommand(task.instruction || task.title || '')?.steps
+          || [{ type: 'read_screen', label: task.instruction || task.title || 'Read the screen', expect_text: '' }]),
     status: statusMap[task.status] || 'QUEUED',
     detail: task.result || '',
     createdAt: toMs(task.createdAt) || Date.now(),
@@ -441,6 +649,28 @@ function laptopStep(step) {
     case 'press_key':
       out.action = 'press_key';
       out.key = String(out.key || text || 'enter');
+      break;
+    case 'window_close':
+      out.action = 'hotkey'; out.keys = ['alt', 'f4']; break;
+    case 'window_minimize':
+      out.action = 'hotkey'; out.keys = ['win', 'down']; break;
+    case 'window_maximize':
+      out.action = 'hotkey'; out.keys = ['win', 'up']; break;
+    case 'window_switch':
+      out.action = 'hotkey'; out.keys = ['alt', 'tab']; break;
+    case 'clipboard_copy':
+      out.action = 'hotkey'; out.keys = ['ctrl', 'c']; break;
+    case 'clipboard_paste':
+      out.action = 'hotkey'; out.keys = ['ctrl', 'v']; break;
+    case 'select_all':
+      out.action = 'hotkey'; out.keys = ['ctrl', 'a']; break;
+    case 'clipboard_set':
+    case 'drag':
+    case 'reminder':
+      // No hotkey equivalent: pass through with action set; companions that
+      // support these run them, older safety gates block them (never guess).
+      out.action = kind;
+      if (kind === 'clipboard_set') out.text = String(out.text ?? '');
       break;
     case 'back':
       out.action = 'hotkey';
@@ -830,7 +1060,10 @@ app.post('/api/devices/tasks', protect, async (req, res) => {
   if (!device || device.userId !== req.user.id) return res.status(404).json({ message: 'Device not found. Pair the device first.' });
   const title = cleanText(req.body?.title, 140);
   const instruction = cleanText(req.body?.instruction || req.body?.prompt, 4000);
-  const steps = Array.isArray(req.body?.steps) ? req.body.steps.slice(0, 50) : [];
+  let steps = sanitizeSteps(req.body?.steps);
+  // v31: a bare instruction (chat/voice) is planned server-side into steps
+  // with expect_text, so every client gets multi-step device control.
+  if (!steps.length && instruction) steps = planDeviceCommand(instruction)?.steps || [];
   if (!title && !instruction && !steps.length) return res.status(400).json({ message: 'Describe the task first.' });
   const task = await store.createTask({
     id: newId(), userId: req.user.id, deviceId: device.id,

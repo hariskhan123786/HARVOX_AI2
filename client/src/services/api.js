@@ -279,6 +279,9 @@ export const memoryAPI = {
   summarizeIdentity: () => api.post('/memory/summarize-identity'),
   detectConflicts: () => api.get('/memory/detect-conflicts', { timeout: 15000 }),
   autoTag: (data) => api.post('/memory/auto-tag', data),
+  train: (data) => api.post('/memory/train', data, { timeout: 30000 }),
+  learn: () => api.post('/memory/learn'),
+  cleanupSeeded: () => api.post('/memory/cleanup-seeded'),
   exportUrl: () => `${API_URL}/memory/export?token=${localStorage.getItem('harvox_token')}`,
 };
 
@@ -308,6 +311,12 @@ export const automationAPI = {
   savePreferences: (data) => api.post('/automation/memory/preferences', data),
   getWorkflows: () => api.get('/automation/workflows', { timeout: 15000 }),
   saveWorkflow: (data) => api.post('/automation/workflows', data),
+  getRecipes: () => api.get('/automation/recipes', { timeout: 15000 }),
+  runRecipe: (id, deviceId) => api.post(`/automation/recipes/${id}/run`, { deviceId }),
+  listSchedules: () => api.get('/automation/schedules', { timeout: 15000 }),
+  createSchedule: (data) => api.post('/automation/schedules', data),
+  deleteSchedule: (id) => api.delete(`/automation/schedules/${id}`),
+  runDueSchedules: () => api.post('/automation/schedules/run-due'),
 };
 
 export const devicesAPI = {

@@ -26,6 +26,7 @@ import {
   executeCustomWorkflow,
   getActiveRuns,
   getRunStatus,
+  getRecipes, runRecipe, listSchedules, createSchedule, deleteSchedule, runDueSchedules,
 } from '../controllers/automationController.js';
 
 const router = express.Router();
@@ -63,4 +64,13 @@ router.post('/workflows/custom/:id/execute', requireAdmin, executeCustomWorkflow
 router.get('/workflows/active', getActiveRuns);                       // Monitor running workflows
 router.get('/workflows/runs/:runId', getRunStatus);                    // Check specific run status
 
+
+
+// v32 recipes + schedules (per-user, device-task based — admin nahi chahiye)
+router.get('/recipes', getRecipes);
+router.post('/recipes/:id/run', runRecipe);
+router.get('/schedules', listSchedules);
+router.post('/schedules', createSchedule);
+router.delete('/schedules/:id', deleteSchedule);
+router.post('/schedules/run-due', runDueSchedules);
 export default router;

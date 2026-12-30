@@ -1,4 +1,5 @@
 import { supabase } from '../config/supabase.js';
+import { upsertMemory, MEMORY_CATEGORIES } from './memoryService.js';
 import { getAIOptions } from '../controllers/aiController.js';
 import * as groqService from './groqService.js';
 import * as geminiService from './geminiService.js';
@@ -17,12 +18,13 @@ export async function summarizeConversationAndExtractMemories(userId, sessionId)
       .from('chat_messages')
       .select('*')
       .eq('session_id', sessionId)
-      .order('created_at', { ascending: true })
-      .limit(30);
+      .order('created_at', { ascending: false })
+      .limit(24);
 
     if (msgErr || !messages || messages.length < 2) return;
 
     // Build plain text exchange
+    messages.reverse();
     const chatTranscript = messages
       .map((m) => `${m.role.toUpperCase()}: ${m.content.slice(0, 500)}`)
       .join('\n');
@@ -30,6 +32,8 @@ export async function summarizeConversationAndExtractMemories(userId, sessionId)
     // Fetch AI provider options
     const aiOptions = await getAIOptions(userId);
     const aiService = aiOptions.provider === 'gemini' ? geminiService : groqService;
+    const providerKey = aiOptions.apiKeys?.[aiOptions.provider] || aiOptions.apiKeys?.groq || aiOptions.apiKey;
+    const extractModel = aiOptions.provider === 'gemini' ? aiOptions.model : 'openai/gpt-oss-120b';
 
     const systemPrompt = `You are HARVOX Memory Extractor. Analyze this conversation transcript and extract persistent user information.
 IGNORE: Greetings (hello, hi, thanks), temporary queries, one-time debug requests.
@@ -57,10 +61,10 @@ If nothing worth persisting, return [].`;
     const reply = await aiService.chat({
       messages: [{ role: 'user', content: `Transcript:\n${chatTranscript}` }],
       systemPrompt,
-      model: aiOptions.model,
+      model: extractModel,
       temperature: 0.2,
       max_tokens: 1024,
-      apiKey: aiOptions.apiKey,
+      apiKey: providerKey,
     });
 
     let cleanReply = reply.trim().replace(/^```json/, '').replace(/^```/, '').replace(/```$/, '').trim();
@@ -73,50 +77,10 @@ If nothing worth persisting, return [].`;
 
     if (!Array.isArray(extracted) || extracted.length === 0) return;
 
-    // Upsert extracted memories into brain_memory
-    for (const item of extracted) {
-      if (!item.key || !item.value || !item.category) continue;
-
-      // Check if memory key already exists for user
-      const { data: existing } = await supabase
-        .from('brain_memory')
-        .select('id, value, importance_score')
-        .eq('user_id', userId)
-        .eq('key', item.key)
-        .maybeSingle();
-
-      if (existing) {
-        // Update existing record
-        await supabase
-          .from('brain_memory')
-          .update({
-            value: item.value,
-            title: item.title || item.key,
-            content: item.content || String(item.value),
-            tags: item.tags || ['chat_auto'],
-            importance_score: item.importance_score || 0.7,
-            confidence_score: item.confidence_score || 0.85,
-            last_accessed: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-          })
-          .eq('id', existing.id);
-      } else {
-        // Insert new record
-        await supabase.from('brain_memory').insert({
-          user_id: userId,
-          category: item.category,
-          key: item.key,
-          value: item.value,
-          title: item.title || item.key,
-          content: item.content || String(item.value),
-          tags: item.tags || ['chat_auto'],
-          importance_score: item.importance_score || 0.7,
-          confidence_score: item.confidence_score || 0.85,
-          source: 'chat_auto',
-          is_pinned: false,
-          archived: false,
-        });
-      }
+    // Upsert extracted memories (validated, per-user, secrets rejected)
+    for (const item of extracted.slice(0, 8)) {
+      if (!item.key || !item.value) continue;
+      await upsertMemory(userId, { ...item, category: MEMORY_CATEGORIES.includes(item.category) ? item.category : 'notes', source: 'chat_auto' });
     }
   } catch (err) {
     console.error('[PostChatSummarizer] Auto-learning extraction failed:', err.message);

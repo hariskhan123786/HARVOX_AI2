@@ -1619,13 +1619,19 @@ Return ONLY valid JSON. Do not include markdown code block backticks (like \`\`\
                   </div>
                 </div>
 
-                {/* ✅ IFRAME - TAKES ALL REMAINING HEIGHT */}
+                {/* Preview iframe: scripts run in an opaque origin.
+                    allow-same-origin is intentionally NOT set — with
+                    allow-scripts it would let preview code reach the
+                    parent page, its storage and same-origin APIs.
+                    Note: preview code that uses localStorage,
+                    sessionStorage, cookies, same-origin fetch, forms,
+                    popups or downloads will not work in this sandbox. */}
                 <div className="flex-1 overflow-hidden">
                   <iframe
                     key={previewKey}
                     className="w-full h-full border-none block"
                     srcDoc={buildSrcDoc()}
-                    sandbox="allow-scripts allow-same-origin"
+                    sandbox="allow-scripts"
                     title="Live Preview"
                   />
                 </div>

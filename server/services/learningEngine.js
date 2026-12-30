@@ -60,7 +60,7 @@ export async function analyzeActivityAndLearn(userId) {
     };
 
     // Pattern 1: Identify favorite applications
-    const openAppLogs = logs.filter((l) => l.key === 'open_app' || l.key === 'launch_app');
+    const openAppLogs = logs.filter((l) => ['open_app','launch_app','nav_open_app','app_open','open_application'].includes(l.key));
     const appCounts = {};
     openAppLogs.forEach((l) => {
       const app = l.metadata?.app || String(l.value).replace(/Launched (application|via protocol): /i, '').trim();
@@ -79,10 +79,10 @@ export async function analyzeActivityAndLearn(userId) {
     }
 
     // Pattern 2: Identify favorite music query
-    const musicLogs = logs.filter((l) => ['spotify_play', 'youtube_play', 'play_music'].includes(l.key));
+    const musicLogs = logs.filter((l) => ['spotify_play','youtube_play','play_music','music_play','play_song'].includes(l.key));
     const songCounts = {};
     musicLogs.forEach((l) => {
-      const song = l.metadata?.song || String(l.value).replace(/Played on Spotify: /i, '').replace(/"/g, '').trim();
+      const song = l.metadata?.song || l.metadata?.songName || l.metadata?.query || String(l.value).replace(/Played on Spotify: /i, '').replace(/"/g, '').trim();
       if (song) songCounts[song] = (songCounts[song] || 0) + 1;
     });
 
@@ -100,7 +100,7 @@ export async function analyzeActivityAndLearn(userId) {
     // Pattern 3: Most active hours
     const hourCounts = Array(24).fill(0);
     logs.forEach((l) => {
-      const hour = new Date(l.created_at).getHours();
+      const hour = (new Date(l.created_at).getUTCHours() + 5) % 24; // Asia/Karachi
       hourCounts[hour]++;
     });
 

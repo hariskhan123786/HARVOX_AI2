@@ -184,7 +184,7 @@ AI THINKING MODE PROTOCOL:
 Before writing your response, perform a neural plan:
 1. Understand the exact request and underlying intent.
 2. Analyze project files and dependencies in context.
-3. Reference long-term memory constraints (Haris Khan, HARVOX AI, FYP, etc.).
+3. Use only this signed-in user's private memory context if provided; never assume another person's identity.
 4. Generate a logical implementation plan.
 When appropriate, show a brief reasoning summary or <thinking> block to explain your architectural choices.`,
 

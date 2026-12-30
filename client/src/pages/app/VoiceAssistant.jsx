@@ -60,13 +60,198 @@ const ELEVENLABS_IDS = new Set(ELEVENLABS_VOICES.map((v) => v.id));
 const MAX_HISTORY = 20;
 
 const COMMAND_GROUPS = [
-  { title: 'Device control (paired laptop / phone)', items: ['Open WhatsApp', 'YouTube kholo', 'Laptop par Chrome kholo', 'Phone par Instagram chalao', 'Laptop par search karo ...'] },
+  { title: 'Device control (paired laptop / phone)', items: ['Open WhatsApp', 'YouTube kholo', 'Laptop par Chrome kholo', 'Phone par Instagram chalao', 'Laptop par search karo ...', 'Screenshot bhejo'] },
+  { title: 'Play and message (multi-step)', items: ['YouTube par Vida Loca chalao', 'Play Vida Loca on YouTube', 'Gaana chalao Vida Loca', 'WhatsApp par Ahmed ko message bhejo: hello', 'Send hello to Ahmed on WhatsApp', 'YouTube par coding tutorial search karo'] },
+  { title: 'Window and clipboard', items: ['Window band karo', 'Minimize window', 'Maximize window', 'Window switch karo (Alt+Tab)', 'Copy karo', 'Paste karo', 'Select all karo', 'Copy karo ye text: Assalamualaikum'] },
+  { title: 'Click, drag and reminders', items: ['Folder par double click karo', 'Right click on desktop', 'File ko folder par drag karo', '5 minute baad yaad dilao pani pina', 'Timer lagao 10 minute', 'Remind me in 15 minutes to call Ahmed'] },
   { title: 'Image generation', items: ['Generate an image of a futuristic city', 'Ek tasveer banao paharon ki', 'Draw a logo for my shop'] },
   { title: 'Attached file', items: ['Attach a PDF, Word, text or image file below', 'Is file ka summary batao', 'What does this document say about ...?'] },
   { title: 'Web search', items: ['Search the web for latest AI news', 'Internet par search karo ...'] },
   { title: 'Model and voice', items: ['Switch to Gemini', 'Use Groq model', 'Stop speaking', 'Repeat that'] },
   { title: 'General help', items: ['What can you do?', 'Commands batao', 'What time is it?', 'Aaj ki date kya hai?'] },
 ];
+
+// ── Device command planner (v31) ─────────────────────────────────────────────
+// Turns one voice/chat command (Roman Urdu or English) into ordered device
+// steps. Every step carries expect_text: what the companion should verify on
+// screen after running it (empty string = nothing to verify, e.g. wait).
+// Pure function, no I/O — identical copy lives in server.js and
+// VoiceAssistant.jsx so client preview and server planning never diverge.
+const HARVOX_APPS = {
+  whatsapp: 'WhatsApp', youtube: 'YouTube', instagram: 'Instagram',
+  tiktok: 'TikTok', facebook: 'Facebook', chrome: 'Chrome', gmail: 'Gmail',
+  telegram: 'Telegram', spotify: 'Spotify', settings: 'Settings',
+  camera: 'Camera', gallery: 'Gallery', maps: 'Maps', notepad: 'Notepad',
+  calculator: 'Calculator', files: 'Files', zoom: 'Zoom', teams: 'Teams',
+};
+const HARVOX_APP_RE = Object.keys(HARVOX_APPS).join('|');
+const HARVOX_NUM_WORDS = { ek: 1, one: 1, do: 2, two: 2, teen: 3, three: 3, char: 4, four: 4, panch: 5, paanch: 5, five: 5, das: 10, ten: 10, pandrah: 15, fifteen: 15, bees: 20, twenty: 20, tees: 30, thirty: 30 };
+
+function planDeviceCommand(rawText) {
+  const text = String(rawText || '').trim();
+  if (!text) return null;
+  const lower = text.toLowerCase();
+  const clean = (s) => String(s || '').replace(/\s+/g, ' ').replace(/^["'“”]+|["'“”]+$/g, '').trim();
+  const step = (type, extra = {}) => ({ type, expect_text: '', ...extra });
+  const openApp = (app) => step('open_app', { text: app, label: `Open ${HARVOX_APPS[app] || app}`, expect_text: HARVOX_APPS[app] || app });
+  const wait = (ms) => step('wait', { ms, label: 'Wait for the app to load' });
+
+  // 1) Reminder / timer: "5 minute baad yaad dilao X", "timer lagao 10 minute",
+  //    "remind me in 5 minutes to X", "set a timer for 10 minutes".
+  const dur = lower.match(/(\d+|ek|one|do|two|teen|three|char|four|panch|paanch|five|das|ten|pandrah|fifteen|bees|twenty|tees|thirty)\s*(second|sec|minute|min|ghanta|ghante|hour|hr)s?\b/);
+  if (dur && /\b(yaad dilao|yaad dila|remind|reminder|timer|alarm)\b/.test(lower)) {
+    const n = /^\d+$/.test(dur[1]) ? Number(dur[1]) : (HARVOX_NUM_WORDS[dur[1]] || 1);
+    const unitMs = /second|sec/.test(dur[2]) ? 1000 : /ghanta|ghante|hour|hr/.test(dur[2]) ? 3600000 : 60000;
+    const delayMs = Math.min(n * unitMs, 24 * 3600000);
+    let label = clean(text
+      .replace(/\b(\d+|ek|one|do|two|teen|three|char|four|panch|paanch|five|das|ten|pandrah|fifteen|bees|twenty|tees|thirty)\s*(seconds?|secs?|minutes?|mins?|ghanta|ghante|hours?|hrs?)\b/gi, '')
+      .replace(/\b(yaad dilao|yaad dila do|yaad dila|remind me|reminder|timer lagao|timer|alarm lagao|alarm|set a|set|baad|in|for|to|ke liye|karo|please)\b/gi, ''));
+    if (!label) label = 'Timer finished';
+    return { kind: 'reminder', delayMs, minutes: Math.round(delayMs / 60000), text: label,
+      steps: [step('reminder', { text: label, delay_ms: delayMs, label: `Reminder: ${label}`, expect_text: label })] };
+  }
+
+  // 2) Screenshot: "screenshot bhejo/lo", "take a screenshot".
+  if (/\b(screenshot|screen shot)\b/.test(lower)) {
+    return { kind: 'screenshot', steps: [step('screenshot', { label: 'Take a screenshot', expect_text: 'screenshot' })] };
+  }
+
+  // 3) Window control.
+  if (/\b(alt\s*\+?\s*tab|window switch|switch window|dusri window|doosri window|window badlo)\b/.test(lower)) {
+    return { kind: 'window', steps: [step('window_switch', { label: 'Switch window (Alt+Tab)' })] };
+  }
+  const winApp = lower.match(new RegExp(`\\b(${HARVOX_APP_RE})\\b`));
+  if (/\b(minimi[sz]e|chhoti karo|choti karo)\b/.test(lower) && /\b(window|screen)\b|\bminimi[sz]e\b/.test(lower)) {
+    return { kind: 'window', steps: [step('window_minimize', { text: winApp ? winApp[1] : '', label: 'Minimize window' })] };
+  }
+  if (/\b(maximi[sz]e|full screen karo|bari karo|badi karo)\b/.test(lower)) {
+    return { kind: 'window', steps: [step('window_maximize', { text: winApp ? winApp[1] : '', label: 'Maximize window' })] };
+  }
+  if (/\b(window|app)\s+(band|close)\b|\b(close|band karo|band kar do)\s+(the\s+)?(window|app)\b/.test(lower)
+      || (winApp && new RegExp(`\\b${winApp[1]}\\s+(band karo|band kar do|close karo|close)\\b`).test(lower))) {
+    return { kind: 'window', steps: [step('window_close', { text: winApp ? winApp[1] : '', label: 'Close window' })] };
+  }
+
+  // 4) Clipboard set: "copy karo ye text: X", "copy this text X".
+  const clipSet = text.match(/(?:copy karo ye text|copy this text|clipboard (?:mein|me|par)|copy karo|copy)\s*[:\-]?\s*(.+)$/i);
+  if (clipSet && /[:\-]/.test(text.slice(0, text.length - clipSet[1].length)) && clean(clipSet[1])) {
+    const value = clean(clipSet[1]);
+    return { kind: 'clipboard', steps: [step('clipboard_set', { text: value, label: 'Copy text to clipboard', expect_text: value.slice(0, 60) })] };
+  }
+  if (/\b(select all|sab select|poora select|pura select|ctrl\s*\+?\s*a)\b/.test(lower)) {
+    return { kind: 'clipboard', steps: [step('select_all', { label: 'Select all (Ctrl+A)' })] };
+  }
+  if (/\b(paste karo|paste kar do|paste|chipkao|ctrl\s*\+?\s*v)\b/.test(lower)) {
+    return { kind: 'clipboard', steps: [step('clipboard_paste', { label: 'Paste (Ctrl+V)' })] };
+  }
+  if (/\b(copy karo|copy kar do|copy|ctrl\s*\+?\s*c)\b/.test(lower)) {
+    return { kind: 'clipboard', steps: [step('clipboard_copy', { label: 'Copy selection (Ctrl+C)' })] };
+  }
+
+  // 5) Drag: "X ko Y par drag karo", "drag X to Y".
+  const dragUr = text.match(/^(.+?)\s+ko\s+(.+?)\s+(?:par|pe|tak)\s+drag\s*(?:karo|kar do)?$/i);
+  const dragEn = text.match(/\bdrag\s+(.+?)\s+to\s+(.+)$/i);
+  const drag = dragUr || dragEn;
+  if (drag) {
+    const from = clean(drag[1].replace(/\b(laptop|phone|mobile|par)\b/gi, ''));
+    const to = clean(drag[2]);
+    return { kind: 'drag', steps: [step('drag', { from_text: from, to_text: to, label: `Drag ${from} to ${to}`, expect_text: to })] };
+  }
+
+  // 6) Double / right click: "X par double click karo", "right click on X".
+  const dbl = text.match(/(?:(.+?)\s+par\s+)?double\s*click\s*(?:karo|kar do)?\s*(?:on\s+)?(.*)$/i);
+  if (/\bdouble\s*click\b/.test(lower)) {
+    const target = clean((dbl && (dbl[1] || dbl[2])) || '');
+    return { kind: 'click', steps: [step('double_click', { text: target, target, label: `Double click ${target}`.trim(), expect_text: target })] };
+  }
+  const rgt = text.match(/(?:(.+?)\s+par\s+)?right\s*click\s*(?:karo|kar do)?\s*(?:on\s+)?(.*)$/i);
+  if (/\bright\s*click\b/.test(lower)) {
+    const target = clean((rgt && (rgt[1] || rgt[2])) || '');
+    return { kind: 'click', steps: [step('right_click', { text: target, target, label: `Right click ${target}`.trim(), expect_text: target })] };
+  }
+
+  // 7) WhatsApp / Telegram message: "WhatsApp par Ahmed ko message bhejo: hello",
+  //    "send hello to Ahmed on WhatsApp".
+  const msgUr = text.match(new RegExp(`\\b(whatsapp|telegram)\\s+par\\s+(.+?)\\s+ko\\s+(?:message\\s+)?(?:bhejo|bhej do|likho)\\s*[:\\-]?\\s*(.*)$`, 'i'));
+  const msgEn = text.match(/\bsend\s+(?:a\s+message\s+)?["']?(.+?)["']?\s+to\s+(.+?)\s+on\s+(whatsapp|telegram)\b/i);
+  if (msgUr || msgEn) {
+    const app = (msgUr ? msgUr[1] : msgEn[3]).toLowerCase();
+    const contact = clean(msgUr ? msgUr[2] : msgEn[2]);
+    const body = clean(msgUr ? msgUr[3] : msgEn[1]);
+    const steps = [openApp(app), wait(2500),
+      step('click', { text: 'Search', target: 'Search', label: 'Tap search', expect_text: 'Search' }),
+      step('type_text', { text: contact, label: `Type contact ${contact}`, expect_text: contact }),
+      wait(1200),
+      step('click', { text: contact, target: contact, label: `Open chat with ${contact}`, expect_text: contact })];
+    if (body) steps.push(
+      step('type_text', { text: body, label: 'Type the message', expect_text: body.slice(0, 60) }),
+      step('press_key', { key: 'enter', label: 'Send message', expect_text: body.slice(0, 60) }));
+    return { kind: 'message', app, contact, steps };
+  }
+
+  // 8) Play / search inside an app: "YouTube par Vida Loca chalao",
+  //    "play Vida Loca on YouTube", "gaana chalao Vida Loca".
+  const playUr = text.match(new RegExp(`\\b(${HARVOX_APP_RE})\\s+par\\s+(.+?)\\s+(?:chalao|chala do|play karo|lagao|laga do)\\s*$`, 'i'));
+  const playEn = text.match(new RegExp(`\\bplay\\s+(.+?)\\s+on\\s+(${HARVOX_APP_RE})\\b`, 'i'));
+  const song = text.match(/\b(?:gaana|gana|song|video)\s+(?:chalao|chala do|lagao|play karo)\s*[:\-]?\s*(.+)$/i)
+    || text.match(/^(.+?)\s+(?:gaana|gana|song)\s+(?:chalao|chala do|lagao)\s*$/i);
+  if (playUr || playEn || song) {
+    const app = playUr ? playUr[1].toLowerCase() : playEn ? playEn[2].toLowerCase() : 'youtube';
+    const query = clean(playUr ? playUr[2] : playEn ? playEn[1] : song[1]);
+    if (query) return { kind: 'play', app, query, steps: [
+      openApp(app), wait(2500),
+      step('click', { text: 'Search', target: 'Search', label: 'Tap search', expect_text: 'Search' }),
+      step('type_text', { text: query, label: `Search ${query}`, expect_text: query }),
+      step('press_key', { key: 'enter', label: 'Submit search', expect_text: query }),
+      wait(2000),
+      step('click', { text: query, target: query, label: 'Play the first result', expect_text: 'playing' }),
+    ] };
+  }
+
+  // 9) Search inside an app without play: "YouTube par X search karo".
+  const searchApp = text.match(new RegExp(`\\b(${HARVOX_APP_RE})\\s+par\\s+(.+?)\\s+search\\s*(?:karo|kar do)?\\s*$`, 'i'));
+  if (searchApp) {
+    const app = searchApp[1].toLowerCase(); const query = clean(searchApp[2]);
+    return { kind: 'search', app, query, steps: [
+      openApp(app), wait(2500),
+      step('click', { text: 'Search', target: 'Search', label: 'Tap search', expect_text: 'Search' }),
+      step('type_text', { text: query, label: `Search ${query}`, expect_text: query }),
+      step('press_key', { key: 'enter', label: 'Submit search', expect_text: query }),
+    ] };
+  }
+
+  // 10) Web search: "laptop par search karo X", "search X on my laptop".
+  const webSearch = text.match(/\bsearch\s*(?:karo|kar do)?\s*[:\-]?\s+(.+)$/i);
+  if (webSearch && /\b(laptop|computer|pc|phone|mobile|google|web|internet)\b/.test(lower)) {
+    const query = clean(webSearch[1].replace(/\b(on my|on the|laptop|computer|pc|phone|mobile)\b/gi, ''));
+    if (query) return { kind: 'search', query, steps: [
+      step('search_web', { query, text: query, label: `Search the web for ${query}`, expect_text: query })] };
+  }
+
+  // 11) Type text: "type karo hello", "likho hello".
+  const typeM = text.match(/\b(?:type karo|type kar do|type|likho|likh do)\s*[:\-]?\s+(.+)$/i);
+  if (typeM && /\b(laptop|computer|pc|phone|mobile)\b/.test(lower) || (typeM && /^(type|likho)\b/i.test(text))) {
+    const value = clean(typeM[1].replace(/\b(laptop par|phone par|mobile par)\b/gi, ''));
+    if (value) return { kind: 'type', steps: [step('type_text', { text: value, label: 'Type text', expect_text: value.slice(0, 60) })] };
+  }
+
+  // 12) Click: "X par click karo", "click on X".
+  const clickUr = text.match(/^(.+?)\s+par\s+click\s*(?:karo|kar do)?$/i);
+  const clickEn = text.match(/\bclick\s+(?:on\s+)?(.+)$/i);
+  if (clickUr || clickEn) {
+    const target = clean((clickUr ? clickUr[1] : clickEn[1]).replace(/\b(laptop|phone|mobile)\b/gi, ''));
+    if (target) return { kind: 'click', steps: [step('click', { text: target, target, label: `Click ${target}`, expect_text: target })] };
+  }
+
+  // 13) Open app: "Open WhatsApp", "YouTube kholo", "laptop par Chrome kholo".
+  const openM = lower.match(new RegExp(`\\b(?:(?:open|kholo|chalao|launch|start)\\s+(${HARVOX_APP_RE})|(${HARVOX_APP_RE})\\s+(?:kholo|chalao|open karo|open))\\b`));
+  if (openM) {
+    const app = openM[1] || openM[2];
+    return { kind: 'open_app', app, steps: [openApp(app), wait(1500)] };
+  }
+
+  return null;
+}
 
 function detectModelSwitch(text) {
   const lower = text.toLowerCase().trim();
@@ -631,6 +816,16 @@ export default function VoiceAssistant() {
   const [showControls,        setShowControls]        = useState(false);
   const [audioLevel,          setAudioLevel]          = useState(0);
   const [conversationHistory, setConversationHistory] = useState([]);
+  // Voice chat session: one chatId is reused for every turn so the server
+  // keeps conversation context instead of starting a new chat each turn.
+  // Persisted so a page reload continues the same session; clearing the
+  // history (or saying "new conversation") starts a fresh one.
+  const [voiceChatId, setVoiceChatId] = useState(() => {
+    try { return localStorage.getItem('harvox_voice_chat_id') || null; } catch { return null; }
+  });
+  // Sensitive device command awaiting explicit confirmation. Nothing is
+  // queued to a device while this is set.
+  const [pendingDeviceConfirm, setPendingDeviceConfirm] = useState(null);
   const [showHistory,         setShowHistory]         = useState(false);
   const [retryCount,          setRetryCount]          = useState(0);
   const [attachedFile,        setAttachedFile]        = useState(null);
@@ -733,6 +928,9 @@ export default function VoiceAssistant() {
   const selectedVoiceRef        = useRef(selectedVoice);
   const voiceSpeedRef           = useRef(voiceSpeed);
   const voiceLanguageRef        = useRef(voiceLanguage);
+  const voiceChatIdRef          = useRef(voiceChatId);
+  const conversationHistoryRef  = useRef(conversationHistory);
+  const pendingDeviceConfirmRef = useRef(pendingDeviceConfirm);
   const thinkingRef             = useRef(thinking);
   const speakingRef             = useRef(speaking);
 
@@ -750,6 +948,9 @@ export default function VoiceAssistant() {
   useEffect(() => { selectedVoiceRef.current       = selectedVoice; },       [selectedVoice]);
   useEffect(() => { voiceSpeedRef.current          = voiceSpeed; },          [voiceSpeed]);
   useEffect(() => { voiceLanguageRef.current       = voiceLanguage; },       [voiceLanguage]);
+  useEffect(() => { voiceChatIdRef.current         = voiceChatId; },         [voiceChatId]);
+  useEffect(() => { conversationHistoryRef.current = conversationHistory; }, [conversationHistory]);
+  useEffect(() => { pendingDeviceConfirmRef.current = pendingDeviceConfirm; }, [pendingDeviceConfirm]);
   useEffect(() => { thinkingRef.current            = thinking; },            [thinking]);
   useEffect(() => { speakingRef.current            = speaking; },            [speaking]);
 
@@ -1249,9 +1450,163 @@ export default function VoiceAssistant() {
     } finally { setImageBusy(false); setThinking(false); isProcessingRef.current = false; }
   };
 
+  // ── Reminders / timers (v31): localStorage + browser notification + voice.
+  const reminderTimersRef = useRef([]);
+  const armReminder = useCallback((reminder) => {
+    const delay = Math.max(0, reminder.at - Date.now());
+    const id = setTimeout(() => {
+      try {
+        const saved = JSON.parse(localStorage.getItem('harvox_reminders') || '[]')
+          .filter((r) => r.id !== reminder.id);
+        localStorage.setItem('harvox_reminders', JSON.stringify(saved));
+      } catch { /* storage unavailable */ }
+      const msg = `Reminder: ${reminder.text}`;
+      setResponse(msg); speak(msg);
+      try {
+        if ('Notification' in window && Notification.permission === 'granted') {
+          new Notification('HARVOX reminder', { body: reminder.text });
+        }
+      } catch { /* notifications unavailable */ }
+    }, Math.min(delay, 2147483647));
+    reminderTimersRef.current.push(id);
+  }, []);
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('harvox_reminders') || '[]');
+      const future = saved.filter((r) => r && r.at > Date.now());
+      localStorage.setItem('harvox_reminders', JSON.stringify(future));
+      future.forEach(armReminder);
+    } catch { /* storage unavailable */ }
+    return () => reminderTimersRef.current.forEach(clearTimeout);
+  }, [armReminder]);
+
+
+  // ── Voice session helpers ────────────────────────────────────────────────
+  const rememberVoiceChatId = useCallback((id) => {
+    if (!id || id === voiceChatIdRef.current) return;
+    voiceChatIdRef.current = id;
+    setVoiceChatId(id);
+    try { localStorage.setItem('harvox_voice_chat_id', id); } catch { /* storage unavailable */ }
+  }, []);
+
+  const startNewVoiceSession = useCallback(() => {
+    voiceChatIdRef.current = null;
+    setVoiceChatId(null);
+    setConversationHistory([]);
+    try { localStorage.removeItem('harvox_voice_chat_id'); } catch { /* storage unavailable */ }
+  }, []);
+
+  // Sensitive = sends something to another person, exposes the screen,
+  // types/pastes content, closes a window, or deletes/installs/downloads.
+  // These always need explicit confirmation and are never queued first.
+  // Auto-approve does not bypass this check.
+  const describeSensitiveCommand = (plan, text) => {
+    if (plan?.kind === 'message') {
+      const app = plan.app === 'telegram' ? 'Telegram' : 'WhatsApp';
+      const body = plan.steps?.find((st) => st.type === 'type_text' && st.text !== plan.contact)?.text;
+      return body
+        ? `send "${body}" to ${plan.contact} on ${app}`
+        : `open your ${app} chat with ${plan.contact} and send a message`;
+    }
+    if (plan?.kind === 'screenshot') return 'take a screenshot of your paired device';
+    if (plan?.kind === 'clipboard') return 'change or paste clipboard content on your paired device';
+    if (plan?.kind === 'type') return 'type text on your paired device';
+    if (plan?.kind === 'window' && plan.steps?.some((st) => st.type === 'window_close')) return 'close a window on your paired device';
+    if (/\b(delete|remove|uninstall|install|download|send|bhejo|hatao|mitao)\b/i.test(text || '')) {
+      return `run this device command: "${String(text).slice(0, 120)}"`;
+    }
+    return null;
+  };
+
+  const isSensitiveTaskPlan = (plan) => {
+    const haystack = JSON.stringify(plan?.steps || []).toLowerCase();
+    return /whatsapp|telegram|send_message|send message|delete|remove|uninstall|install|download|screenshot|clipboard|type_text/.test(haystack);
+  };
+
+  // Queues a device command. Callers must confirm sensitive commands first;
+  // this function is only reached directly for non-sensitive commands or
+  // after the user confirms.
+  const queueDeviceCommand = useCallback(async (text, plan, deviceWord) => {
+    try {
+      setThinking(true);
+      const { data: devData } = await devicesAPI.list();
+      const rawDevices = devData?.devices || devData || [];
+      const devices = Array.isArray(rawDevices) ? rawDevices : [];
+      const wantMobile = deviceWord ? /phone|mobile/i.test(deviceWord) : true;
+      const typeMatch = (d) => (wantMobile ? d.type === 'mobile' : d.type !== 'mobile');
+      // Prefer an online device of the asked type; if it is offline,
+      // still queue the task on it — it runs when the device returns.
+      const target = devices.find(d => d.online && typeMatch(d))
+        || devices.find(d => d.online)
+        || devices.find(typeMatch)
+        || devices[0];
+      if (!target) {
+        const msg = 'No device is paired yet. Open Devices, pair your laptop or phone, then try again.';
+        setResponse(msg); speak(msg);
+      } else {
+        await devicesAPI.createTask({ deviceId: target.id, title: text.slice(0, 120), instruction: text, steps: plan ? plan.steps : [], source: 'voice' });
+        const label = target.name || target.type || 'device';
+        const stepNote = plan && plan.steps.length > 1 ? ` I planned ${plan.steps.length} steps.` : '';
+        const shotNote = plan?.kind === 'screenshot' ? ' The screenshot will appear in Devices and task history.' : '';
+        const msg = target.online
+          ? `Sent to your ${label}.${stepNote}${shotNote} I will report when it finishes.`
+          : `Your ${label} is offline, so I queued this task. It will run as soon as the device comes online.`;
+        setResponse(msg); speak(msg);
+      }
+    } catch (e) {
+      const msg = 'I could not send that to your device. Check the Devices page and try again.';
+      setResponse(msg); setHasError(true); setErrorMsg(msg); speak(msg);
+    } finally { setThinking(false); isProcessingRef.current = false; setTranscript(''); }
+  }, [speak]);
+
+  const confirmPendingDeviceCommand = useCallback(() => {
+    const pending = pendingDeviceConfirmRef.current;
+    if (!pending) return;
+    setPendingDeviceConfirm(null);
+    pendingDeviceConfirmRef.current = null;
+    if (Date.now() - pending.requestedAt > 120000) {
+      const msg = 'That confirmation expired, so nothing was sent. Please repeat the command if you still want it.';
+      setResponse(msg); speak(msg);
+      isProcessingRef.current = false; setTranscript('');
+      return;
+    }
+    queueDeviceCommand(pending.text, pending.plan, pending.deviceWord);
+  }, [queueDeviceCommand, speak]);
+
+  const cancelPendingDeviceCommand = useCallback(() => {
+    if (!pendingDeviceConfirmRef.current) return;
+    setPendingDeviceConfirm(null);
+    pendingDeviceConfirmRef.current = null;
+    const msg = 'Cancelled. Nothing was sent or queued.';
+    setResponse(msg); speak(msg);
+    isProcessingRef.current = false; setTranscript('');
+  }, [speak]);
+
   // ── askAI — reads model + speak via refs; wrapped in useCallback ──────────
   const askAI = useCallback(async (text) => {
     if (!text?.trim()) { isProcessingRef.current = false; return; }
+
+    // Handle pending sensitive-device confirmation via voice. Until the
+    // user clearly says yes, the command is not queued anywhere.
+    if (pendingDeviceConfirmRef.current) {
+      const lower = text.toLowerCase().trim();
+      const approve = ['yes','approve','execute','run','confirm','send it','okay','ok','haji','haan','han','bhej do','bhejo','kar do','kar lo','theek','thek'];
+      const reject  = ['no','cancel','stop','reject','nah','nhi','nahi','roko','ruk','rehne do','rehn do','mat',"don't",'do not','never'];
+      const saidWord = (words) => words.some((p) =>
+        new RegExp(`\\b${p.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&')}\\b`).test(lower));
+      if (saidWord(reject)) {
+        cancelPendingDeviceCommand();
+      } else if (saidWord(approve)) {
+        confirmPendingDeviceCommand();
+      } else {
+        speak('Please say yes to confirm, or no to cancel. Nothing has been sent yet.', () => {
+          if (continuousRef.current) setTimeout(() => startListeningRef.current?.(), 600);
+        });
+        isProcessingRef.current = false;
+        setTranscript('');
+      }
+      return;
+    }
 
     // Handle pending plan approval via voice
     if (pendingPlanApprovalRef.current && taskPlanRef.current) {
@@ -1259,7 +1614,7 @@ export default function VoiceAssistant() {
       const approve = ['yes','approve','execute','run','confirm','okay','ok','haji','haan','han','chalao','kar do','kar lo','theek','thek'];
       const reject  = ['no','cancel','stop','reject','nah','nhi','nahi','roko','ruk','rehne do','rehn do','mat',"don't",'do not','never'];
       const saidWord = (words) => words.some((p) =>
-        new RegExp(`\\b${p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(lower));
+        new RegExp(`\\b${p.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&')}\\b`).test(lower));
       if (saidWord(reject)) {
         setPendingPlanApproval(false);
         setTaskPlan(null);
@@ -1279,6 +1634,12 @@ export default function VoiceAssistant() {
 
 
     const lowerText = text.toLowerCase().trim();
+    // Start a fresh voice session (new chatId, context reset)
+    if (/\b(new conversation|new chat|start over|nayi baat|nai baat|naya chat)\b/.test(lowerText)) {
+      startNewVoiceSession();
+      const msg = 'Started a new conversation. Previous voice context cleared.';
+      setResponse(msg); speak(msg); isProcessingRef.current = false; setTranscript(''); return;
+    }
     // Help / commands list
     if (/\b(what can you do|commands|help|kya kar sakte|kya kya kar)\b/.test(lowerText)) {
       setShowCommands(true);
@@ -1330,39 +1691,58 @@ export default function VoiceAssistant() {
       return;
     }
 
-    // Device command: "laptop par ...", "phone par ...", "open ... on my laptop"
+    // Device command (v31 planner): multi-step play/message, window,
+    // clipboard, drag/click, screenshot, reminders — Roman Urdu + English.
+    const plan = planDeviceCommand(text);
     const deviceMatch = text.match(/\b(laptop|computer|pc|phone|mobile)\b/i);
-    const actionMatch = text.match(/\b(open|close|click|type|search|play|pause|scroll|download|install|delete|send|kholo|band karo|chalao|likho|bhejo)\b/i);
-    const appMatch = text.match(/\b(?:(?:open|kholo|chalao|launch|start)\s+(whatsapp|youtube|instagram|tiktok|facebook|chrome|gmail|telegram|spotify|settings|camera|gallery|maps)|(whatsapp|youtube|instagram|tiktok|facebook|chrome|gmail|telegram|spotify|settings|camera|gallery|maps)\s+(?:kholo|chalao|open karo))\b/i);
-    if (actionMatch && (deviceMatch || appMatch)) {
+    if (plan?.kind === 'reminder') {
+      const reminder = { id: `${Date.now()}`, text: plan.text, at: Date.now() + plan.delayMs };
       try {
-        setThinking(true);
+        const saved = JSON.parse(localStorage.getItem('harvox_reminders') || '[]');
+        saved.push(reminder);
+        localStorage.setItem('harvox_reminders', JSON.stringify(saved));
+        if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission();
+      } catch { /* storage unavailable; timer below still runs */ }
+      armReminder(reminder);
+      // Also send a reminder step to an online paired device, best effort.
+      try {
         const { data: devData } = await devicesAPI.list();
-        const rawDevices = devData?.devices || devData || [];
-        const devices = Array.isArray(rawDevices) ? rawDevices : [];
-        const wantMobile = deviceMatch ? /phone|mobile/i.test(deviceMatch[1]) : true;
-        const typeMatch = (d) => (wantMobile ? d.type === 'mobile' : d.type !== 'mobile');
-        // Prefer an online device of the asked type; if it is offline,
-        // still queue the task on it — it runs when the device returns.
-        const target = devices.find(d => d.online && typeMatch(d))
-          || devices.find(d => d.online)
-          || devices.find(typeMatch)
-          || devices[0];
-        if (!target) {
-          const msg = 'No device is paired yet. Open Devices, pair your laptop or phone, then try again.';
-          setResponse(msg); speak(msg);
-        } else {
-          await devicesAPI.createTask({ deviceId: target.id, title: text.slice(0, 120), instruction: text, steps: appMatch ? [{ type: 'open_app', text: (appMatch[1]||appMatch[2]).toLowerCase() }] : [], source: 'voice' });
-          const label = target.name || target.type || 'device';
-          const msg = target.online
-            ? `Sent to your ${label}. I will report when it finishes.`
-            : `Your ${label} is offline, so I queued this task. It will run as soon as the device comes online.`;
-          setResponse(msg); speak(msg);
-        }
-      } catch (e) {
-        const msg = 'I could not send that to your device. Check the Devices page and try again.';
-        setResponse(msg); setHasError(true); setErrorMsg(msg); speak(msg);
-      } finally { setThinking(false); isProcessingRef.current = false; }
+        const devices = Array.isArray(devData?.devices) ? devData.devices : [];
+        const online = devices.find((d) => d.online);
+        if (online) await devicesAPI.createTask({ deviceId: online.id, title: text.slice(0, 120), instruction: text, steps: plan.steps, source: 'voice' });
+      } catch { /* local reminder already set */ }
+      const mins = Math.max(1, Math.round(plan.delayMs / 60000));
+      const msg = plan.delayMs < 60000
+        ? `Timer set. I will remind you in ${Math.round(plan.delayMs / 1000)} seconds: ${plan.text}.`
+        : `Reminder set for ${mins} minute${mins === 1 ? '' : 's'} from now: ${plan.text}.`;
+      setResponse(msg); speak(msg);
+      isProcessingRef.current = false; setTranscript('');
+      return;
+    }
+    const actionMatch = text.match(/\b(open|close|click|type|search|play|pause|scroll|download|install|delete|send|kholo|band karo|chalao|likho|bhejo)\b/i);
+    if (plan || (actionMatch && deviceMatch)) {
+      const sensitiveSummary = describeSensitiveCommand(plan, text);
+      if (sensitiveSummary) {
+        // Confirm first — do not queue anything to the device yet.
+        const pending = {
+          text,
+          plan,
+          deviceWord: deviceMatch ? deviceMatch[1] : null,
+          summary: sensitiveSummary,
+          requestedAt: Date.now(),
+        };
+        pendingDeviceConfirmRef.current = pending;
+        setPendingDeviceConfirm(pending);
+        const msg = `Please confirm: should I ${sensitiveSummary}? Say yes to confirm or no to cancel. Nothing has been sent yet.`;
+        setResponse(msg);
+        speak(msg, () => {
+          if (continuousRef.current) setTimeout(() => startListeningRef.current?.(), 600);
+        });
+        isProcessingRef.current = false;
+        setTranscript('');
+        return;
+      }
+      await queueDeviceCommand(text, plan, deviceMatch ? deviceMatch[1] : null);
       return;
     }
 
@@ -1376,9 +1756,20 @@ export default function VoiceAssistant() {
         const model = AI_MODELS[selectedModelIdxRef.current];
         const { data } = await aiAPI.chat({
           message: text,
+          // Continue the same voice session every turn. On the first turn
+          // this is undefined and the server creates the chat; its id is
+          // captured below and reused from then on.
+          chatId: voiceChatIdRef.current || undefined,
+          // Fallback context if the server does not return/use a chatId.
+          history: [...conversationHistoryRef.current].reverse().slice(-10)
+            .flatMap((h) => [
+              { role: 'user', content: h.query },
+              ...(h.response ? [{ role: 'assistant', content: h.response }] : []),
+            ]),
           provider: model.provider,
           model: model.model,
         });
+        rememberVoiceChatId(data?.chatId || data?.chat?._id || data?.chat?.id || null);
 
         // ── Auto model switching detection ──
         if (data.isFailover) {
@@ -1409,7 +1800,7 @@ export default function VoiceAssistant() {
             const cleanTxt = reply.replace(planRegex, '').trim();
             setResponse(cleanTxt);
             setTaskPlan(plan);
-            if (autoApproveRef.current) {
+            if (autoApproveRef.current && !isSensitiveTaskPlan(plan)) {
               setExecutingPlan(plan);
               if (cleanTxt) speak(cleanTxt);
             } else {
@@ -1478,7 +1869,7 @@ export default function VoiceAssistant() {
     };
 
     await attemptRequest();
-  }, [speak]); // speak is stable
+  }, [speak, queueDeviceCommand, confirmPendingDeviceCommand, cancelPendingDeviceCommand, startNewVoiceSession, rememberVoiceChatId]);
 
   // keep a ref to askAI so the SR onend handler always calls the latest version
   const askAIRef = useRef(askAI);
@@ -1644,12 +2035,13 @@ export default function VoiceAssistant() {
 
   // ── Derived UI state ───────────────────────────────────────────────────────
   const statusText =
-    listening && pendingPlanApproval ? 'Waiting for voice confirmation… "Yes" or "No"' :
+    listening && (pendingPlanApproval || pendingDeviceConfirm) ? 'Waiting for voice confirmation… "Yes" or "No"' :
     listening ? 'Listening… speak your command.' :
     thinking  ? 'Processing your request…' :
     speaking  ? 'AI is responding…' :
     hasError  ? errorMsg || 'System error encountered.' :
     executingPlan ? 'Executing task plan…' :
+    pendingDeviceConfirm ? 'Confirmation needed — nothing sent yet' :
     pendingPlanApproval ? 'Waiting for approval…' :
     retryCount > 0 ? `Retrying… (attempt ${retryCount + 1})` :
     'Tap the orb to speak';
@@ -2135,7 +2527,7 @@ export default function VoiceAssistant() {
               className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl border border-white/8 bg-white/3 hover:bg-white/5 transition-colors text-[10px] font-orbitron font-bold tracking-widest text-gray-500 uppercase">
               <div className="flex items-center gap-2"><Clock size={10} />Session History ({conversationHistory.length})</div>
               <div className="flex items-center gap-2">
-                <button onClick={(e) => { e.stopPropagation(); setConversationHistory([]); }}
+                <button onClick={(e) => { e.stopPropagation(); startNewVoiceSession(); }}
                   className="text-[11px] font-mono text-gray-600 hover:text-rose-400 transition-colors" title="Clear history">
                   <Trash2 size={8} />
                 </button>
@@ -2158,6 +2550,38 @@ export default function VoiceAssistant() {
             </AnimatePresence>
           </div>
         )}
+
+
+        {/* ── Sensitive Device Command Confirmation ── */}
+        <AnimatePresence>
+          {pendingDeviceConfirm && (
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+              className="fixed inset-0 z-[999] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+              <motion.div initial={{ scale: 0.95, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.95, y: 20 }}
+                className="w-full max-w-lg overflow-hidden border border-white/10 rounded-2xl bg-[#0b0a14]/95 shadow-2xl p-6 relative" style={{ boxShadow: '0 0 40px rgba(251, 191, 36, 0.2)' }}>
+                <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-400 to-rose-400" />
+                <h2 className="font-orbitron font-bold text-lg text-white mb-2 tracking-wider flex items-center gap-2">
+                  <Shield className="text-amber-400 shrink-0 animate-pulse" size={18} />
+                  CONFIRM BEFORE SENDING
+                </h2>
+                <p className="text-sm text-gray-300 mb-3">
+                  Should I {pendingDeviceConfirm.summary}?
+                </p>
+                <p className="text-xs text-muted mb-6 font-mono">
+                  Nothing has been sent or queued yet. Say{' '}
+                  <span className="text-neon-blue font-bold">"Yes"</span> or click{' '}
+                  <span className="text-neon-blue font-bold">"Confirm"</span> to continue, or{' '}
+                  <span className="text-rose-400 font-bold">"No"</span> to cancel.
+                  This confirmation expires after 2 minutes.
+                </p>
+                <div className="flex items-center justify-end gap-3">
+                  <button onClick={cancelPendingDeviceCommand} className="px-5 py-2.5 rounded-xl font-orbitron text-xs font-bold tracking-wider text-rose-400 border border-rose-500/20 hover:border-rose-500/40 bg-rose-950/10 hover:bg-rose-950/20 transition-all duration-300">Cancel</button>
+                  <button onClick={confirmPendingDeviceCommand} className="px-6 py-2.5 rounded-xl font-orbitron text-xs font-bold tracking-wider text-white border border-amber-400/40 bg-amber-400/15 hover:bg-amber-400/25 transition-all duration-300">Confirm</button>
+                </div>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* ── Safety Confirmation Modal ── */}
         <AnimatePresence>

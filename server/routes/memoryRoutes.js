@@ -18,7 +18,9 @@ import {
   summarizeIdentity,
   detectConflicts,
   autoTagMemory,
-  triggerLearning
+  triggerLearning,
+  trainBrain,
+  cleanupSeededIdentity
 } from '../controllers/memoryController.js';
 
 const router = express.Router();
@@ -39,6 +41,8 @@ router.post('/summarize-identity', summarizeIdentity);
 router.get('/detect-conflicts', detectConflicts);
 router.post('/auto-tag', autoTagMemory);
 router.post('/learn', triggerLearning);
+router.post('/train', trainBrain);
+router.post('/cleanup-seeded', cleanupSeededIdentity);
 router.put('/:id', updateMemory);
 router.put('/:id/pin', togglePinMemory);
 router.put('/:id/archive', toggleArchiveMemory);

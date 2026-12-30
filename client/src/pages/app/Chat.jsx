@@ -9,7 +9,7 @@ import {
   Search, Trash2, LogOut, RotateCcw, History, Zap, AlertTriangle,
   BookOpen, Code2, PenLine, Folder, Tag, Pencil, Check
 } from 'lucide-react';
-import { aiAPI, chatAPI, compareAPI, webSearchAPI, imageAPI } from '../../services/api';
+import { aiAPI, chatAPI, compareAPI, webSearchAPI, imageAPI, devicesAPI } from '../../services/api';
 import Sidebar from '../../components/layout/Sidebar';
 import { useAuthStore } from '../../store/authStore';
 import { useSidebarStore } from '../../store/sidebarStore';
@@ -809,6 +809,33 @@ export default function Chat() {
     });
 
     try {
+      // Device command typed in chat (v31): strong patterns only, so normal
+      // questions still go to the AI. The server planner turns the
+      // instruction into multi-step device steps with expect_text.
+      const deviceCommand = !attachedFile && (
+        /\b(laptop|computer|pc|phone|mobile)\s+par\b/i.test(msg)
+        || /\b(youtube|spotify)\s+par\s+.+\s+(chalao|chala do|play karo|lagao)\s*$/i.test(msg)
+        || /\b(whatsapp|telegram)\s+par\s+.+\s+ko\s+(message\s+)?(bhejo|bhej do)\b/i.test(msg)
+        || /^\s*(screenshot\s+(bhejo|lo|le lo)|take a screenshot|window\s+(band karo|switch karo)|minimize window|maximize window)\s*$/i.test(msg)
+      );
+      if (deviceCommand) {
+        const { data: devData } = await devicesAPI.list();
+        const devices = Array.isArray(devData?.devices) ? devData.devices : [];
+        const wantMobile = /\b(phone|mobile)\b/i.test(msg);
+        const typeMatch = (d) => (wantMobile ? d.type === 'mobile' : d.type !== 'mobile');
+        const target = devices.find((d) => d.online && typeMatch(d))
+          || devices.find((d) => d.online) || devices.find(typeMatch) || devices[0];
+        if (!target) {
+          finishAssistant({ content: 'No device is paired yet. Open Devices, pair your laptop or phone, then try again.' });
+        } else {
+          await devicesAPI.createTask({ deviceId: target.id, title: msg.slice(0, 120), instruction: msg, steps: [], source: 'chat' });
+          const label = target.name || target.type || 'device';
+          finishAssistant({ content: target.online
+            ? `Sent to your ${label}. The result and any screenshot will appear in Devices and task history.`
+            : `Your ${label} is offline, so I queued this task. It will run as soon as the device comes online.` });
+        }
+        return;
+      }
       if (imageMode) {
         // Composer Image mode: result lands in the chat with a download.
         const { data } = await imageAPI.generate(msg);

@@ -483,7 +483,8 @@ CREATE POLICY voice_sessions_all_policy ON public.voice_sessions FOR ALL USING (
 CREATE POLICY automation_history_all_policy ON public.automation_history FOR ALL USING (auth.uid() = user_id OR public.is_admin(auth.uid()));
 
 -- Policies for public.brain_memory
-CREATE POLICY brain_memory_all_policy ON public.brain_memory FOR ALL USING (auth.uid() = user_id OR public.is_admin(auth.uid()));
+DROP POLICY IF EXISTS brain_memory_all_policy ON public.brain_memory;
+CREATE POLICY brain_memory_owner_policy ON public.brain_memory FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
 
 -- Policies for public.developer_history
 CREATE POLICY developer_history_all_policy ON public.developer_history FOR ALL USING (auth.uid() = user_id OR public.is_admin(auth.uid()));
@@ -676,3 +677,18 @@ DROP POLICY IF EXISTS device_tasks_all_policy ON public.device_tasks;
 CREATE POLICY device_tasks_all_policy ON public.device_tasks FOR ALL
   USING (auth.uid() = user_id OR public.is_admin(auth.uid()))
   WITH CHECK (auth.uid() = user_id OR public.is_admin(auth.uid()));
+
+-- v32: Brain privacy + automation schedules
+CREATE UNIQUE INDEX IF NOT EXISTS idx_brain_memory_user_cat_key ON public.brain_memory(user_id, category, key) WHERE category <> 'activity';
+CREATE TABLE IF NOT EXISTS public.automation_schedules (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+  device_id uuid NOT NULL,
+  recipe_id text NOT NULL, title text NOT NULL, instruction text NOT NULL,
+  run_time text NOT NULL, timezone text DEFAULT 'Asia/Karachi',
+  enabled boolean DEFAULT true, last_run_date text,
+  created_at timestamptz DEFAULT now()
+);
+ALTER TABLE public.automation_schedules ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS automation_schedules_owner_policy ON public.automation_schedules;
+CREATE POLICY automation_schedules_owner_policy ON public.automation_schedules FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);

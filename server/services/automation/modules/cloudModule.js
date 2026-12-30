@@ -100,7 +100,7 @@ async function getEnvVars(userId) {
     data.split('\n').forEach(line => {
       const parts = line.split('=');
       if (parts[0] && parts[1]) {
-        vars[parts[0].trim()] = parts[1].trim();
+        vars[parts[0].trim()] = '***hidden***';
       }
     });
     await logActivity(userId, 'env_read', 'Read workspace environmental keys');

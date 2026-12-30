@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { Component, lazy, Suspense, useEffect, useState } from 'react';
 import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useAuthStore } from './store/authStore';
@@ -71,6 +71,28 @@ function CounterSplash({ onDone }) {
       <p className="relative mt-6 text-sm text-slate-400">Opening your AI workspace…</p>
     </div>
   );
+}
+
+// Crash fallback: a render/lazy-chunk error shows a clean recovery screen
+// instead of a blank page. Reload also picks up a fresh deploy's chunks.
+class AppErrorBoundary extends Component {
+  constructor(props) { super(props); this.state = { hasError: false }; }
+  static getDerivedStateFromError() { return { hasError: true }; }
+  componentDidCatch(error, info) { console.error('[HARVOX] UI crash:', error, info?.componentStack); }
+  render() {
+    if (!this.state.hasError) return this.props.children;
+    return (
+      <div className="fixed inset-0 z-[95] flex h-screen w-screen flex-col items-center justify-center overflow-hidden bg-[#05070D] px-6 text-center" role="alert">
+        <p className="font-mono text-xs uppercase tracking-[0.35em] text-cyan-300">HARVOX</p>
+        <h1 className="mt-4 text-2xl font-semibold text-white">Something went wrong</h1>
+        <p className="mt-2 max-w-sm text-sm text-slate-400">The workspace hit an unexpected error. Reloading usually fixes it — your account and data are safe.</p>
+        <div className="mt-6 flex gap-3">
+          <button type="button" onClick={() => window.location.reload()} className="rounded-xl bg-gradient-to-r from-[#7C3AED] to-[#22D3EE] px-5 py-2.5 text-sm font-semibold text-white">Reload</button>
+          <button type="button" onClick={() => { this.setState({ hasError: false }); window.location.assign('/'); }} className="rounded-xl border border-white/15 px-5 py-2.5 text-sm font-semibold text-slate-200">Go home</button>
+        </div>
+      </div>
+    );
+  }
 }
 
 function PageTransition({ children }) {
@@ -155,6 +177,7 @@ export default function App() {
   }, [token, loadUser]);
 
   return (
+    <AppErrorBoundary>
     <PerformanceProvider>
       {booting && <CounterSplash onDone={() => setBooting(false)} />}
       <AdaptiveCustomCursor />
@@ -219,5 +242,6 @@ export default function App() {
         </AnimatePresence>
       </Suspense>
     </PerformanceProvider>
+    </AppErrorBoundary>
   );
 }

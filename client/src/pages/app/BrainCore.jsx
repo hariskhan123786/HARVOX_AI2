@@ -9,7 +9,8 @@ import {
   Brain, User, Cpu, FileCode, Clock, Sparkles, Network,
   Activity, ShieldAlert, Zap, BookOpen, Layers, Search,
   Trash2, Edit, Plus, ChevronLeft, ChevronRight, RefreshCw,
-  Check, X, AlertCircle, Save, Undo, Lock
+  Check, X, AlertCircle, Save, Undo, Lock,
+  StickyNote, Workflow, Target, Code2
 } from 'lucide-react';
 import GlassCard from '../../components/ui/GlassCard';
 import NeonButton from '../../components/ui/NeonButton';
@@ -55,6 +56,9 @@ const NeonTextarea = ({ label, rows = 3, ...props }) => (
 
 export default function BrainCore() {
   const [memories, setMemories] = useState([]);
+  const [trainText, setTrainText] = useState('');
+  const [trainMsg, setTrainMsg] = useState('');
+  const [training, setTraining] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
   const [activeNode, setActiveNode] = useState(null);
@@ -65,12 +69,17 @@ export default function BrainCore() {
 
   // Search & Filters
   const [searchQuery, setSearchQuery] = useState('');
+  // All 9 server memory categories (server/services/memoryService.js MEMORY_CATEGORIES)
   const [visibleCategories, setVisibleCategories] = useState({
     identity: true,
     preferences: true,
     project: true,
     conversation: true,
-    activity: true
+    activity: true,
+    notes: true,
+    automation: true,
+    goals: true,
+    coding_style: true
   });
 
   // Graph dragging state
@@ -80,7 +89,11 @@ export default function BrainCore() {
     preferences: { x: 100, y: 170 },
     project: { x: 400, y: 170 },
     conversation: { x: 250, y: 270 },
-    activity: { x: 250, y: 170 }
+    activity: { x: 250, y: 170 },
+    notes: { x: 65, y: 65 },
+    automation: { x: 435, y: 65 },
+    goals: { x: 65, y: 275 },
+    coding_style: { x: 435, y: 275 }
   };
   const [nodePositions, setNodePositions] = useState(defaultPositions);
   const [draggingNode, setDraggingNode] = useState(null);
@@ -145,7 +158,9 @@ export default function BrainCore() {
           }
         }
       } else {
-        const identityNode = allMemories.find((m) => m.category === 'identity');
+        const identityNode = allMemories.find((m) => m.category === 'identity')
+          || allMemories.find((m) => m.category !== 'activity')
+          || allMemories[0];
         if (identityNode) setActiveNode(identityNode);
       }
     } catch (err) {
@@ -237,6 +252,22 @@ export default function BrainCore() {
     memories.filter((m) => m.category === 'conversation' && matchesSearch(m)), 
     [memories, searchQuery]
   );
+  const notesMemories = useMemo(() =>
+    memories.filter((m) => m.category === 'notes' && matchesSearch(m)),
+    [memories, searchQuery]
+  );
+  const automationMemories = useMemo(() =>
+    memories.filter((m) => m.category === 'automation' && matchesSearch(m)),
+    [memories, searchQuery]
+  );
+  const goalMemories = useMemo(() =>
+    memories.filter((m) => m.category === 'goals' && matchesSearch(m)),
+    [memories, searchQuery]
+  );
+  const codingStyleMemories = useMemo(() =>
+    memories.filter((m) => m.category === 'coding_style' && matchesSearch(m)),
+    [memories, searchQuery]
+  );
 
   const activityMemories = useMemo(() => {
     let logs = memories.filter((m) => m.category === 'activity' && matchesSearch(m));
@@ -262,8 +293,12 @@ export default function BrainCore() {
     { id: 'preferences', label: 'Preferences', color: '#A78BFA', icon: Zap, count: preferenceMemories.length },
     { id: 'project', label: 'Projects Core', color: '#7C3AED', icon: FileCode, count: projectMemories.length },
     { id: 'conversation', label: 'Synapses', color: '#34D399', icon: Sparkles, count: conversationMemories.length },
-    { id: 'activity', label: 'Command Logs', color: '#FFCC00', icon: Activity, count: activityMemories.length, isCenter: true }
-  ], [identityMemories, preferenceMemories, projectMemories, conversationMemories, activityMemories]);
+    { id: 'activity', label: 'Command Logs', color: '#FFCC00', icon: Activity, count: activityMemories.length, isCenter: true },
+    { id: 'notes', label: 'Notes', color: '#F472B6', icon: StickyNote, count: notesMemories.length },
+    { id: 'automation', label: 'Automation', color: '#FB923C', icon: Workflow, count: automationMemories.length },
+    { id: 'goals', label: 'Goals', color: '#A3E635', icon: Target, count: goalMemories.length },
+    { id: 'coding_style', label: 'Coding Style', color: '#E879F9', icon: Code2, count: codingStyleMemories.length }
+  ], [identityMemories, preferenceMemories, projectMemories, conversationMemories, activityMemories, notesMemories, automationMemories, goalMemories, codingStyleMemories]);
 
   const graphConnections = [
     { from: 'activity', to: 'identity' },
@@ -271,7 +306,11 @@ export default function BrainCore() {
     { from: 'activity', to: 'project' },
     { from: 'activity', to: 'conversation' },
     { from: 'identity', to: 'project' },
-    { from: 'preferences', to: 'project' }
+    { from: 'preferences', to: 'project' },
+    { from: 'activity', to: 'notes' },
+    { from: 'activity', to: 'automation' },
+    { from: 'activity', to: 'goals' },
+    { from: 'activity', to: 'coding_style' }
   ];
 
   const getCategoryMemories = (catId) => {
@@ -281,6 +320,10 @@ export default function BrainCore() {
       case 'project': return projectMemories;
       case 'conversation': return conversationMemories;
       case 'activity': return activityMemories;
+      case 'notes': return notesMemories;
+      case 'automation': return automationMemories;
+      case 'goals': return goalMemories;
+      case 'coding_style': return codingStyleMemories;
       default: return [];
     }
   };
@@ -446,6 +489,10 @@ export default function BrainCore() {
     project: '#7C3AED',
     conversation: '#34D399',
     activity: '#FFCC00',
+    notes: '#F472B6',
+    automation: '#FB923C',
+    goals: '#A3E635',
+    coding_style: '#E879F9',
   };
 
   return (
@@ -541,7 +588,12 @@ export default function BrainCore() {
           { label: 'Identity', count: identityMemories.length, color: '#22D3EE', icon: User },
           { label: 'Preferences', count: preferenceMemories.length, color: '#A78BFA', icon: Zap },
           { label: 'Projects', count: projectMemories.length, color: '#7C3AED', icon: FileCode },
-          { label: 'Synapses', count: conversationMemories.length, color: '#34D399', icon: Sparkles }
+          { label: 'Synapses', count: conversationMemories.length, color: '#34D399', icon: Sparkles },
+          { label: 'Notes', count: notesMemories.length, color: '#F472B6', icon: StickyNote },
+          { label: 'Automation', count: automationMemories.length, color: '#FB923C', icon: Workflow },
+          { label: 'Goals', count: goalMemories.length, color: '#A3E635', icon: Target },
+          { label: 'Coding Style', count: codingStyleMemories.length, color: '#E879F9', icon: Code2 },
+          { label: 'Command Logs', count: activityMemories.length, color: '#FFCC00', icon: Activity }
         ].map((stat, idx) => {
           const StatIcon = stat.icon;
           return (
@@ -566,6 +618,28 @@ export default function BrainCore() {
             </motion.div>
           );
         })}
+      </div>
+
+
+      {/* ── Train My Brain (private, only this account) ── */}
+      <div className="bg-black/40 border border-violet-500/20 rounded-2xl p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-orbitron font-bold text-xs tracking-widest text-white uppercase">Train My Brain</h3>
+          <span className="text-[10px] font-mono text-cyan-300 border border-cyan-500/30 rounded-full px-2 py-0.5">Private · only your account · never shared</span>
+        </div>
+        <p className="text-[11px] text-gray-400">Write who you are, your goals, projects and how you like answers (English or Roman Urdu). HARVOX saves it only in your account and uses it in chat and voice. Passwords and API keys are never stored.</p>
+        <textarea value={trainText} onChange={(e) => setTrainText(e.target.value)} rows={4}
+          placeholder="Example: My name is ... I am a Full Stack Developer from ... My goal is ... Answer in Roman Urdu. My main project is ..."
+          className="w-full bg-black/50 border border-white/10 rounded-xl p-3 text-xs text-white placeholder-gray-600 focus:outline-none focus:border-violet-400/50" />
+        <div className="flex flex-wrap gap-2">
+          <button disabled={training || !trainText.trim()} onClick={async () => { setTraining(true); setTrainMsg(''); try { const r = await memoryAPI.train({ text: trainText }); setTrainMsg(r.data.message || 'Brain trained.'); setTrainText(''); fetchBrainData(true); } catch (e) { setTrainMsg(e.response?.data?.message || 'Training failed. Try again.'); } setTraining(false); }}
+            className="px-4 py-2 rounded-xl bg-gradient-to-r from-violet-600 to-cyan-500 text-white text-xs font-bold disabled:opacity-40 cursor-pointer">{training ? 'Training...' : 'Train My Brain'}</button>
+          <button onClick={async () => { try { const r = await memoryAPI.learn(); setTrainMsg(r.data.message || 'Learning complete.'); fetchBrainData(true); } catch { setTrainMsg('Learning failed.'); } }}
+            className="px-4 py-2 rounded-xl border border-cyan-500/30 text-cyan-300 text-xs font-bold cursor-pointer">Learn From My Activity</button>
+          <button onClick={async () => { try { const r = await memoryAPI.cleanupSeeded(); setTrainMsg(r.data.message); fetchBrainData(true); } catch { setTrainMsg('Cleanup failed.'); } }}
+            className="px-4 py-2 rounded-xl border border-white/10 text-gray-400 text-xs cursor-pointer">Remove Old Default Identity</button>
+        </div>
+        {trainMsg && <p className="text-[11px] text-emerald-300 font-mono">{trainMsg}</p>}
       </div>
 
       {/* ── Search and Filters Bar ── */}
@@ -593,6 +667,10 @@ export default function BrainCore() {
               { id: 'preferences', label: 'Prefs', color: '#A78BFA' },
               { id: 'project', label: 'Projects', color: '#7C3AED' },
               { id: 'conversation', label: 'Synapses', color: '#34D399' },
+              { id: 'notes', label: 'Notes', color: '#F472B6' },
+              { id: 'automation', label: 'Automation', color: '#FB923C' },
+              { id: 'goals', label: 'Goals', color: '#A3E635' },
+              { id: 'coding_style', label: 'Coding Style', color: '#E879F9' },
               { id: 'activity', label: 'Logs', color: '#FFCC00' }
             ].map((cat) => {
               const active = visibleCategories[cat.id];
@@ -1030,6 +1108,11 @@ export default function BrainCore() {
                       <option value="preferences">Preferences</option>
                       <option value="project">Project</option>
                       <option value="conversation">Synapses</option>
+                      <option value="notes">Notes</option>
+                      <option value="automation">Automation</option>
+                      <option value="goals">Goals</option>
+                      <option value="coding_style">Coding Style</option>
+                      <option value="activity">Command Logs</option>
                     </select>
                   </div>
                 </div>
@@ -1101,11 +1184,11 @@ export default function BrainCore() {
             {/* Profile fields */}
             <div className="space-y-0 font-mono text-xs relative z-10">
               {[
-                { label: 'OPERATOR', value: 'Haris Khan', color: '#22D3EE' },
-                { label: 'ROLE', value: 'Full Stack Developer', color: '#A78BFA' },
-                { label: 'EDUCATION', value: 'BSCS Student', color: '#34D399' },
-                { label: 'ACADEMICS', value: 'UoBalochistan', color: '#FFCC00' },
-                { label: 'CORE PROJECT', value: 'HARVOX AI OS', color: '#A78BFA' },
+                { label: 'OPERATOR', value: (identityMemories.find(m => ['name','creator'].includes(m.key))?.value || 'Train your Brain'), color: '#22D3EE' },
+                { label: 'ROLE', value: (identityMemories.find(m => m.key === 'role')?.value || 'Not set yet'), color: '#A78BFA' },
+                { label: 'EDUCATION', value: (identityMemories.find(m => m.key === 'education')?.value || 'Not set yet'), color: '#34D399' },
+                { label: 'ACADEMICS', value: (identityMemories.find(m => m.key === 'university')?.value || 'Not set yet'), color: '#FFCC00' },
+                { label: 'CORE PROJECT', value: (projectMemories.find(m => ['activeProject','project'].includes(m.key))?.value || identityMemories.find(m => m.key === 'project')?.value || 'Not set yet'), color: '#A78BFA' },
               ].map((row, i) => (
                 <div key={i} className={`flex items-center justify-between py-2.5 ${i < 4 ? 'border-b border-white/5' : ''}`}>
                   <span className="text-gray-600 text-[9px] tracking-widest font-orbitron">{row.label}</span>

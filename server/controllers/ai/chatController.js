@@ -1,7 +1,7 @@
 import { PROMPTS, PERSONALITIES } from '../../config/prompts.js';
 import * as aiProviderManager from '../../services/aiProviderManager.js';
 import { incrementUsage } from '../../services/usageService.js';
-import { getContextPrompt, logActivity } from '../../services/memoryService.js';
+import { getContextPrompt, logActivity, extractExplicitMemories, upsertMemory } from '../../services/memoryService.js';
 import { summarizeConversationAndExtractMemories } from '../../services/postChatSummarizer.js';
 import { detectIntent, looksLikeAutomation } from '../../services/intentEngine.js';
 import { generatePlan } from '../../services/plannerService.js';
@@ -139,7 +139,9 @@ export const chatAI = async (req, res) => {
     if (personalityMode) {
       aiOptions.personalityMode = personalityMode;
     }
-    const memoryContext = await getContextPrompt(req.user._id);
+    const memoryContext = await getContextPrompt(req.user._id, message || '');
+    // Explicit 'remember...' baatein foran is account ki memory mein
+    for (const mem of extractExplicitMemories(message || '')) upsertMemory(req.user._id, mem).catch(() => {});
 
     // Build chat response helper to send Mongoose-style chat object to frontend
     const buildChatResponse = async () => {
@@ -302,6 +304,9 @@ export const chatAI = async (req, res) => {
           console.error('Chat save error:', saveErr);
           res.write(`data: ${JSON.stringify({ error: 'Failed to save conversation', done: true })}\n\n`);
         }
+        // v32: streaming chat par bhi auto-learn (pehle sirf non-stream par tha)
+        summarizeConversationAndExtractMemories(req.user._id, session.id).catch((e) =>
+          console.error('[AutoMemory] Background extraction error:', e.message));
         return res.end();
       }
     }

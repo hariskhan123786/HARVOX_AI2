@@ -33,12 +33,12 @@ export const PERMISSION_POLICIES = {
   empty_recycle_bin: 'always_ask',
 
   // File destruction — always ask
-  delete_file: 'always_ask',
+  file_delete: 'always_ask',
   format_drive: 'always_ask',
 
   // Communication — always ask (never auto-send)
-  whatsapp_send: 'always_ask',
-  compose_email: 'always_ask',
+  whatsapp_send_message: 'always_ask',
+  email_compose: 'always_ask',
   send_email: 'always_ask',
 
   // Code deployment — ask once per session

@@ -1,5 +1,5 @@
 import { supabase } from '../config/supabase.js';
-import { ensureDefaultMemories } from '../services/memoryService.js';
+import { ensureDefaultMemories, upsertMemory, extractExplicitMemories, looksLikeSecret, MEMORY_CATEGORIES, OLD_SEEDED_IDENTITY } from '../services/memoryService.js';
 import { getAIOptions } from './aiController.js';
 import * as groqService from '../services/groqService.js';
 import * as geminiService from '../services/geminiService.js';
@@ -57,10 +57,11 @@ export const getMemories = async (req, res) => {
     }
 
     if (q) {
-      query = query.or(`key.ilike.%${q}%,title.ilike.%${q}%,content.ilike.%${q}%,value::text.ilike.%${q}%`);
+      const safeQ = String(q).replace(/[^a-zA-Z0-9 _-]/g, '').slice(0, 60);
+      if (safeQ) query = query.or(`key.ilike.%${safeQ}%,title.ilike.%${safeQ}%,content.ilike.%${safeQ}%`);
     }
 
-    const { data: memories, error } = await query;
+    const { data: memories, error } = await query.limit(500);
     if (error) throw error;
     res.json({ memories: (memories || []).map(mapMemory) });
   } catch (err) {
@@ -71,7 +72,9 @@ export const getMemories = async (req, res) => {
 export const createMemory = async (req, res) => {
   try {
     const { category, key, value, title, content, tags, isPinned, importanceScore, confidenceScore, metadata } = req.body;
-    if (!category || !key || !value) {
+    if (!MEMORY_CATEGORIES.includes(category)) return res.status(400).json({ message: 'Invalid category' });
+    if (looksLikeSecret(`${key} ${value}`)) return res.status(400).json({ message: 'Secrets (passwords/API keys) are never stored in memory.' });
+    if (!category || !key || value === undefined || value === '') {
       return res.status(400).json({ message: 'Category, key, and value are required.' });
     }
 
@@ -104,7 +107,7 @@ export const createMemory = async (req, res) => {
 
 export const updateMemory = async (req, res) => {
   try {
-    const { key, value, title, content, tags, isPinned, archived, importanceScore, confidenceScore, metadata } = req.body;
+    const { key, value, title, content, tags, isPinned, archived, importanceScore, confidenceScore, metadata , category} = req.body;
     const updates = { updated_at: new Date().toISOString() };
     if (key !== undefined) updates.key = key;
     if (value !== undefined) updates.value = value;
@@ -116,6 +119,7 @@ export const updateMemory = async (req, res) => {
     if (importanceScore !== undefined) updates.importance_score = importanceScore;
     if (confidenceScore !== undefined) updates.confidence_score = confidenceScore;
     if (metadata !== undefined) updates.metadata = metadata;
+    if (category !== undefined && MEMORY_CATEGORIES.includes(category)) updates.category = category;
 
     const { data: memory, error } = await supabase
       .from('brain_memory')
@@ -351,7 +355,7 @@ export const getBrainAnalytics = async (req, res) => {
       pinnedCount,
       archivedCount,
       categoryCounts,
-      retrievalAccuracy: '98.4%',
+      retrievalAccuracy: null,
       confidenceScore: `${avgConfidence}%`,
       importanceScore: `${avgImportance}%`,
       brainVersion: 'v2.5 Production AI OS',
@@ -431,7 +435,7 @@ export const summarizeIdentity = async (req, res) => {
       model: aiOptions.model,
       temperature: 0.7,
       max_tokens: 512,
-      apiKey: aiOptions.apiKey,
+      apiKey: aiOptions.apiKeys?.[aiOptions.provider] || aiOptions.apiKeys?.groq || aiOptions.apiKey,
     });
 
     res.json({ summary: reply });
@@ -465,7 +469,7 @@ export const detectConflicts = async (req, res) => {
       model: aiOptions.model,
       temperature: 0.2,
       max_tokens: 1024,
-      apiKey: aiOptions.apiKey,
+      apiKey: aiOptions.apiKeys?.[aiOptions.provider] || aiOptions.apiKeys?.groq || aiOptions.apiKey,
     });
 
     let cleanReply = reply.trim().replace(/^```json/, '').replace(/^```/, '').replace(/```$/, '').trim();
@@ -501,7 +505,7 @@ export const autoTagMemory = async (req, res) => {
       model: aiOptions.model,
       temperature: 0.3,
       max_tokens: 512,
-      apiKey: aiOptions.apiKey,
+      apiKey: aiOptions.apiKeys?.[aiOptions.provider] || aiOptions.apiKeys?.groq || aiOptions.apiKey,
     });
 
     let cleanReply = reply.trim().replace(/^```json/, '').replace(/^```/, '').replace(/```$/, '').trim();
@@ -532,4 +536,48 @@ export const triggerLearning = async (req, res) => {
   } catch (err) {
     res.status(500).json({ message: 'Machine learning pipeline run failed', error: err.message });
   }
+};
+
+// v32: Train my Brain — user apne alfaaz mein profile/goals/preferences likhe,
+// sirf usi account ki memory mein save ho. Haris ka pack bhi isi se uske account mein jayega.
+export const trainBrain = async (req, res) => {
+  try {
+    const userId = req.user._id;
+    const text = String(req.body?.text || '').slice(0, 6000);
+    const items = Array.isArray(req.body?.items) ? req.body.items.slice(0, 40) : [];
+    const saved = [];
+    for (const item of items) {
+      const row = await upsertMemory(userId, { ...item, source: 'manual', is_pinned: item.is_pinned ?? true });
+      if (row) saved.push(mapMemory(row));
+    }
+    if (text) {
+      for (const mem of extractExplicitMemories(text)) {
+        const row = await upsertMemory(userId, mem); if (row) saved.push(mapMemory(row));
+      }
+      // Poora training text bhi ek pinned note ke tor par (secrets reject)
+      if (!looksLikeSecret(text)) {
+        const row = await upsertMemory(userId, { category: 'notes', key: 'training_profile', title: 'Training profile (written by you)', value: text.slice(0, 2000), content: text, importance_score: 0.95, confidence_score: 1, is_pinned: true, source: 'manual' });
+        if (row) saved.push(mapMemory(row));
+      }
+    }
+    // Activity se bhi seekho
+    const insights = await analyzeActivityAndLearn(userId).catch(() => []);
+    res.json({ message: `Brain trained: ${saved.length} memories saved to your account only.`, saved, insights });
+  } catch (err) { res.status(500).json({ message: 'Training failed', error: err.message }); }
+};
+
+// Purani galat seeded identity (har user ko Haris identity) sirf apne account se hatao
+export const cleanupSeededIdentity = async (req, res) => {
+  try {
+    const userId = req.user._id; let removed = 0;
+    for (const [category, key, value] of OLD_SEEDED_IDENTITY) {
+      const { data } = await supabase.from('brain_memory').delete()
+        .eq('user_id', userId).eq('category', category).eq('key', key).eq('value', JSON.stringify(value)).select('id');
+      removed += data?.length || 0;
+      const { data: d2 } = await supabase.from('brain_memory').delete()
+        .eq('user_id', userId).eq('category', category).eq('key', key).filter('value', 'eq', `"${value}"`).select('id');
+      removed += d2?.length || 0;
+    }
+    res.json({ message: `Removed ${removed} old default identity memories from your account.`, removed });
+  } catch (err) { res.status(500).json({ message: 'Cleanup failed', error: err.message }); }
 };

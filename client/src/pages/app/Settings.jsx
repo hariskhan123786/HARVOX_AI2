@@ -189,18 +189,14 @@ export default function Settings() {
   const [autoVoiceReplies, setAutoVoiceReplies] = useState(false);
   const [wakeWord, setWakeWord] = useState('Hey Harvox');
   const [voiceLanguage, setVoiceLanguage] = useState('en-US');
-  const [tfa, setTfa] = useState(false);
   const [apiKeys, setApiKeys] = useState('gsk_idHqe...xxxx');
   const [aiAlerts, setAiAlerts] = useState(true);
   const [emailNotif, setEmailNotif] = useState(true);
   const [soundEffects, setSoundEffects] = useState(true);
   const [pushNotif, setPushNotif] = useState(true);
-  const [widgetRearrange, setWidgetRearrange] = useState(true);
-  const [customSidebar, setCustomSidebar] = useState('standard');
   const [layoutPreset, setLayoutPreset] = useState('hologram');
 
   /* ── Security & Data Hub State ─────────────────────────── */
-  const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [passwordSaving, setPasswordSaving] = useState(false);
 
@@ -334,38 +330,50 @@ export default function Settings() {
 
   const handlePasswordSave = async () => {
     if (!newPassword || newPassword.length < 6) {
-      showToast('New cipher key must be at least 6 chars', 'error');
+      showToast('New password must be at least 6 characters.', 'error');
       return;
     }
     setPasswordSaving(true);
     try {
       await authAPI.updateProfile({ password: newPassword });
       setNewPassword('');
-      setCurrentPassword('');
-      showToast('Neural cipher bound successfully.', 'success');
+      showToast('Password updated.', 'success');
     } catch (err) {
-      showToast('Failed to re-cipher Database Binding', 'error');
+      showToast('Could not update your password. Please try again.', 'error');
     } finally {
       setPasswordSaving(false);
     }
   };
 
+  // Exports only the profile summary already loaded on this page.
+  // This is not a full account export: chats, code and prompts are not
+  // included, and the UI says so plainly.
   const handleExportData = () => {
-    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(user, null, 2));
+    const summary = {
+      exportedAt: new Date().toISOString(),
+      note: 'Profile summary only. This file does not include chats, code, prompts or other account data.',
+      profile: {
+        name: user?.name || null,
+        email: user?.email || null,
+        bio: user?.bio || null,
+        location: user?.location || null,
+        developerRole: user?.developerRole || null,
+        experienceLevel: user?.experienceLevel || null,
+        skills: Array.isArray(user?.skills) ? user.skills : [],
+        socialLinks: user?.socialLinks || null,
+        role: user?.role || null,
+      },
+    };
+    const blob = new Blob([JSON.stringify(summary, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
     const downloadAnchorNode = document.createElement('a');
-    downloadAnchorNode.setAttribute("href", dataStr);
-    downloadAnchorNode.setAttribute("download", "harvox_operator_data.json");
+    downloadAnchorNode.setAttribute('href', url);
+    downloadAnchorNode.setAttribute('download', 'harvox_profile_summary.json');
     document.body.appendChild(downloadAnchorNode);
     downloadAnchorNode.click();
     downloadAnchorNode.remove();
-    showToast('Data exported successfully', 'success');
-  };
-
-  const handleWipeData = async () => {
-    if(window.confirm('WARNING: Wiping data is irreversible. Confirm destruct sequence?')) {
-      showToast('Destruct sequence initiated...', 'success');
-      setTimeout(() => showToast('Data wiped successfully', 'success'), 1500);
-    }
+    URL.revokeObjectURL(url);
+    showToast('Profile summary downloaded.', 'success');
   };
 
   const handleLogout = () => { logout(); navigate('/login'); };
@@ -650,13 +658,9 @@ export default function Settings() {
                             ))}
                           </div>
                         </div>
-                        <div className="space-y-2 pt-2">
-                          <label className="text-xs font-semibold font-orbitron tracking-wider text-muted">UI CUSTOMIZATION</label>
-                          <select className="input-neon text-xs font-mono">
-                            <option>Standard UI Density (Medium)</option>
-                            <option>Compact HUD Density (Dense)</option>
-                            <option>Minimalist Aesthetic (Spacious)</option>
-                          </select>
+                        <div className="space-y-2 pt-2 opacity-70">
+                          <label className="text-xs font-semibold font-orbitron tracking-wider text-muted">UI DENSITY</label>
+                          <p className="text-[10px] text-muted">Not available yet — density options do not change the interface at this time.</p>
                         </div>
                         <div className="space-y-3 pt-2 border-t border-white/5">
                           <div>
@@ -1033,19 +1037,18 @@ export default function Settings() {
                       <h3 className="font-orbitron font-semibold text-sm text-white tracking-widest uppercase border-b border-white/5 pb-2">Security & Firewall</h3>
                       <div className="space-y-5">
                         <div className="space-y-2">
-                          <label className="text-xs font-semibold font-orbitron tracking-wider text-muted">CRYPTOGRAPHIC STRING (PASSWORD)</label>
-                          <input type="password" value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} placeholder="Active cipher key" className="input-neon text-xs w-full" />
-                          <input type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="New cipher key (min 6 chars)" className="input-neon text-xs mt-2 w-full" />
+                          <label className="text-xs font-semibold font-orbitron tracking-wider text-muted">CHANGE PASSWORD</label>
+                          <input type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="New password (min 6 characters)" className="input-neon text-xs w-full" />
                           <NeonButton onClick={handlePasswordSave} disabled={passwordSaving} className="text-xs py-2 mt-2">
-                            {passwordSaving ? 'Re-ciphering...' : 'Re-cipher Database Binding'}
+                            {passwordSaving ? 'Updating…' : 'Update password'}
                           </NeonButton>
                         </div>
-                        <div className="flex items-center justify-between p-3 rounded-xl border border-white/5 bg-secondary/10">
+                        <div className="flex items-center justify-between p-3 rounded-xl border border-white/5 bg-secondary/10 opacity-70">
                           <div>
                             <p className="font-orbitron text-xs font-bold text-white tracking-wider">TWO-FACTOR AUTHENTICATION (2FA)</p>
-                            <p className="text-[10px] text-muted">Bind visual security matrix to email/phone</p>
+                            <p className="text-[10px] text-muted">Not available yet. 2FA is not enabled on your account, and there is no setting to turn on here until it is supported.</p>
                           </div>
-                          <Toggle value={tfa} onChange={(v) => { setTfa(v); saveSetting('security', { tfa: v }); }} color="bg-neon-blue" />
+                          <span className="text-[9px] font-orbitron font-bold tracking-widest text-muted px-2 py-1 rounded border border-white/10 shrink-0">NOT AVAILABLE</span>
                         </div>
                         <div className="space-y-2 pt-2 border-t border-white/5">
                           <label className="text-xs font-semibold font-orbitron tracking-wider text-muted">EXTERNAL API KEY PROTOCOLS</label>
@@ -1090,20 +1093,12 @@ export default function Settings() {
                     <div className="space-y-6">
                       <h3 className="font-orbitron font-semibold text-sm text-white tracking-widest uppercase border-b border-white/5 pb-2">Workspace Customization</h3>
                       <div className="space-y-5">
-                        <div className="flex items-center justify-between p-3 rounded-xl border border-white/5 bg-secondary/10">
+                        <div className="flex items-center justify-between p-3 rounded-xl border border-white/5 bg-secondary/10 opacity-70">
                           <div>
-                            <p className="font-orbitron text-xs font-bold text-white tracking-wider">WIDGET REARRANGING</p>
-                            <p className="text-[10px] text-muted">Drag-and-drop dashboard modular components</p>
+                            <p className="font-orbitron text-xs font-bold text-white tracking-wider">WIDGET REARRANGING & SIDEBAR MODES</p>
+                            <p className="text-[10px] text-muted">Not available yet — dashboard widgets and the sidebar cannot be rearranged or switched from here at this time.</p>
                           </div>
-                          <Toggle value={widgetRearrange} onChange={setWidgetRearrange} color="bg-neon-blue" />
-                        </div>
-                        <div className="space-y-2">
-                          <label className="text-xs font-semibold font-orbitron tracking-wider text-muted">SIDEBAR SYSTEM MODES</label>
-                          <select value={customSidebar} onChange={(e) => setCustomSidebar(e.target.value)} className="input-neon text-xs font-mono">
-                            <option value="standard">Standard Navigation Sidebar</option>
-                            <option value="compact">Compact Neon Icon Sidebar</option>
-                            <option value="hover">Hidden / Hover Trigger Overlay</option>
-                          </select>
+                          <span className="text-[9px] font-orbitron font-bold tracking-widest text-muted px-2 py-1 rounded border border-white/10 shrink-0">NOT AVAILABLE</span>
                         </div>
                         <div className="space-y-2">
                           <label className="text-xs font-semibold font-orbitron tracking-wider text-muted">LAYOUT TELEMETRY PRESETS</label>
@@ -1133,26 +1128,17 @@ export default function Settings() {
                       <div className="space-y-4">
                         <div className="flex justify-between items-center p-3 rounded-xl border border-white/5 bg-secondary/10">
                           <div>
-                            <p className="font-orbitron text-xs font-bold text-white">Export your data</p>
-                            <p className="text-[10px] text-muted">Download all AI chats, code logs, and prompts in JSON</p>
+                            <p className="font-orbitron text-xs font-bold text-white">Export profile summary</p>
+                            <p className="text-[10px] text-muted">Downloads a JSON file with your profile details only. It does not include chats, code or prompts — a full account export is not available yet.</p>
                           </div>
-                          <NeonButton onClick={handleExportData} variant="secondary" className="text-xs py-1.5 px-3">Export JSON</NeonButton>
+                          <NeonButton onClick={handleExportData} variant="secondary" className="text-xs py-1.5 px-3">Export profile JSON</NeonButton>
                         </div>
-                        <div className="flex justify-between items-center p-4 rounded-xl border border-rose-500/30 bg-rose-950/15 shadow-[0_0_20px_rgba(239,68,68,0.15)] relative overflow-hidden">
-                          {/* Danger diagonal stripes on the left border */}
-                          <div className="absolute left-0 top-0 bottom-0 w-1.5" style={{
-                            backgroundImage: 'repeating-linear-gradient(45deg, #ef4444, #ef4444 4px, #000 4px, #000 8px)'
-                          }} />
-                          <div className="pl-2">
-                            <p className="font-orbitron text-xs font-black text-rose-500 tracking-widest uppercase">DESTRUCT CHAT HISTORY WIPE</p>
-                            <p className="text-[10px] text-rose-300/80 mt-1 leading-normal">Irreversibly wipe all AI chat buffers, operator note memory caches, and session credentials.</p>
+                        <div className="flex justify-between items-center p-4 rounded-xl border border-white/10 bg-secondary/10 opacity-70">
+                          <div>
+                            <p className="font-orbitron text-xs font-black text-white tracking-widest uppercase">Delete chat history</p>
+                            <p className="text-[10px] text-muted mt-1 leading-normal">Not available yet. This screen cannot delete your chat history or account data, and nothing will be deleted from here.</p>
                           </div>
-                          <button
-                            onClick={handleWipeData}
-                            className="text-xs font-orbitron font-black text-white bg-rose-600 hover:bg-rose-500 transition-all duration-300 rounded-xl px-4 py-2 shadow-lg shadow-rose-600/30 active:scale-95 shrink-0"
-                          >
-                            DESTROY SYSTEM MEMORY
-                          </button>
+                          <span className="text-[9px] font-orbitron font-bold tracking-widest text-muted px-2 py-1 rounded border border-white/10 shrink-0">NOT AVAILABLE</span>
                         </div>
                       </div>
                     </div>

@@ -59,6 +59,17 @@ async function callDesktopAgent(action, args, token, agentPort = 8765) {
 export default function AutomationCenter() {
   const { token } = useAuthStore();
   const [modules, setModules] = useState([]);
+  const [recipes, setRecipes] = useState([]);
+  const [myDevices, setMyDevices] = useState([]);
+  const [recipeDevice, setRecipeDevice] = useState('');
+  const [recipeMsg, setRecipeMsg] = useState('');
+  const [schedules, setSchedules] = useState([]);
+  const [schedTime, setSchedTime] = useState('09:00');
+  useEffect(() => { (async () => {
+    try { const r = await automationAPI.getRecipes(); setRecipes(r.data.recipes || []); } catch {}
+    try { const d = await devicesAPI.list(); const list = d.data.devices || []; setMyDevices(list); if (list[0]) setRecipeDevice(list[0].id); } catch {}
+    try { await automationAPI.runDueSchedules(); const sc = await automationAPI.listSchedules(); setSchedules(sc.data.schedules || []); } catch {}
+  })(); }, []);
   const [selectedModule, setSelectedModule] = useState(null);
   const [history, setHistory] = useState([]);
   const [preferences, setPreferences] = useState(null);
@@ -461,6 +472,43 @@ export default function AutomationCenter() {
             </NeonButton>
           </div>
         </GlassCard>
+      </div>
+
+
+      {/* ── One-Click Recipes (your paired device) ── */}
+      <div className="relative z-10 bg-black/40 border border-violet-500/20 rounded-2xl p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-orbitron font-bold text-xs tracking-widest text-white uppercase">One-Click Recipes</h3>
+          <select value={recipeDevice} onChange={(e) => setRecipeDevice(e.target.value)} className="bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-xs text-white">
+            <option value="">Choose your device</option>
+            {myDevices.map(d => <option key={d.id} value={d.id}>{d.name} {d.online ? '(online)' : '(offline - will queue)'}</option>)}
+          </select>
+        </div>
+        {myDevices.length === 0 && <p className="text-[11px] text-amber-300">No paired device yet. Pair your laptop or phone from the Devices page first, then recipes run on it.</p>}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          {recipes.map(r => (
+            <button key={r.id} disabled={!recipeDevice} onClick={async () => { try { const res = await automationAPI.runRecipe(r.id, recipeDevice); setRecipeMsg(res.data.message); } catch (e) { setRecipeMsg(e.response?.data?.message || 'Recipe failed.'); } }}
+              className="text-left bg-white/5 hover:bg-violet-500/10 border border-white/10 hover:border-violet-400/40 rounded-2xl p-3 disabled:opacity-40 cursor-pointer transition">
+              <span className="block text-xs font-bold text-white">{r.title}</span>
+              <span className="block text-[10px] text-gray-400 mt-1 leading-relaxed">{r.description}</span>
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          <span className="text-[11px] text-gray-400">Daily schedule (Asia/Karachi):</span>
+          <input type="time" value={schedTime} onChange={(e) => setSchedTime(e.target.value)} className="bg-black/60 border border-white/10 rounded-xl px-2 py-1.5 text-xs text-white" />
+          <select id="sched-recipe" className="bg-black/60 border border-white/10 rounded-xl px-2 py-1.5 text-xs text-white">
+            {recipes.map(r => <option key={r.id} value={r.id}>{r.title}</option>)}
+          </select>
+          <button disabled={!recipeDevice} onClick={async () => { try { await automationAPI.createSchedule({ recipeId: document.getElementById('sched-recipe').value, deviceId: recipeDevice, time: schedTime }); const sc = await automationAPI.listSchedules(); setSchedules(sc.data.schedules || []); setRecipeMsg('Schedule saved. It fires when due and queues if your device is offline.'); } catch (e) { setRecipeMsg(e.response?.data?.message || 'Schedule failed.'); } }}
+            className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-violet-600 to-cyan-500 text-white text-xs font-bold disabled:opacity-40 cursor-pointer">Save Schedule</button>
+        </div>
+        {schedules.length > 0 && <div className="space-y-1">{schedules.map(sc => (
+          <div key={sc.id} className="flex items-center justify-between text-[11px] text-gray-300 bg-white/5 rounded-xl px-3 py-2">
+            <span>{sc.title} · daily {sc.run_time} PKT</span>
+            <button onClick={async () => { await automationAPI.deleteSchedule(sc.id); setSchedules(schedules.filter(x => x.id !== sc.id)); }} className="text-red-300 cursor-pointer">Delete</button>
+          </div>))}</div>}
+        {recipeMsg && <p className="text-[11px] text-emerald-300 font-mono">{recipeMsg}</p>}
       </div>
 
       {/* Navigation Tabs */}
