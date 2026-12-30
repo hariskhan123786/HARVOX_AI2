@@ -52,7 +52,79 @@ const ELEVENLABS_VOICES = [
   { id: 'IKne3meq5aKbA1x0m7Ed', name: 'English Male (Charlie)',        category: 'English Voices',         gender: 'M', style: 'Conversational' },
 ];
 
-const DEFAULT_VOICE_ID = 'cgSgspJ2msm6clMCkdW9'; // Hindi Female Premium (Default)
+
+// ── HARVOX voice menu (Haris-approved 2026-12-30) ─────────────────────────
+// Basic/default = Emma (first approved sample), used most of the time.
+// Second recommended = Kokoro Beta (third approved sample). The user can
+// change to any English/Urdu voice below; the choice is saved in settings.
+const HARVOX_VOICES = [
+  { id: 'harvox:emma', name: 'Emma — Recommended (Default)', group: 'Recommended' },
+  { id: 'harvox:kokoro-beta', name: 'Kokoro Beta — Recommended Urdu', group: 'Recommended' },
+  { id: 'harvox:kokoro-alpha', name: 'Kokoro Alpha — Urdu', group: 'Urdu Voices' },
+  { id: 'harvox:neerja', name: 'Neerja — Roman Urdu', group: 'Urdu Voices' },
+  { id: 'harvox:swara', name: 'Swara — Hindi / Urdu', group: 'Urdu Voices' },
+  { id: 'harvox:gul', name: 'Gul — Urdu', group: 'Urdu Voices' },
+  { id: 'harvox:uzma', name: 'Uzma — Urdu (Pakistan)', group: 'Urdu Voices' },
+  { id: 'harvox:gemini-aoede', name: 'Aoede — Natural Urdu (Gemini)', group: 'Urdu Voices' },
+  { id: 'harvox:gemini-kore', name: 'Kore — Natural Urdu (Gemini)', group: 'Urdu Voices' },
+  { id: 'harvox:asad', name: 'Asad — Urdu Male', group: 'Urdu Voices' },
+  { id: 'harvox:prabhat', name: 'Prabhat — Roman Urdu Male', group: 'Urdu Voices' },
+  { id: 'harvox:madhur', name: 'Madhur — Hindi Male', group: 'Urdu Voices' },
+  { id: 'harvox:ava', name: 'Ava — English', group: 'English Voices' },
+  { id: 'harvox:aria', name: 'Aria — English', group: 'English Voices' },
+  { id: 'harvox:jenny', name: 'Jenny — English', group: 'English Voices' },
+  { id: 'harvox:andrew', name: 'Andrew — English Male', group: 'English Voices' },
+  { id: 'harvox:christopher', name: 'Christopher — English Male', group: 'English Voices' },
+];
+const OLD_DEFAULT_VOICE_IDS = new Set(['cgSgspJ2msm6clMCkdW9', 'female', '', null, undefined]);
+
+// Kokoro Beta/Alpha are Hindi female voices: they read Devanagari best, so
+// Urdu-script and Roman-Urdu text is transliterated before synthesis.
+const URDU_TO_DEVANAGARI = { 'ا':'अ','آ':'आ','ب':'ब','پ':'प','ت':'त','ٹ':'ट','ث':'स','ج':'ज','چ':'च','ح':'ह','خ':'ख़','د':'द','ڈ':'ड','ذ':'ज़','ر':'र','ڑ':'ड़','ز':'ज़','ژ':'झ','س':'स','ش':'श','ص':'स','ض':'ज़','ط':'त','ظ':'ज़','ع':'अ','غ':'ग़','ف':'फ़','ق':'क़','ک':'क','گ':'ग','ل':'ल','م':'म','ن':'न','ں':'ं','و':'व','ہ':'ह','ھ':'ह','ے':'े','ی':'ी','ئ':'ई','ء':'','ؤ':'ओ','َ':'','ِ':'ि','ُ':'ु','ّ':'','ْ':'्','ٰ':'ा','۔':'.','،':',','؟':'?' };
+const ROMAN_URDU_WORDS = { assalamualaikum:'अस्सलामुअलैकुम', walaikum:'वालैकुम', bhai:'भाई', main:'मैं', mein:'में', hoon:'हूँ', hai:'है', hain:'हैं', aap:'आप', tum:'तुम', kya:'क्या', kaise:'कैसे', kaisa:'कैसा', theek:'ठीक', acha:'अच्छा', accha:'अच्छा', nahi:'नहीं', karo:'करो', kar:'कर', mera:'मेरा', meri:'मेरी', chahiye:'चाहिए', batao:'बताओ', sunao:'सुनाओ', kholo:'खोलो', chalao:'चलाओ', yeh:'यह', ye:'ये', woh:'वह', wo:'वो', aur:'और', bhi:'भी', raha:'रहा', rahi:'रही', gaya:'गया', kuch:'कुछ', sab:'सब', abhi:'अभी', phir:'फिर', kyun:'क्यों', matlab:'मतलब', samajh:'समझ', shukriya:'शुक्रिया', harvox:'हारवॉक्स', haris:'हारिस', awaaz:'आवाज़', awaz:'आवाज़', urdu:'उर्दू', english:'इंग्लिश', aaj:'आज', kal:'कल', kaam:'काम', baat:'बात', suno:'सुनो', dekho:'देखो', bolo:'बोलो', jawab:'जवाब', sawal:'सवाल', madad:'मदद', dost:'दोस्त', ghar:'घर', waqt:'वक़्त', time:'टाइम', video:'वीडियो', coding:'कोडिंग', website:'वेबसाइट', phone:'फ़ोन', laptop:'लैपटॉप' };
+function toDevanagariForKokoro(text) {
+  if (/[\u0900-\u097F]/.test(text)) return text;
+  if (/[\u0600-\u06FF]/.test(text)) return [...text].map((c) => URDU_TO_DEVANAGARI[c] ?? c).join('');
+  const cons = { kh:'ख', gh:'घ', chh:'छ', ch:'च', jh:'झ', th:'थ', dh:'ध', ph:'फ', bh:'भ', sh:'श', zh:'झ', b:'ब', c:'क', d:'द', f:'फ़', g:'ग', h:'ह', j:'ज', k:'क', l:'ल', m:'म', n:'न', p:'प', q:'क़', r:'र', s:'स', t:'त', v:'व', w:'व', x:'क्स', y:'य', z:'ज़' };
+  const vow = { aa:'ा', ee:'ी', ii:'ी', oo:'ू', uu:'ू', ai:'ै', au:'ौ', a:'', e:'े', i:'ि', o:'ो', u:'ु' };
+  const vowStart = { aa:'आ', ee:'ई', ii:'ई', oo:'ऊ', uu:'ऊ', ai:'ऐ', au:'औ', a:'अ', e:'ए', i:'इ', o:'ओ', u:'उ' };
+  return text.split(/(\s+)/).map((word) => {
+    const lower = word.toLowerCase().replace(/[^a-z]/g, '');
+    if (!lower) return word;
+    if (ROMAN_URDU_WORDS[lower]) return ROMAN_URDU_WORDS[lower];
+    let out = ''; let i = 0; let prevCons = false;
+    while (i < lower.length) {
+      const three = lower.slice(i, i + 3); const two = lower.slice(i, i + 2); const one = lower[i];
+      if (cons[three]) { out += (prevCons ? '्' : '') + cons[three]; i += 3; prevCons = true; continue; }
+      if (vow[two] !== undefined && two.length === 2 && /aa|ee|ii|oo|uu|ai|au/.test(two)) { out += prevCons ? vow[two] : vowStart[two]; i += 2; prevCons = false; continue; }
+      if (cons[two]) { out += (prevCons ? '्' : '') + cons[two]; i += 2; prevCons = true; continue; }
+      if (vow[one] !== undefined) { out += prevCons ? vow[one] : vowStart[one]; i += 1; prevCons = false; continue; }
+      if (cons[one]) { out += (prevCons ? '्' : '') + cons[one]; i += 1; prevCons = true; continue; }
+      i += 1;
+    }
+    return out || word;
+  }).join('');
+}
+let kokoroPromise = null;
+async function speakWithKokoro(text, voiceId, speed) {
+  kokoroPromise ??= import('https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/dist/kokoro.web.js')
+    .then(({ KokoroTTS }) => KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', { dtype: 'q8', device: 'wasm' }));
+  const tts = await kokoroPromise;
+  const audio = await tts.generate(toDevanagariForKokoro(text).slice(0, 500), {
+    voice: voiceId === 'harvox:kokoro-alpha' ? 'hf_alpha' : 'hf_beta',
+    speed: speed || 1,
+  });
+  const url = URL.createObjectURL(audio.toBlob());
+  try {
+    await new Promise((resolve, reject) => {
+      const el = new Audio(url);
+      el.onended = resolve; el.onerror = reject;
+      el.play().catch(reject);
+    });
+  } finally { URL.revokeObjectURL(url); }
+}
+
+const DEFAULT_VOICE_ID = 'harvox:emma'; // Emma — basic/default voice
 
 // ElevenLabs voice IDs as a Set for O(1) lookup
 const ELEVENLABS_IDS = new Set(ELEVENLABS_VOICES.map((v) => v.id));
@@ -840,7 +912,7 @@ export default function VoiceAssistant() {
   const [voiceConfidence,     setVoiceConfidence]     = useState(0);
   const [ambientNoise,        setAmbientNoise]        = useState(0);
   const [voices,              setVoices]              = useState([]);
-  const [selectedVoice,       setSelectedVoice]       = useState(DEFAULT_VOICE_ID);
+  const [selectedVoice,       setSelectedVoice]       = useState(() => { try { const v = localStorage.getItem('harvox_voice_selection'); return OLD_DEFAULT_VOICE_IDS.has(v) ? DEFAULT_VOICE_ID : v; } catch { return DEFAULT_VOICE_ID; } });
   const [voiceSpeed,          setVoiceSpeed]          = useState(1.0);
   const [voiceLanguage,       setVoiceLanguage]       = useState('en-US');
 
@@ -977,6 +1049,38 @@ export default function VoiceAssistant() {
       }
     };
 
+    // Kokoro Beta/Alpha run in the browser (first use downloads the model,
+    // then it is cached). If that fails, Emma server voice speaks instead.
+    if (String(selectedVoiceRef.current || '').startsWith('harvox:kokoro-')) {
+      try {
+        setSpeaking(true);
+        await speakWithKokoro(clean, selectedVoiceRef.current, voiceSpeedRef.current);
+        afterSpeak();
+        return;
+      } catch (e) {
+        console.warn('[VoiceAssistant] Kokoro failed, falling back to Emma:', e);
+      }
+    }
+
+    // Server free neural voice first (Edge → Google) so every device gets
+    // the same good voice; browser native is only the last emergency.
+    try {
+      setSpeaking(true);
+      const { data } = await aiAPI.tts({ text: clean, language: voiceLanguageRef.current, voiceId: selectedVoiceRef.current });
+      if (data?.audioBase64) {
+        const audio = new Audio(`data:${data.mimeType || "audio/mpeg"};base64,${data.audioBase64}`);
+        audio.playbackRate = voiceSpeedRef.current || 1;
+        elevenLabsAudioRef.current = audio;
+        audio.onended = afterSpeak;
+        audio.onerror = () => speakNative(clean, afterSpeak);
+        await audio.play();
+        return;
+      }
+      throw new Error('No server audio');
+    } catch {
+      // fall through to provider manager / native below
+    }
+
     // Use Voice Provider Manager if available
     if (voiceProviderManagerRef.current) {
       try {
@@ -1028,7 +1132,7 @@ export default function VoiceAssistant() {
         aiAPI.tts({ text: clean, voiceId: sel })
           .then(({ data }) => {
             if (data.audioBase64) {
-              const audio = new Audio(`data:audio/mpeg;base64,${data.audioBase64}`);
+              const audio = new Audio(`data:${data.mimeType || "audio/mpeg"};base64,${data.audioBase64}`);
               audio.playbackRate = voiceSpeedRef.current;
               elevenLabsAudioRef.current = audio;
               audio.onended  = afterSpeak;
@@ -1925,7 +2029,7 @@ export default function VoiceAssistant() {
   useEffect(() => {
     settingsAPI.get().then(({ data }) => {
       if (data?.settings?.voice) {
-        setSelectedVoice(data.settings.voice.voiceSelection || 'female');
+        const savedVoice = data.settings.voice.voiceSelection; setSelectedVoice(OLD_DEFAULT_VOICE_IDS.has(savedVoice) ? DEFAULT_VOICE_ID : savedVoice);
         setVoiceSpeed(data.settings.voice.speed || 1.0);
         setVoiceLanguage(data.settings.voice.language || 'en-US');
       }
@@ -2396,34 +2500,18 @@ export default function VoiceAssistant() {
                       Voice {ELEVENLABS_IDS.has(selectedVoice) && <span className="ml-1 text-amber-400/80">⚡ ElevenLabs</span>}
                     </label>
                     <select value={selectedVoice}
-                      onChange={(e) => { setSelectedVoice(e.target.value); settingsAPI.update({ voice: { voiceSelection: e.target.value, speed: voiceSpeed } }).catch(() => {}); }}
+                      onChange={(e) => { setSelectedVoice(e.target.value); try { localStorage.setItem('harvox_voice_selection', e.target.value); } catch {} settingsAPI.update({ voice: { voiceSelection: e.target.value, speed: voiceSpeed } }).catch(() => {}); }}
                       className="w-full bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-xs font-mono text-gray-200 outline-none focus:border-neon-purple/40 transition-all">
-                      <optgroup label="── Female Hindi Voices (Default) ──">
-                        {ELEVENLABS_VOICES.filter(v => v.category.includes('Female Hindi')).map((v) => (
-                          <option key={v.id} value={v.id}>
-                            {v.name} {v.id === DEFAULT_VOICE_ID ? '(Default)' : ''}
-                          </option>
-                        ))}
-                      </optgroup>
-                      <optgroup label="── Male Hindi Voices ──">
-                        {ELEVENLABS_VOICES.filter(v => v.category.includes('Male Hindi')).map((v) => (
-                          <option key={v.id} value={v.id}>
-                            {v.name}
-                          </option>
-                        ))}
-                      </optgroup>
-                      <optgroup label="── Urdu Voices ──">
-                        {ELEVENLABS_VOICES.filter(v => v.category.includes('Urdu')).map((v) => (
-                          <option key={v.id} value={v.id}>
-                            {v.name}
-                          </option>
-                        ))}
-                      </optgroup>
-                      <optgroup label="── English Voices ──">
-                        {ELEVENLABS_VOICES.filter(v => v.category.includes('English')).map((v) => (
-                          <option key={v.id} value={v.id}>
-                            {v.name}
-                          </option>
+                      {['Recommended', 'Urdu Voices', 'English Voices'].map((group) => (
+                        <optgroup key={group} label={`── ${group} ──`}>
+                          {HARVOX_VOICES.filter((v) => v.group === group).map((v) => (
+                            <option key={v.id} value={v.id}>{v.name}</option>
+                          ))}
+                        </optgroup>
+                      ))}
+                      <optgroup label="── Premium ElevenLabs ──">
+                        {ELEVENLABS_VOICES.map((v) => (
+                          <option key={v.id} value={v.id}>{v.name}</option>
                         ))}
                       </optgroup>
                       <optgroup label="── Native Browser Fallbacks ──">
@@ -2432,9 +2520,12 @@ export default function VoiceAssistant() {
                         {voices.map((v) => (<option key={v.name} value={v.name}>{v.name} [{v.lang}]</option>))}
                       </optgroup>
                     </select>
-                    {ELEVENLABS_IDS.has(selectedVoice) && (
-                      <p className="text-[11px] font-mono text-amber-400/60 mt-1">Add ELEVENLABS_API_KEY to .env for premium voices</p>
-                    )}
+                    <p className="text-[11px] font-mono text-gray-500 mt-1">
+                      {selectedVoice === 'harvox:emma' && 'Emma is the basic voice used most of the time.'}
+                      {String(selectedVoice).startsWith('harvox:kokoro-') && 'Kokoro runs in your browser — first use downloads the voice model once, then it is cached.'}
+                      {String(selectedVoice).startsWith('harvox:gemini-') && 'Natural Gemini voice — free daily quota is limited, Emma speaks after that.'}
+                      {ELEVENLABS_IDS.has(selectedVoice) && 'Premium ElevenLabs voice — free monthly quota is limited.'}
+                    </p>
                   </div>
                   {/* Speed */}
                   <div>

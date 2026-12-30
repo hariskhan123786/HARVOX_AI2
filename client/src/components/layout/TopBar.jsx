@@ -50,7 +50,7 @@ export default function TopBar({ onMenuClick }) {
     : SEARCH_ITEMS.slice(0, 5);
 
   return (
-    <div className="hv-topbar sticky top-0 z-40 h-[60px] flex items-center justify-between px-4 lg:px-6 border-b border-white/6 shrink-0"
+    <div className="hv-topbar sticky top-0 z-40 h-[60px] flex w-full max-w-full items-center justify-between gap-2 px-3 sm:px-4 lg:px-6 border-b border-white/6 shrink-0"
       style={{ background: 'var(--hv-topbar, rgba(4,3,16,0.85))', backdropFilter: 'blur(24px)' }}>
 
       {/* Top shimmer */}
@@ -90,7 +90,7 @@ export default function TopBar({ onMenuClick }) {
       </div>
 
       {/* ── CENTER: Search (expands on click) ── */}
-      <div className="flex-1 flex justify-center px-4 max-w-sm">
+      <div className="flex min-w-0 flex-1 justify-center px-1 sm:px-4 sm:max-w-sm">
         <AnimatePresence mode="wait">
           {showSearch ? (
             <motion.div
@@ -187,7 +187,7 @@ export default function TopBar({ onMenuClick }) {
         {/* User avatar */}
         <button
           onClick={() => navigate('/app/profile')}
-          className="flex items-center gap-2.5 pl-3 border-l border-white/6 group"
+          className="flex items-center gap-2.5 pl-2 sm:pl-3 border-l border-white/6 group shrink-0"
         >
           <div className="hidden sm:block text-right">
             <p className="text-[11px] font-bold text-white">{user?.name?.split(' ')[0]}</p>

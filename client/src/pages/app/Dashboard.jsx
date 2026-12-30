@@ -262,7 +262,7 @@ export default function Dashboard() {
   ];
 
   return (
-    <div className="relative min-h-screen w-full max-w-full overflow-x-hidden space-y-5 sm:space-y-6 pb-10">
+    <div className="relative min-h-full w-full min-w-0 max-w-full overflow-x-clip space-y-5 sm:space-y-6 pb-10">
       <ParticleBg />
 
       {/* ── HEADER greeting ── */}
@@ -287,7 +287,7 @@ export default function Dashboard() {
         </div>
 
         {/* Live metric strip */}
-        <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap lg:flex-nowrap lg:flex-col lg:gap-2 lg:min-w-[180px] shrink-0">
+        <div className="grid w-full min-w-0 grid-cols-2 gap-2.5 sm:flex sm:flex-wrap lg:w-auto lg:flex-nowrap lg:flex-col lg:gap-2 lg:min-w-[180px] lg:shrink-0">
           {metricCards.map(({ label, value, color, glow, icon: Icon, suffix }) => (
             <div
               key={label}
@@ -313,7 +313,7 @@ export default function Dashboard() {
       {showTour && (
         <div className="relative z-10">
           <GlowCard>
-            <div className="p-5 sm:p-6">
+            <div className="p-4 sm:p-6">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="w-10 h-10 rounded-xl bg-violet-500/15 border border-violet-400/25 flex items-center justify-center shrink-0">
@@ -570,7 +570,7 @@ export default function Dashboard() {
               <select
                 value={studySubject}
                 onChange={e => setStudySubject(e.target.value)}
-                className="flex-1 min-w-[130px] bg-white/5 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-gray-300 outline-none focus:border-neon-blue/40 focus: transition-all"
+                className="min-w-0 flex-1 basis-32 bg-white/5 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-gray-300 outline-none focus:border-neon-blue/40 focus: transition-all"
               >
                 {ALL_SUBJECTS.map(s => <option key={s} value={s}>{s}</option>)}
               </select>

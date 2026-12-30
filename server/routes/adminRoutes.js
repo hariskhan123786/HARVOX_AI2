@@ -5,17 +5,22 @@ import crypto from 'crypto';
 
 const router = express.Router();
 router.use(protect);
-router.use(requireAdmin);
 
 // Server-side admin passcode check. Passcode lives only in server env
 // (ADMIN_PASSCODE, or ADMIN_PASSWORD as fallback), never in client code.
+// NOTE: verify-passcode must run BEFORE requireAdmin. The owner's normal
+// account does not carry role='admin' until this check grants it, so
+// gating this route behind requireAdmin made the passcode impossible to
+// ever verify (403 before the code was even compared) and /admin bounced
+// to the dashboard. Correct passcode = owner proof: grant admin role to
+// that account. Every route below still requires role='admin'.
 const passcodeAttempts = new Map();
-router.post('/verify-passcode', (req, res) => {
+router.post('/verify-passcode', async (req, res) => {
   const expected = process.env.ADMIN_PASSCODE || process.env.ADMIN_PASSWORD;
   if (!expected) {
     return res.status(503).json({ configured: false, message: 'Admin passcode is not set on the server. Set ADMIN_PASSCODE in Vercel environment variables and redeploy.' });
   }
-  const key = req.user.id;
+  const key = `${req.user.id}:${req.ip || ''}`;
   const now = Date.now();
   const rec = passcodeAttempts.get(key) || { count: 0, until: 0 };
   if (rec.until > now) return res.status(429).json({ message: 'Too many attempts. Try again in a few minutes.' });
@@ -29,8 +34,22 @@ router.post('/verify-passcode', (req, res) => {
     return res.status(401).json({ message: 'Invalid passcode' });
   }
   passcodeAttempts.delete(key);
-  res.json({ verified: true });
+  // Owner proved the passcode: make this account the admin account so
+  // requireAdmin passes on the data routes and /admin stops bouncing.
+  if (req.user.role !== 'admin') {
+    const { error } = await supabase
+      .from('users')
+      .update({ role: 'admin', subscription: 'pro' })
+      .eq('id', req.user.id);
+    if (error) {
+      return res.status(500).json({ message: 'Passcode verified but admin role could not be saved. Try again.' });
+    }
+  }
+  res.json({ verified: true, role: 'admin' });
 });
+
+// All admin data routes below require the admin role.
+router.use(requireAdmin);
 
 const maskSettings = (settings) => {
   if (!settings) return settings;

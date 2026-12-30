@@ -492,10 +492,17 @@ export default function Landing() {
   const splineY = useTransform(splineProgress, [0, 0.45, 1], [70, 0, -45]);
   const splineGlow = useTransform(splineProgress, [0, 0.45, 1], [0.35, 1, 0.5]);
   return (
-    <div className="min-h-screen bg-[#05070D] font-body text-[#F2F2EF]">
+    <div className="relative min-h-screen overflow-x-clip bg-[#05070D] font-body text-[#F2F2EF]">
       <motion.div aria-hidden style={{ scaleX: progressX }} className="fixed inset-x-0 top-0 z-[60] h-[3px] origin-left bg-gradient-to-r from-[#7C3AED] via-[#A78BFA] to-[#22D3EE] shadow-[0_0_16px_rgba(34,211,238,0.7)]" />
+      {/* Upar se light — page ke sab se top se girti roshni (v35 wapas) */}
+      <div aria-hidden className="hv-top-light">
+        <div className="hv-top-light-cone" />
+        <div className="hv-top-light-rays" />
+        <div className="hv-top-light-core" />
+        <div className="hv-top-light-floor" />
+      </div>
       <PublicHeader />
-      <main>
+      <main className="relative z-10">
         {/* Hero — generated look image jaisa: light beam, bokeh sides, brain + code right */}
         <section ref={heroRef} className="relative overflow-hidden">
           <motion.div aria-hidden style={{ opacity: heroGlowOpacity }} className="pointer-events-none absolute inset-0">

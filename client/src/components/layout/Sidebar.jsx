@@ -200,7 +200,7 @@ export default function Sidebar({ mobileOpen, onClose }) {
         className={cn(
           'fixed left-0 top-0 z-50 flex h-full flex-col transition-all duration-300 ease-in-out',
           'border-r border-white/6 bg-[rgba(16,10,38,0.78)] backdrop-blur-2xl',
-          collapsed ? 'w-[68px]' : 'w-64',
+          collapsed ? 'w-[68px]' : 'w-[min(16rem,86vw)]',
           mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         )}
         style={{ boxShadow: '4px 0 40px rgba(0,0,0,0.6), 1px 0 0 rgba(138,43,226,0.08)' }}

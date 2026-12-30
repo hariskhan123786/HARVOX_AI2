@@ -93,10 +93,10 @@ export default function ForgotPassword() {
           </div>
 
           <h1 className="font-orbitron text-xl font-black text-center mb-2">
-            Recover <span className="gradient-text">Credentials</span>
+            Forgot <span className="gradient-text">Password</span>
           </h1>
           <p className="text-gray-500 text-xs text-center mb-8 font-mono">
-            Enter your email to receive a password reset link
+            Enter your account email and we will send you a secure reset link.
           </p>
 
           <AnimatePresence>
@@ -117,7 +117,7 @@ export default function ForgotPassword() {
                 className="flex items-center gap-2.5 bg-emerald-500/8 border border-emerald-500/30 text-emerald-400 px-4 py-3 rounded-xl mb-6 text-xs font-mono"
               >
                 <CheckCircle2 size={13} className="shrink-0" />
-                Password reset link sent! Check your inbox.
+                If an account exists for that email, a reset link is on its way. Check your inbox and spam folder.
               </motion.div>
             )}
           </AnimatePresence>
@@ -133,7 +133,7 @@ export default function ForgotPassword() {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="operator@harvox.ai"
+                  placeholder="you@example.com"
                   required
                 />
               </div>

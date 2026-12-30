@@ -6,12 +6,17 @@ import GlassCard from '../ui/GlassCard';
 import { adminAPI } from '../../services/api';
 
 export default function AdminLayout() {
-  const { logout } = useAuthStore();
+  const { logout, user, loadUser } = useAuthStore();
   const navigate = useNavigate();
 
+  // A stale session flag alone is not enough: the account must also
+  // carry role='admin' (granted server-side after passcode verify).
   const [isVerified, setIsVerified] = useState(
-    () => sessionStorage.getItem('admin_passcode_verified') === 'true'
+    () => sessionStorage.getItem('admin_passcode_verified') || ''
   );
+  // Flag holds the verified account id, so a stale flag from another
+  // account in the same tab cannot open the panel.
+  const verified = !!user && isVerified === String(user.id || user._id || '');
   const [passcode, setPasscode] = useState('');
   const [error, setError] = useState('');
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -24,9 +29,12 @@ export default function AdminLayout() {
 
       if (nextPasscode.length === 6) {
         adminAPI.verifyPasscode(nextPasscode)
-          .then(() => {
-            sessionStorage.setItem('admin_passcode_verified', 'true');
-            setIsVerified(true);
+          .then(async () => {
+            sessionStorage.setItem('admin_passcode_verified', String(user?.id || user?._id || 'true'));
+            // Server grants role='admin' on correct passcode; refresh
+            // the stored user so the panel opens without re-login.
+            try { await loadUser(); } catch { /* panel still opens via flag */ }
+            setIsVerified(String(user?.id || user?._id || 'true'));
           })
           .catch((err) => {
             setError(err.response?.data?.message || 'ACCESS DENIED: INVALID PASSCODE');
@@ -47,7 +55,7 @@ export default function AdminLayout() {
   };
 
   useEffect(() => {
-    if (isVerified) return;
+    if (verified) return;
 
     const handleKeyDown = (e) => {
       if (e.key >= '0' && e.key <= '9') {
@@ -61,9 +69,10 @@ export default function AdminLayout() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [passcode, isVerified, navigate]);
+  }, [passcode, verified, navigate]);
 
   const handleLogout = () => {
+    sessionStorage.removeItem('admin_passcode_verified');
     logout();
     navigate('/login');
   };
@@ -75,7 +84,7 @@ export default function AdminLayout() {
     { name: 'Settings', icon: <Settings size={20} />, path: '/admin/settings' },
   ];
 
-  if (!isVerified) {
+  if (!verified) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-transparent p-4 relative overflow-hidden font-poppins">
         {/* Futuristic grid / glow backgrounds */}

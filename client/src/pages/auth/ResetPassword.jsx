@@ -79,8 +79,8 @@ export default function ResetPassword() {
       setError('Passwords do not match');
       return;
     }
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters');
+    if (password.length < 8) {
+      setError('Password must be at least 8 characters');
       return;
     }
 
@@ -133,7 +133,7 @@ export default function ResetPassword() {
             Reset <span className="gradient-text">Password</span>
           </h1>
           <p className="text-gray-500 text-xs text-center mb-8 font-mono">
-            Enter your new secure authorization password
+            Choose a new password for your HARVOX account.
           </p>
 
           <AnimatePresence>

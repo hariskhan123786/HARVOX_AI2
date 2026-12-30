@@ -239,30 +239,27 @@ export const updateProfile = async (req, res) => {
 
 export const forgotPassword = async (req, res) => {
   try {
-    const { email } = req.body;
-    if (!email) return res.status(400).json({ message: 'Email is required' });
-
-    // Determine frontend origin dynamically to send reset link to the right UI URL
-    const origin = req.headers.origin || req.headers.referer || 'http://localhost:5173';
-    let cleanOrigin = origin;
+    const email = String(req.body?.email || '').toLowerCase().trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({ message: 'Enter a valid email address.' });
+    }
+    const allowedOrigins = [
+      'https://harvox-ai-2.vercel.app',
+      'http://localhost:5173',
+      'http://localhost:3000',
+    ];
+    let origin = 'https://harvox-ai-2.vercel.app';
     try {
-      cleanOrigin = new URL(origin).origin;
-    } catch (e) {
-      // Fallback if origin is not a fully qualified URL
-    }
-    const redirectToUrl = `${cleanOrigin}/reset-password`;
+      const requested = new URL(req.headers.origin || req.headers.referer || origin).origin;
+      if (allowedOrigins.includes(requested)) origin = requested;
+    } catch { /* keep production origin */ }
 
-    const { error } = await supabase.auth.resetPasswordForEmail(email.toLowerCase().trim(), {
-      redirectTo: redirectToUrl
+    await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${origin}/reset-password`,
     });
-    
-    if (error) {
-      return res.status(400).json({ message: error.message });
-    }
-    
-    // In production/local, Supabase returns success even if email doesn't exist for security
-    res.json({ message: 'If that email exists, a reset link was sent.' });
-  } catch (error) {
-    res.status(500).json({ message: error.message });
+    // Always generic: never reveal whether the account exists.
+    return res.json({ message: 'If that email exists, a reset link was sent.' });
+  } catch {
+    return res.json({ message: 'If that email exists, a reset link was sent.' });
   }
 };

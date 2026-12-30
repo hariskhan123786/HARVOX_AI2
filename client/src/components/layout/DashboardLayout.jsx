@@ -47,22 +47,22 @@ export default function DashboardLayout() {
 
   if (isChatPage) {
     return (
-      <div className="harvox-page flex h-screen w-screen bg-transparent overflow-hidden">
+      <div className="harvox-page flex h-[100dvh] w-full max-w-full bg-transparent overflow-hidden">
         <Outlet />
       </div>
     );
   }
 
   return (
-    <div className="harvox-page flex min-h-screen bg-transparent">
+    <div className="harvox-page flex min-h-[100dvh] w-full max-w-full overflow-x-clip bg-transparent">
       <Sidebar mobileOpen={mobileOpen} onClose={() => setMobileOpen(false)} />
       <div className={cn(
-        "flex flex-1 flex-col transition-all duration-300",
+        "flex min-w-0 w-full max-w-full flex-1 flex-col transition-all duration-300",
         isCollapsed ? "lg:ml-[72px]" : "lg:ml-64"
       )}>
         <TopBar onMenuClick={() => setMobileOpen(true)} />
-        <div className="flex flex-1 overflow-hidden">
-          <main className="flex-1 overflow-y-auto p-4 pb-28 lg:p-6 lg:pb-28">
+        <div className="flex min-w-0 flex-1 overflow-hidden">
+          <main className="min-w-0 max-w-full flex-1 overflow-x-clip overflow-y-auto px-3 pb-28 pt-4 sm:p-4 sm:pb-28 lg:p-6 lg:pb-28">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={location.pathname}
@@ -71,7 +71,7 @@ export default function DashboardLayout() {
                   exit={{ opacity: 0, y: -20, scale: 0.95, rotateX: 10 }}
                   transition={{ duration: 0.4, type: 'spring', bounce: 0.3 }}
                   style={{ transformStyle: 'preserve-3d', perspective: 1000 }}
-                  className="w-full h-full"
+                  className="h-full w-full min-w-0 max-w-full"
                 >
                 <Outlet />
               </motion.div>

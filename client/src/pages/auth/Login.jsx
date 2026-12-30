@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Mail, Lock, Eye, EyeOff, Loader2, AlertCircle, Bot, Terminal, Cpu, ArrowRight } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, Loader2, AlertCircle, Bot, Terminal, Cpu, ArrowRight, ShieldCheck, KeyRound } from 'lucide-react';
 
 // ─── Animated grid / particle background ────────────────────────────────────
 const AuthBg = () => (
@@ -50,7 +50,7 @@ const AuthBg = () => (
 );
 
 // ─── Neon input field ─────────────────────────────────────────────────────────
-const NeonInput = ({ icon: Icon, type, value, onChange, placeholder, required, minLength, rightEl }) => {
+const NeonInput = ({ icon: Icon, type, value, onChange, placeholder, required, minLength, rightEl, autoComplete, ariaLabel }) => {
   const [focused, setFocused] = useState(false);
   return (
     <div
@@ -60,7 +60,7 @@ const NeonInput = ({ icon: Icon, type, value, onChange, placeholder, required, m
         boxShadow: focused ? '0 0 20px rgba(138,43,226,0.2), inset 0 0 10px rgba(138,43,226,0.05)' : 'none',
       }}
     >
-      <div className="flex items-center bg-white/3 px-3.5">
+      <div className="flex items-center bg-white/[0.04] px-4">
         <Icon size={14} className={`shrink-0 mr-2.5 transition-colors duration-300 ${focused ? 'text-neon-purple' : 'text-gray-600'}`} />
         <input
           type={type}
@@ -69,9 +69,11 @@ const NeonInput = ({ icon: Icon, type, value, onChange, placeholder, required, m
           placeholder={placeholder}
           required={required}
           minLength={minLength}
+          autoComplete={autoComplete}
+          aria-label={ariaLabel || placeholder}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
-          className="flex-1 py-3 bg-transparent text-sm text-white placeholder:text-gray-600 outline-none font-mono"
+          className="flex-1 py-3.5 bg-transparent text-[15px] text-white placeholder:text-gray-600 outline-none font-mono"
         />
         {rightEl}
       </div>
@@ -98,12 +100,12 @@ const Feature = ({ icon: Icon, text, color, delay }) => (
     className="flex items-center gap-3"
   >
     <div
-      className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
+      className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 shadow-[0_0_16px_rgba(124,58,237,0.18)]"
       style={{ background: `${color}15`, border: `1px solid ${color}30` }}
     >
-      <Icon size={13} style={{ color }} />
+      <Icon size={16} style={{ color }} />
     </div>
-    <p className="text-[11px] text-gray-400 font-mono">{text}</p>
+    <p className="text-[13px] text-gray-300 font-mono">{text}</p>
   </motion.div>
 );
 
@@ -152,12 +154,12 @@ export default function Login() {
             <p className="text-[10px] font-orbitron font-black tracking-[0.3em] text-neon-blue/60 uppercase mb-4">
               Advanced AI Platform
             </p>
-            <h2 className="font-orbitron text-4xl font-black leading-tight mb-5">
+            <h2 className="font-orbitron text-[44px] font-black leading-[1.12] mb-5">
               Your AI-Powered<br />
               <span className="gradient-text">Dev Command</span><br />
               Center
             </h2>
-            <p className="text-gray-500 text-sm leading-relaxed max-w-xs mb-10">
+            <p className="text-gray-400 text-[15px] leading-relaxed max-w-sm mb-10">
               Automate projects, debug code, generate notes, and control your entire dev workflow through natural language.
             </p>
           </motion.div>
@@ -177,7 +179,7 @@ export default function Login() {
           className="flex items-center gap-2.5 bg-white/3 border border-white/6 rounded-2xl px-4 py-3 w-fit"
         >
           <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_6px_rgba(52,211,153,0.8)]" />
-          <span className="text-[10px] font-mono text-gray-500 tracking-widest">SYSTEM OPERATIONAL · PHASE 8</span>
+          <span className="text-[10px] font-mono text-gray-500 tracking-widest">SYSTEM OPERATIONAL · SECURED</span>
         </motion.div>
       </div>
 
@@ -193,7 +195,7 @@ export default function Login() {
           className="w-full max-w-md"
         >
           {/* Card */}
-          <div className="border-beam relative rounded-3xl border border-white/8 bg-[#05070D]/90 backdrop-blur-2xl p-8 shadow-[0_0_60px_rgba(138,43,226,0.08)]">
+          <div className="border-beam relative rounded-3xl border border-neon-purple/25 bg-gradient-to-b from-white/[0.05] to-[#05070D]/95 backdrop-blur-2xl p-8 shadow-[0_0_70px_rgba(124,58,237,0.18)] sm:p-9">
             {/* Corner accents */}
             <div className="absolute top-0 left-0 w-6 h-6 border-t-2 border-l-2 border-neon-purple/40 rounded-tl-3xl" />
             <div className="absolute top-0 right-0 w-6 h-6 border-t-2 border-r-2 border-neon-blue/40 rounded-tr-3xl" />
@@ -212,10 +214,10 @@ export default function Login() {
                 <span className="font-orbitron font-black text-base tracking-wider gradient-text">HARVOX AI</span>
               </div>
               <p className="text-[9px] font-orbitron font-black tracking-[0.25em] text-neon-blue/50 uppercase mb-2">Secure Access Portal</p>
-              <h1 className="font-orbitron text-2xl font-black tracking-wide">
+              <h1 className="font-orbitron text-[28px] font-black tracking-wide">
                 Welcome <span className="gradient-text">Back</span>
               </h1>
-              <p className="text-gray-600 text-xs mt-1.5 font-mono">Sign in to your HARVOX command center</p>
+              <p className="text-gray-400 text-[13px] mt-2 font-mono">Sign in securely to your HARVOX workspace</p>
             </div>
 
             {/* Error banner */}
@@ -236,36 +238,40 @@ export default function Login() {
             {/* Form */}
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="block text-[10px] font-orbitron font-bold tracking-widest text-gray-500 uppercase mb-2">Email Address</label>
+                <label className="block text-[11px] font-orbitron font-bold tracking-[0.18em] text-gray-400 uppercase mb-2">Email Address</label>
                 <NeonInput
                   icon={Mail}
                   type="email"
                   value={email}
                   onChange={(e) => { setEmail(e.target.value); clearError(); }}
                   placeholder="you@example.com"
+                  autoComplete="email"
+                  ariaLabel="Email address"
                   required
                 />
               </div>
 
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <label className="block text-[10px] font-orbitron font-bold tracking-widest text-gray-500 uppercase">Password</label>
-                  <button type="button" className="text-[9px] text-neon-blue/60 hover:text-neon-blue transition-colors font-mono tracking-wide">
-                    Forgot password?
-                  </button>
+                  <label className="block text-[11px] font-orbitron font-bold tracking-[0.18em] text-gray-400 uppercase">Password</label>
+                  <Link to="/forgot-password" className="inline-flex items-center gap-1 text-[11px] font-semibold text-cyan-300 hover:text-cyan-200 underline-offset-4 hover:underline transition-colors">
+                    <KeyRound size={12} /> Forgot password?
+                  </Link>
                 </div>
                 <NeonInput
                   icon={Lock}
                   type={showPass ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => { setPassword(e.target.value); clearError(); }}
-                  placeholder="••••••••"
+                  placeholder="Enter your password"
+                  autoComplete="current-password"
+                  ariaLabel="Password"
                   required
                   rightEl={
                     <button
                       type="button"
                       onClick={() => setShowPass(v => !v)}
-                      className="text-gray-600 hover:text-gray-400 transition-colors p-1"
+                      className="text-gray-400 hover:text-white transition-colors p-1" aria-label={showPass ? 'Hide password' : 'Show password'}
                     >
                       {showPass ? <EyeOff size={13} /> : <Eye size={13} />}
                     </button>
@@ -279,7 +285,7 @@ export default function Login() {
                 disabled={loading}
                 whileHover={{ scale: loading ? 1 : 1.02 }}
                 whileTap={{ scale: loading ? 1 : 0.98 }}
-                className="relative w-full mt-6 py-3.5 rounded-xl font-orbitron font-black text-sm tracking-widest uppercase overflow-hidden transition-all duration-300 disabled:opacity-60 group"
+                className="relative w-full mt-6 py-4 rounded-xl font-orbitron font-black text-sm tracking-widest uppercase overflow-hidden transition-all duration-300 disabled:opacity-60 group"
                 style={{
                   background: 'linear-gradient(135deg, #7C3AED, #22D3EE)',
                   boxShadow: '0 0 30px rgba(138,43,226,0.4)',
@@ -305,6 +311,11 @@ export default function Login() {
               <div className="flex-1 h-px bg-white/5" />
             </div>
 
+            <div className="flex items-center justify-center gap-2 text-[11px] text-gray-500 mb-5">
+              <ShieldCheck size={14} className="text-emerald-400" />
+              <span>Protected by Supabase Auth · encrypted session</span>
+            </div>
+
             {/* Sign up link */}
             <p className="text-center text-[11px] text-gray-600 font-mono">
               No account yet?{' '}
@@ -319,7 +330,7 @@ export default function Login() {
 
           {/* Bottom label */}
           <p className="text-center text-[9px] text-gray-700 mt-5 font-mono tracking-widest">
-            HARVOX AI · PHASE 8 · SECURED CONNECTION
+            HARVOX AI · SECURE SIGN-IN
           </p>
         </motion.div>
       </div>

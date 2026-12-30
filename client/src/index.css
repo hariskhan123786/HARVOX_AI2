@@ -1054,3 +1054,52 @@ img,video,iframe{max-width:100%}
   .glass-hover:hover,.magic-card:hover,.app-dock-item:hover,.mega-item:hover{transform:none!important}
   .reveal,.reveal-up{opacity:1!important;transform:none!important}
 }
+
+
+/* ── Mobile responsive guardrails (v35) ──────────────────────────────
+   Root cause of dashboard cutting on phones: flex children default to
+   min-width:auto, so wide content pushed the layout past the viewport.
+   These rules keep every page inside the screen without changing the
+   desktop look. */
+html,body{max-width:100%;overflow-x:clip}
+body{width:100%}
+#root{width:100%;max-width:100%;overflow-x:clip}
+.harvox-page{width:100%;max-width:100%;overflow-x:clip}
+main{min-width:0;max-width:100%}
+main>*,main section,main article{min-width:0;max-width:100%}
+img,video,canvas,svg,iframe{max-width:100%}
+pre{max-width:100%;overflow-x:auto}
+@media (max-width:1023px){
+  .hv-rightpanel{display:none!important}
+  .section-shell{padding-left:1rem;padding-right:1rem}
+}
+@media (max-width:640px){
+  /* 16px inputs stop iOS/Android auto-zoom jumping the layout */
+  input,textarea,select{font-size:16px!important}
+  .app-dock{max-width:calc(100vw - 1rem);bottom:max(.65rem,env(safe-area-inset-bottom))}
+  .app-dock-item{width:2.45rem;height:2.45rem}
+  .hv-topbar{padding-left:.75rem;padding-right:.75rem}
+  h1{overflow-wrap:anywhere}
+  table{display:block;max-width:100%;overflow-x:auto}
+}
+
+/* ── Landing top light (v35): upar se girti roshni wapas ─────────────
+   Pehle beam sirf hero section ke andar tha aur header ke neeche dab
+   jata tha, is liye light nazar nahi aati thi. Ab light page ke sab
+   se top se shuru hoti hai: source glow, cone, halki rays aur neeche
+   floor glow. Sirf visual hai, clicks block nahi karti. */
+.hv-top-light{position:absolute;top:0;left:50%;transform:translateX(-50%);width:min(120rem,220vw);height:58rem;pointer-events:none;z-index:0;overflow:visible}
+.hv-top-light-cone{position:absolute;inset:0;background:conic-gradient(from 180deg at 50% -12%,transparent 38%,rgba(147,197,253,.34) 44%,rgba(255,255,255,.72) 50%,rgba(167,139,250,.38) 56%,transparent 62%);filter:blur(22px);-webkit-mask-image:linear-gradient(to bottom,black 0%,black 45%,transparent 82%);mask-image:linear-gradient(to bottom,black 0%,black 45%,transparent 82%);animation:hv-top-light-breathe 7s ease-in-out infinite}
+.hv-top-light-rays{position:absolute;inset:0;background:repeating-conic-gradient(from 180deg at 50% -18%,rgba(191,219,254,.10) 0deg 1.4deg,transparent 1.4deg 5.5deg);filter:blur(7px);-webkit-mask-image:linear-gradient(to bottom,black,transparent 68%);mask-image:linear-gradient(to bottom,black,transparent 68%)}
+.hv-top-light-core{position:absolute;top:-7rem;left:50%;transform:translateX(-50%);width:34rem;max-width:90vw;height:15rem;border-radius:9999px;background:radial-gradient(ellipse at center,rgba(255,255,255,.95) 0%,rgba(191,219,254,.65) 28%,rgba(167,139,250,.38) 52%,transparent 74%);filter:blur(26px)}
+.hv-top-light-floor{position:absolute;top:34rem;left:50%;transform:translateX(-50%);width:62rem;max-width:120vw;height:20rem;border-radius:9999px;background:radial-gradient(ellipse at center,rgba(124,58,237,.30),rgba(34,211,238,.14) 55%,transparent 75%);filter:blur(48px)}
+@keyframes hv-top-light-breathe{0%,100%{opacity:.88}50%{opacity:1}}
+/* Hero ke andar wala purana beam bhi thoda tez, taake dono milein */
+.look-beam{background:conic-gradient(from 180deg at 50% -10%,transparent 40%,rgba(147,197,253,.55) 46%,rgba(255,255,255,.85) 50%,rgba(167,139,250,.55) 54%,transparent 60%);filter:blur(20px)}
+@media (max-width:640px){
+  .hv-top-light{height:42rem}
+  .hv-top-light-core{width:20rem;height:10rem;top:-4.5rem}
+  .hv-top-light-floor{top:24rem}
+}
+html.light .hv-top-light-cone{opacity:.45}
+html.light .hv-top-light-core{opacity:.55}
