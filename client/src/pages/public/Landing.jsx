@@ -494,11 +494,17 @@ export default function Landing() {
   return (
     <div className="relative min-h-screen overflow-x-clip bg-[#05070D] font-body text-[#F2F2EF]">
       <motion.div aria-hidden style={{ scaleX: progressX }} className="fixed inset-x-0 top-0 z-[60] h-[3px] origin-left bg-gradient-to-r from-[#7C3AED] via-[#A78BFA] to-[#22D3EE] shadow-[0_0_16px_rgba(34,211,238,0.7)]" />
-      {/* Upar se light — page ke sab se top se girti roshni (v35 wapas) */}
+      {/* Upar se VIP light — cinematic volumetric roshni page ke top se */}
       <div aria-hidden className="hv-top-light">
+        <div className="hv-top-light-aurora" />
+        <div className="hv-top-light-beam hv-top-light-beam-left" />
+        <div className="hv-top-light-beam hv-top-light-beam-right" />
         <div className="hv-top-light-cone" />
         <div className="hv-top-light-rays" />
+        <div className="hv-top-light-dust" />
+        <div className="hv-top-light-halo" />
         <div className="hv-top-light-core" />
+        <div className="hv-top-light-flare" />
         <div className="hv-top-light-floor" />
       </div>
       <PublicHeader />

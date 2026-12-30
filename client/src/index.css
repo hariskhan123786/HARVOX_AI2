@@ -1083,23 +1083,40 @@ pre{max-width:100%;overflow-x:auto}
   table{display:block;max-width:100%;overflow-x:auto}
 }
 
-/* ── Landing top light (v35): upar se girti roshni wapas ─────────────
-   Pehle beam sirf hero section ke andar tha aur header ke neeche dab
-   jata tha, is liye light nazar nahi aati thi. Ab light page ke sab
-   se top se shuru hoti hai: source glow, cone, halki rays aur neeche
-   floor glow. Sirf visual hai, clicks block nahi karti. */
-.hv-top-light{position:absolute;top:0;left:50%;transform:translateX(-50%);width:min(120rem,220vw);height:58rem;pointer-events:none;z-index:0;overflow:visible}
-.hv-top-light-cone{position:absolute;inset:0;background:conic-gradient(from 180deg at 50% -12%,transparent 38%,rgba(147,197,253,.34) 44%,rgba(255,255,255,.72) 50%,rgba(167,139,250,.38) 56%,transparent 62%);filter:blur(22px);-webkit-mask-image:linear-gradient(to bottom,black 0%,black 45%,transparent 82%);mask-image:linear-gradient(to bottom,black 0%,black 45%,transparent 82%);animation:hv-top-light-breathe 7s ease-in-out infinite}
-.hv-top-light-rays{position:absolute;inset:0;background:repeating-conic-gradient(from 180deg at 50% -18%,rgba(191,219,254,.10) 0deg 1.4deg,transparent 1.4deg 5.5deg);filter:blur(7px);-webkit-mask-image:linear-gradient(to bottom,black,transparent 68%);mask-image:linear-gradient(to bottom,black,transparent 68%)}
-.hv-top-light-core{position:absolute;top:-7rem;left:50%;transform:translateX(-50%);width:34rem;max-width:90vw;height:15rem;border-radius:9999px;background:radial-gradient(ellipse at center,rgba(255,255,255,.95) 0%,rgba(191,219,254,.65) 28%,rgba(167,139,250,.38) 52%,transparent 74%);filter:blur(26px)}
-.hv-top-light-floor{position:absolute;top:34rem;left:50%;transform:translateX(-50%);width:62rem;max-width:120vw;height:20rem;border-radius:9999px;background:radial-gradient(ellipse at center,rgba(124,58,237,.30),rgba(34,211,238,.14) 55%,transparent 75%);filter:blur(48px)}
-@keyframes hv-top-light-breathe{0%,100%{opacity:.88}50%{opacity:1}}
-/* Hero ke andar wala purana beam bhi thoda tez, taake dono milein */
-.look-beam{background:conic-gradient(from 180deg at 50% -10%,transparent 40%,rgba(147,197,253,.55) 46%,rgba(255,255,255,.85) 50%,rgba(167,139,250,.55) 54%,transparent 60%);filter:blur(20px)}
+/* ── Landing top light VIP (v36): cinematic volumetric roshni ──────
+   Upar ek bright lens source, us se girta soft white cone, left cyan
+   aur right violet side beams, halki rays, dust sparkles aur neeche
+   floor reflection. Purani stripey rays hata di hain — ab light
+   premium studio jaisi lagti hai. Sirf visual, clicks block nahi. */
+.hv-top-light{position:absolute;top:0;left:50%;transform:translateX(-50%);width:min(130rem,240vw);height:64rem;pointer-events:none;z-index:0;overflow:visible;mix-blend-mode:screen}
+.hv-top-light-aurora{position:absolute;top:-16rem;left:50%;transform:translateX(-50%);width:88rem;max-width:180vw;height:34rem;border-radius:9999px;background:radial-gradient(ellipse 42% 62% at 34% 50%,rgba(34,211,238,.34),transparent 70%),radial-gradient(ellipse 42% 62% at 66% 50%,rgba(124,58,237,.42),transparent 70%),radial-gradient(ellipse 30% 55% at 50% 42%,rgba(255,255,255,.30),transparent 72%);filter:blur(52px);animation:hv-top-light-breathe 9s ease-in-out infinite}
+.hv-top-light-cone{position:absolute;inset:0;background:conic-gradient(from 180deg at 50% -14%,transparent 33%,rgba(34,211,238,.16) 40%,rgba(147,197,253,.38) 45.5%,rgba(255,255,255,.88) 50%,rgba(196,181,253,.42) 54.5%,rgba(124,58,237,.20) 60%,transparent 67%);filter:blur(26px);-webkit-mask-image:linear-gradient(to bottom,black 0%,black 52%,transparent 88%);mask-image:linear-gradient(to bottom,black 0%,black 52%,transparent 88%);animation:hv-top-light-sway 11s ease-in-out infinite;transform-origin:50% 0}
+.hv-top-light-beam{position:absolute;top:-6rem;width:26rem;height:54rem;border-radius:9999px;filter:blur(42px);-webkit-mask-image:linear-gradient(to bottom,black,transparent 86%);mask-image:linear-gradient(to bottom,black,transparent 86%)}
+.hv-top-light-beam-left{left:calc(50% - 30rem);background:linear-gradient(to bottom,rgba(34,211,238,.42),rgba(56,189,248,.14) 55%,transparent);transform:rotate(13deg);transform-origin:top center}
+.hv-top-light-beam-right{right:calc(50% - 30rem);background:linear-gradient(to bottom,rgba(167,139,250,.46),rgba(124,58,237,.16) 55%,transparent);transform:rotate(-13deg);transform-origin:top center}
+.hv-top-light-rays{position:absolute;inset:0;background:repeating-conic-gradient(from 180deg at 50% -20%,rgba(219,234,254,.055) 0deg 2.6deg,transparent 2.6deg 9deg);filter:blur(10px);-webkit-mask-image:radial-gradient(ellipse 62% 78% at 50% 0%,black 0%,transparent 72%);mask-image:radial-gradient(ellipse 62% 78% at 50% 0%,black 0%,transparent 72%)}
+.hv-top-light-dust{position:absolute;inset:0;background-image:radial-gradient(circle,rgba(255,255,255,.85) 0 1px,transparent 1.6px),radial-gradient(circle,rgba(165,243,252,.8) 0 1px,transparent 1.6px),radial-gradient(circle,rgba(221,214,254,.8) 0 1.2px,transparent 1.8px);background-size:190px 170px,260px 230px,340px 300px;background-position:22px 40px,110px 90px,60px 150px;-webkit-mask-image:radial-gradient(ellipse 58% 72% at 50% 6%,black,transparent 74%);mask-image:radial-gradient(ellipse 58% 72% at 50% 6%,black,transparent 74%);opacity:.55;animation:hv-top-light-twinkle 6s ease-in-out infinite}
+.hv-top-light-halo{position:absolute;top:-11.5rem;left:50%;transform:translateX(-50%);width:46rem;max-width:96vw;height:23rem;border-radius:9999px;border:1px solid rgba(191,219,254,.28);box-shadow:0 0 70px rgba(147,197,253,.28),inset 0 0 70px rgba(167,139,250,.20);filter:blur(1px);-webkit-mask-image:linear-gradient(to bottom,transparent 18%,black 52%,transparent 92%);mask-image:linear-gradient(to bottom,transparent 18%,black 52%,transparent 92%)}
+.hv-top-light-core{position:absolute;top:-8.5rem;left:50%;transform:translateX(-50%);width:42rem;max-width:94vw;height:17rem;border-radius:9999px;background:radial-gradient(ellipse at center,rgba(255,255,255,1) 0%,rgba(224,242,254,.82) 24%,rgba(147,197,253,.52) 46%,rgba(167,139,250,.30) 64%,transparent 78%);filter:blur(28px)}
+.hv-top-light-flare{position:absolute;top:.35rem;left:50%;transform:translateX(-50%);width:64rem;max-width:96vw;height:3px;border-radius:9999px;background:linear-gradient(to right,transparent,rgba(34,211,238,.55) 22%,rgba(255,255,255,.98) 50%,rgba(167,139,250,.60) 78%,transparent);box-shadow:0 0 26px 5px rgba(191,219,254,.55),0 0 74px 14px rgba(124,58,237,.28);filter:blur(.4px)}
+.hv-top-light-floor{position:absolute;top:37rem;left:50%;transform:translateX(-50%);width:72rem;max-width:130vw;height:22rem;border-radius:9999px;background:radial-gradient(ellipse at center,rgba(167,139,250,.36),rgba(34,211,238,.17) 52%,transparent 76%);filter:blur(52px)}
+@keyframes hv-top-light-breathe{0%,100%{opacity:.86}50%{opacity:1}}
+@keyframes hv-top-light-sway{0%,100%{transform:rotate(-.7deg);opacity:.94}50%{transform:rotate(.7deg);opacity:1}}
+@keyframes hv-top-light-twinkle{0%,100%{opacity:.38}50%{opacity:.68}}
+/* Hero ke andar wala purana beam — ab soft, stripey rays ke baghair */
+.look-beam{background:conic-gradient(from 180deg at 50% -12%,transparent 36%,rgba(147,197,253,.34) 45%,rgba(255,255,255,.62) 50%,rgba(167,139,250,.36) 55%,transparent 64%);filter:blur(30px)}
+.look-rays{opacity:.35}
 @media (max-width:640px){
-  .hv-top-light{height:42rem}
-  .hv-top-light-core{width:20rem;height:10rem;top:-4.5rem}
-  .hv-top-light-floor{top:24rem}
+  .hv-top-light{height:46rem}
+  .hv-top-light-core{width:24rem;height:11rem;top:-5.5rem}
+  .hv-top-light-halo{width:28rem;height:15rem;top:-8rem}
+  .hv-top-light-flare{top:.2rem;width:34rem}
+  .hv-top-light-beam{width:15rem;height:38rem}
+  .hv-top-light-beam-left{left:calc(50% - 17rem)}
+  .hv-top-light-beam-right{right:calc(50% - 17rem)}
+  .hv-top-light-floor{top:26rem}
 }
-html.light .hv-top-light-cone{opacity:.45}
-html.light .hv-top-light-core{opacity:.55}
+@media (prefers-reduced-motion:reduce){
+  .hv-top-light-aurora,.hv-top-light-cone,.hv-top-light-dust{animation:none}
+}
+html.light .hv-top-light{opacity:.5}
